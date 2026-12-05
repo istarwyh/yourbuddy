@@ -450,6 +450,8 @@ describe('YourBuddy first publication', () => {
       writeFileSync(join(scripts, 'smoke-offline-startup-macos.mjs'), 'export const redactEvidence = text => text')
       writeFileSync(join(scripts, 'fixture.mjs'), 'export const marker = "tagged helper"')
       const path = 'apps/desktop-tauri/scripts/verify-product-release.mjs'
+      const authPath = join(scripts, 'codex-auth-commit-lock.test.mjs')
+      const authFixture = 'export const authFixture = "workflow-auth-lock"\n'
       writeFileSync(join(fixture, path), 'throw new Error("tag verifier must not run")')
       const env = {
         ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: runner,
@@ -467,19 +469,24 @@ describe('YourBuddy first publication', () => {
       git('add', '.')
       git('commit', '-m', 'tagged product')
       const taggedSha = git('rev-parse', 'HEAD')
+      writeFileSync(authPath, authFixture)
       writeFileSync(join(fixture, path), `
+        import { readFileSync } from 'node:fs'
         import { marker } from './fixture.mjs'
         export const RELEASE_DOCUMENT_PREVIEWS = []
-        export async function verifyPreparedProduct() {
+        export async function verifyPreparedProduct(_harnessRoot, _runtimeRoot, { codexAuthTestPath }) {
+          if (readFileSync(codexAuthTestPath, 'utf8') !== ${JSON.stringify(authFixture)}) throw new Error('wrong Codex auth regression source')
           if (marker !== 'tagged helper') throw new Error('wrong sibling helper')
           console.log('workflow verifier with ' + marker)
           ${fail ? "throw new Error('preview is still Loading')" : ''}
         }
       `)
-      git('commit', '-am', 'workflow acceptance')
+      git('add', '.')
+      git('commit', '-m', 'workflow acceptance')
       const workflowSha = git('rev-parse', 'HEAD')
       git('checkout', '--detach', taggedSha)
       const taggedSource = readFileSync(join(fixture, path))
+      expect(existsSync(authPath)).toBe(false)
       const result = spawnSync(process.execPath, ['--input-type=module'], {
         cwd: fixture, env: { ...env, GITHUB_WORKFLOW_SHA: workflowSha }, input: program, encoding: 'utf8', timeout: 10_000,
       })
@@ -489,6 +496,7 @@ describe('YourBuddy first publication', () => {
       const evidence = JSON.parse(readFileSync(join(runner, 'yourbuddy-prepared-acceptance/result.json'), 'utf8')) as { status: string; sourceCommit: string; workflowCommit: string; error?: string }
       expect(evidence).toMatchObject({ status: fail ? 'failed' : 'passed', sourceCommit: taggedSha, workflowCommit: workflowSha })
       if (fail) expect(evidence.error).toContain('preview is still Loading')
+      expect(existsSync(join(fixture, 'isolation', 'codex-auth-commit-lock.test.mjs'))).toBe(false)
       expect(readdirSync(scripts).some(name => name.startsWith('.yourbuddy-prepared-verifier-'))).toBe(false)
       expect(readFileSync(join(fixture, path))).toEqual(taggedSource)
       expect(git('rev-parse', 'HEAD')).toBe(taggedSha)

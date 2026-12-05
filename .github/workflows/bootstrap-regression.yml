@@ -15,6 +15,8 @@ on:
       - 'apps/desktop-tauri/scripts/design-client-evidence.mjs'
       - 'apps/desktop-tauri/scripts/prepare-harness-offline-store*.mjs'
       - 'apps/desktop-tauri/scripts/verify-product-release*.mjs'
+      - 'apps/desktop-tauri/scripts/release-component-pipeline.test.mjs'
+      - 'apps/desktop-tauri/scripts/codex-auth-commit-lock.test.mjs'
       - 'apps/desktop-tauri/scripts/registry-inventory*.mjs'
       - 'apps/desktop-tauri/scripts/workbench-branding-smoke*.mjs'
       - 'apps/desktop-tauri/scripts/workbench-navigation.test.mjs'
@@ -40,6 +42,7 @@ on:
       - 'apps/desktop-tauri/scripts/assert-bootstrap-resources*.mjs'
       - 'apps/desktop-tauri/scripts/prepare-dist.mjs'
       - '.github/workflows/bootstrap-regression.yml'
+      - '.github/workflows/desktop-release.yml'
 
 permissions:
   contents: read
@@ -72,7 +75,7 @@ jobs:
       - name: Install locked tools and test the release verifier
         run: |
           pnpm install --frozen-lockfile
-          node --test apps/desktop-tauri/scripts/registry-inventory.test.mjs apps/desktop-tauri/scripts/verify-product-release.test.mjs apps/desktop-tauri/scripts/product-plugin-compatibility.test.mjs apps/desktop-tauri/scripts/workbench-branding-smoke.test.mjs
+          node --test apps/desktop-tauri/scripts/registry-inventory.test.mjs apps/desktop-tauri/scripts/verify-product-release.test.mjs apps/desktop-tauri/scripts/product-plugin-compatibility.test.mjs apps/desktop-tauri/scripts/workbench-branding-smoke.test.mjs apps/desktop-tauri/scripts/release-component-pipeline.test.mjs
           pnpm exec vitest run packages/client/ui-settings-general/tests/settings-root.client.spec.tsx packages/client/ui-settings-models/tests/onboarding-dialog.client.spec.tsx packages/client/ui-settings-models/tests/welcome-notice.client.spec.tsx packages/client/ui-settings-account/tests/onboarding.client.spec.tsx
       - name: Build and prepare the frozen product
         env:
