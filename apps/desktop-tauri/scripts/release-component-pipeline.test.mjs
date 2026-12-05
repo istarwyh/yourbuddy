@@ -214,3 +214,22 @@ test('prepared acceptance stages workflow-revision Office fixtures without chang
     assert.equal(existsSync(fixtures), false)
   }
 })
+
+test('prepared acceptance takes the Codex lock smoke from the workflow revision', t => {
+  const run = workflow.jobs.build.steps.find(step => step.name === 'Verify prepared default workbench and optional Harbor').run
+  const root = mkdtempSync(join(tmpdir(), 'yourbuddy-workflow-codex-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const codexAuthTestPath = join(root, 'codex-auth-commit-lock.test.mjs')
+  const start = run.indexOf('writeFileSync(codexAuthTestPath,')
+  const end = run.indexOf('const { verifyPreparedProduct', start)
+  assert.ok(start >= 0 && end > start)
+  const stage = Function('writeFileSync', 'execFileSync', 'codexAuthTestPath', 'sourceEnvironment', run.slice(start, end))
+  stage(writeFileSync, (command, args) => {
+    assert.equal(command, 'git')
+    assert.deepEqual(args, ['show', 'workflow-revision:apps/desktop-tauri/scripts/codex-auth-commit-lock.test.mjs'])
+    return 'workflow test script\n'
+  }, codexAuthTestPath, { GITHUB_WORKFLOW_SHA: 'workflow-revision' })
+  assert.equal(readFileSync(codexAuthTestPath, 'utf8'), 'workflow test script\n')
+  assert.match(run, /await verifyPreparedProduct\([^;]*?\bcodexAuthTestPath,/u)
+  assert.ok(run.indexOf('rmSync(codexAuthTestPath, { force: true })') > run.indexOf('} finally {'))
+})
