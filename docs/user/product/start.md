@@ -10,7 +10,7 @@ You need a supported Mac, a usable model account or API credentials, and a pract
 
 ## Connect and choose a workspace
 
-1. Launch YourBuddy and wait for runtime preparation.
+1. Launch YourBuddy and open the workbench. If you used the Tauri Bootstrap DMG, wait for component preparation.
 2. Open Settings and complete one [model setup path](models.md).
 3. Add and select a practice directory in the workspace selector. The input becomes available once a workspace is selected.
 
@@ -18,7 +18,7 @@ You need a supported Mac, a usable model account or API credentials, and a pract
 
 > Create hello-yourbuddy.md in the current directory with three tasks for this week and an acceptance criterion for each. Tell me where you saved it.
 
-Respond to approvals when the interface requests them. After completion, open the file in Better Sidebar and inspect its contents. In a Git repository, also check the difference. A completion message alone does not establish that a file exists.
+Respond to approvals when the interface requests them. After completion, open the file from the workspace and inspect its contents. In a Git repository, also check the difference. A completion message alone does not establish that a file exists.
 
 ## Continue when a step blocks you
 
@@ -28,7 +28,7 @@ Respond to approvals when the interface requests them. After completion, open th
 | Input is unavailable or files appear in the wrong directory | [Workspace](workspace.md) |
 | A preinstalled plugin is not usable | [Default plugins and prerequisites](plugins/index.md) |
 
-The sidebar Help and guides entry opens this page and [troubleshooting](troubleshooting.md) while you work. Complete the file task first, then learn how to [extend Y8](develop.md) as needed.
+The Electron sidebar's YourBuddy Help opens local first-use guidance. In the Tauri edition, the sidebar's Help and guides opens this page and [troubleshooting](troubleshooting.md). Complete the file task first, then learn how to [extend Y8](develop.md) as needed.
 
 ## Continue
 

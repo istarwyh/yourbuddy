@@ -55,3 +55,11 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 ```
 
 将 `--feed` 设置为提供 ZIP 和更新元数据的 YourBuddy HTTPS 目录。应用、DMG 和更新产物存放在上游检出目录中 `apps/desktop/.desktop-build/targets/mac-arm64/artifacts/` 下按版本命名的目录，随后由发行流程发布。
+
+## 通过 GitHub Actions 发布
+
+构建前在 `docs/releases/yourbuddy-electron-vX.Y.Z/` 准备双语发行归档。[Electron 发布工作流](../../.github/workflows/yourbuddy-electron-release.yml) 从 `master` 运行。在仓库 Secrets 中配置 `CSC_LINK`（Base64 编码的 Developer ID Application p12）和 `CSC_KEY_PASSWORD`。在仓库 Variables 中配置 `DSH_DESKTOP_MACOS_SIGNING_IDENTITY`（证书名去掉 `Developer ID Application:` 前缀）和 `DSH_DESKTOP_MACOS_TEAM_ID`。公证可在 Secrets 中配置 `APPLE_ID` 与 `APPLE_APP_SPECIFIC_PASSWORD`，或配置 `APPLE_API_KEY`（`.p8` 文件内容）、`APPLE_API_KEY_ID` 与 `APPLE_API_ISSUER`。
+
+按目标版本运行 `build-candidate`。下载安装工作流生成的 DMG，验收签名应用和升级路径，记录运行编号及源码 SHA。再带上同一版本、运行编号及验收过的源码 SHA 运行 `publish-candidate`，发布不可变的发行产物并更新独立的 `yourbuddy-electron-updater` 更新源。
+
+发布后匿名验证下载。同步[公开安装指南](../../docs/product-website.zh.md#release-synchronization)，再将已验收的 Electron 版设为最新 YourBuddy 发行版。候选构建阶段只向 GitHub Actions 上传产物，发布阶段由维护者另行切换最新发行链接。

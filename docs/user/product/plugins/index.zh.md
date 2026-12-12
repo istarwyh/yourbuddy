@@ -2,7 +2,13 @@
 
 [English](index.md) | 中文
 
-提供一个经过选择的起点，同时保留各项目的贡献与归属。
+各桌面版本的内置插件不同。可在[下载页](../download.zh.md)核对已安装的应用。
+
+## YourBuddy Desktop
+
+Electron 版内置工作台、编码和内容创作预设、番茄钟、自媒体工作台及上游 Codex 子代理。安装包的具体内容以所选版本的发布说明为准。
+
+## Tauri 版
 
 | 插件 | 默认集成的理由 |
 |---|---|
@@ -21,7 +27,7 @@
 
 Claude Design 使用 YourBuddy 已配置的默认模型。预准备 Chromium 路径已验证；真实模型生成、原生导出/保存与冷启动 Session 恢复仍需验收。托管 LAN Share 不可用。使用前阅读适配器指南：内置包保留混合许可条款，上游关于 Anthropic 来源材料的许可声明仍未解决。
 
-## 自有与上游贡献
+## Tauri 版的其他组成
 
 YourBuddy 自有 Personal Workbench 提供[品牌、网络、更新与重启设置](../settings.zh.md)。仓库内 Codex Subagent 提供[明确任务委派](../workspace.zh.md)，与 Codex Auth 的主模型接入不同。Harbor Skill 与 Python Adapter 是配套组成，无需当作额外产品重复安装。
 

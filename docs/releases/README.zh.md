@@ -65,7 +65,8 @@
 
 | 渠道 | 发布标识 | 现有流程 | 需要核验的发布结果 |
 |---|---|---|---|
-| YourBuddy 桌面应用 | `yourbuddy-vX.Y.Z` | [桌面发布指南](../../apps/desktop-tauri/README.zh.md)与 [macOS 工作流](../../.github/workflows/desktop-release.yml) | GitHub Release 中的 DMG、带签名的更新归档及签名、`SHA256SUMS.txt` 和稳定更新 Manifest |
+| YourBuddy Electron 桌面应用 | `yourbuddy-electron-vX.Y.Z` | [Electron 发布指南](../../apps/desktop-yourbuddy/README.zh.md)与[发布工作流](../../.github/workflows/yourbuddy-electron-release.yml) | 已公证 DMG、有签名的更新 ZIP、blockmap、校验和及已验证的 Electron 更新源 |
+| YourBuddy Tauri 桌面应用 | `yourbuddy-vX.Y.Z` | [桌面发布指南](../../apps/desktop-tauri/README.zh.md)与 [macOS 工作流](../../.github/workflows/desktop-release.yml) | GitHub Release 中的 DMG、带签名的更新归档及签名、`SHA256SUMS.txt` 和稳定更新 Manifest |
 | DSH 包与文档 | `dsh-vX.Y.Z` | [npm 打包工作流](../../.github/workflows/release.yml)、[手动 npm 发布](../../.github/workflows/release-publish.yml)和[文档部署](../../.github/workflows/docs-pages.yml) | npm 上已发布的版本与文件、安装后 Smoke，以及可以访问的文档站点 |
 | Vendored Cordis 包 | `vendor-<package>-vX.Y.Z` | [Vendor 打包工作流](../../.github/workflows/release-vendor.yml)和[手动 npm 发布](../../.github/workflows/release-vendor-publish.yml) | npm 上每个计划发布的包版本及其注册表完整性 |
 | Python SDK 与运行时 | `python-vX.Y.Z` | [Python 贡献者指南](../../python/development.zh.md)、[GitHub 发布](../../.github/workflows/python-release.yml)和 [GitLab 发布](../../.gitlab-ci.yml) | 每个选定 PyPI 注册表中的 SDK 与全部目标运行时 Wheel 包，以及安装 Wheel 包后的 Smoke |
@@ -76,7 +77,7 @@ YourBuddy 产品官网使用 GitHub 稳定的最新 Release 与 Release 历史 U
 
 ## 单版本归档
 
-YourBuddy 在干净的 `master` 上运行 `pnpm release:yourbuddy:prepare -- X.Y.Z`；该命令不联网，会更新版本源，并创建双语归档、索引、配对记录与发布说明草稿。发布前必须替换全部自动生成的 `TODO`。其他渠道把 `docs/releases/_template/` 复制到 `docs/releases/<release-tag>/`。`README.md`、`README.zh.md` 及其配对记录必须保持完整；只在确有有用资料时创建 `screenshots/` 与 `evidence/`。
+YourBuddy Tauri 在干净的 `master` 上运行 `pnpm release:yourbuddy:prepare -- X.Y.Z`；该命令不联网，会更新版本源，并创建双语归档、索引、配对记录与发布说明草稿。发布前必须替换全部自动生成的 `TODO`。其他渠道把 `docs/releases/_template/` 复制到 `docs/releases/<release-tag>/`。`README.md`、`README.zh.md` 及其配对记录必须保持完整；只在确有有用资料时创建 `screenshots/` 与 `evidence/`。
 
 ```text
 docs/releases/<release-tag>/

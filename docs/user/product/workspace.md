@@ -34,7 +34,7 @@ For a missing-font warning, inspect its details and compare important pagination
 
 ### Offline use and privacy
 
-The preview components belong to the default runtime; no extra Office preview plugin is required. Complete the [installer's component setup](download.md) before expecting offline use: Bootstrap can download missing runtime components, whereas the Offline installer seeds those components. Opening these previews does not modify the source file or submit its contents to a model or third-party conversion service. PDF and spreadsheet rendering runs in the app; Word and PowerPoint conversion runs on the Host computer. Separately asking an agent to read or change a file follows that task's model and tool settings.
+The preview components belong to the default runtime; no extra Office preview plugin is required. Before using Tauri previews offline, let Bootstrap finish preparing components or use the Offline installer. YourBuddy Desktop carries the preview runtime in its [complete DMG](download.md). Opening these previews does not modify the source file or submit its contents to a model or third-party conversion service. PDF and spreadsheet rendering runs in the app; Word and PowerPoint conversion runs on the Host computer. Separately asking an agent to read or change a file follows that task's model and tool settings.
 
 This format matrix describes the preview's capabilities, not a guarantee of identical Microsoft Office layout. Installer-specific sample checks, performance measurements, and remaining verification gaps belong to each [release's verification record](../../releases/README.md).
 

@@ -1,12 +1,12 @@
-# Install and upgrade from the terminal
+# Install and upgrade the Tauri edition from the terminal
 
 English | [中文](installer.zh.md)
 
-Install YourBuddy on Apple Silicon macOS without a source checkout, Node, pnpm, or a compiler. Check the [current system requirements](download.md) first; update macOS before installing if it is below the required version. Use the desktop conversation to upgrade the application that owns that conversation, or use the terminal when the application is unavailable.
+Use these instructions for YourBuddy releases that include `install-yourbuddy.sh`. For `YourBuddy Desktop.app`, use the [complete Electron DMG](download.md) and the application’s update channel. Check the system requirements on the download page before installing.
 
 ## Choose an entry
 
-For an ordinary first installation, the [Bootstrap DMG](download.md) remains the simplest graphical path. The terminal path requires an official release that includes `install-yourbuddy.sh`. A release without that asset or the native installer protocol must use its DMG; passing installer flags to an older application is not supported.
+For a graphical Tauri installation, open its Bootstrap or Offline DMG. The terminal path downloads a release that provides the native installer protocol. It runs on Apple Silicon macOS without a source checkout, Node, pnpm, or a compiler.
 
 In a supported YourBuddy conversation, ask to upgrade YourBuddy. The assistant uses `yourbuddy_upgrade`, prepares a separate installer process, records the operation receipt in the current session, and then hands off the restart. Another active or queued task, subagent, or background job blocks the upgrade; finish that work before retrying. The previous conversation remains available after restart, but the assistant does not automatically resume or repeat previous tools.
 
@@ -14,15 +14,15 @@ Terminal installation does not automatically stop a running YourBuddy GUI becaus
 
 ## First terminal installation
 
-Check that the [latest official release](https://github.com/istarwyh/yourbuddy/releases/latest) lists `install-yourbuddy.sh`, then run:
+Use the launcher and application archive from [YourBuddy 0.4.19](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-v0.4.19). Keep the version argument when you run the launcher.
 
 ```sh
 curl --fail --location --retry 3 --output install-yourbuddy.sh \
-  https://github.com/istarwyh/yourbuddy/releases/latest/download/install-yourbuddy.sh
-bash install-yourbuddy.sh
+  https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-v0.4.19/install-yourbuddy.sh
+bash install-yourbuddy.sh --version 0.4.19
 ```
 
-The launcher selects the latest YourBuddy release, downloads its Bootstrap archive and matching signature, and starts the native installer. Native preparation reuses compatible Node, the pnpm Store, and saved proxy settings rather than requiring manual cache changes. Launcher downloads use curl’s network environment or an explicit `--proxy`. `--app` selects an exact application path; without it, an existing copy in `/Applications` or `~/Applications` is used, and multiple copies require an explicit choice. A fresh installation defaults to `/Applications/YourBuddy.app`.
+The launcher downloads the selected release’s Bootstrap archive and matching signature, then starts the native installer. Native preparation reuses compatible Node, the pnpm Store, and saved proxy settings rather than requiring manual cache changes. Launcher downloads use curl’s network environment or an explicit `--proxy`. `--app` selects an exact application path; without it, an existing copy in `/Applications` or `~/Applications` is used, and multiple copies require an explicit choice. A fresh installation defaults to `/Applications/YourBuddy.app`.
 
 Initial bootstrap trusts the official GitHub HTTPS download or the official archive you supply. The launcher prefers a protocol-capable installed helper when one exists; otherwise it executes the downloaded helper before that helper checks the application archive signature. Native signature checks protect the installation payload, not that first helper execution. Do not substitute archives from an unknown source.
 
@@ -33,13 +33,13 @@ When GitHub requires a proxy, apply it to both the launcher download and its nat
 ```sh
 curl --fail --location --retry 3 --proxy http://127.0.0.1:7890 \
   --output install-yourbuddy.sh \
-  https://github.com/istarwyh/yourbuddy/releases/latest/download/install-yourbuddy.sh
-bash install-yourbuddy.sh --proxy http://127.0.0.1:7890
+  https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-v0.4.19/install-yourbuddy.sh
+bash install-yourbuddy.sh --version 0.4.19 --proxy http://127.0.0.1:7890
 ```
 
-Use a credential-free proxy endpoint reachable on this Mac. Add `--version X.Y.Z` to select a published installer-capable release, or `--app "$HOME/Applications/YourBuddy.app"` to select a writable destination whose parent directory already exists. A pinned version is not a promise that older application data supports downgrading.
+Use a credential-free proxy endpoint reachable on this Mac. To select another published Tauri release that lists the installer, change its launcher URL and `--version X.Y.Z` together. Use `--app "$HOME/Applications/YourBuddy.app"` to select a writable destination whose parent directory already exists. A pinned version is not a promise that older application data supports downgrading.
 
-`--offline` alone downloads the larger Offline archive and then prepares components only from its signed seeds and local cache. For a disconnected Mac, download `install-yourbuddy.sh`, the Offline `.app.tar.gz`, and its matching `.sig` from the same official release on a connected machine. Copy them to the Mac, keep the archive and signature together, and use their actual absolute paths:
+Adding `--offline` to the version-pinned download command fetches the larger Offline archive and then prepares components only from its signed seeds and local cache. For a disconnected Mac, download `install-yourbuddy.sh`, the Offline `.app.tar.gz`, and its matching `.sig` from the same official release on a connected machine. Copy them to the Mac, keep the archive and signature together, and use their actual absolute paths:
 
 ```sh
 bash install-yourbuddy.sh --offline \
@@ -75,6 +75,6 @@ In a desktop conversation, `yourbuddy_upgrade_status` reads the same durable res
 
 Read `error` and `userAction` before retrying. Network failures can be retried with a proxy or local files. If another task is active, let it finish. For a terminal upgrade, quit the selected application yourself after completing its tasks, then retry. An older application without the shutdown protocol cannot use conversation handoff. The installer does not forcibly terminate it.
 
-For `needsUserAction`, follow the recorded action yourself. Other permission or launch failures can be reported as `failed`; inspect the error rather than assuming that every macOS authorization issue has a separate classification. YourBuddy is not signed or notarized with an Apple Developer identity, so first launch can require **Privacy & Security → Open Anyway**. The installer does not bypass that decision or silently request administrator access. Use a writable application destination when the selected directory cannot be replaced.
+For `needsUserAction`, follow the recorded action yourself. Other permission or launch failures can be reported as `failed`; inspect the error rather than assuming that every macOS authorization issue has a separate classification. For an archived Tauri release such as 0.4.19, first launch can require **Privacy & Security → Open Anyway**. The installer does not bypass that decision or silently request administrator access. Use a writable application destination when the selected directory cannot be replaced.
 
 Settings, credentials, and sessions remain outside application replacement. Do not delete application data or component caches to repair an upgrade. See [troubleshooting](troubleshooting.md) and the selected release's [verification archive](../../releases/README.md) for observed platform checks and known limitations.

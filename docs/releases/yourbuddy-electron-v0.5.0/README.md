@@ -5,7 +5,7 @@ English | [中文](README.zh.md)
 - Release identifier `yourbuddy-electron-v0.5.0`
 - Product channel YourBuddy Desktop for Apple Silicon
 - Archive state Draft
-- Build source DeepSeek Harness `dsh-v0.3.0-rc.1` at `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`
+- Build source [DeepSeek Harness `dsh-v0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)
 
 ## User release notes
 

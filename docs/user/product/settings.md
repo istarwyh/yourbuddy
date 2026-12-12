@@ -4,7 +4,11 @@ English | [中文](settings.zh.md)
 
 Personalize the interface and manage the desktop from one place.
 
-Open the sidebar's **Account menu**, then choose **Settings** to open the settings dialog.
+Open the sidebar's **Account menu**, then choose **Settings**.
+
+In YourBuddy Desktop, use the application menu's **Check for Updates…** to check the Electron update channel. **YourBuddy Help** in the sidebar opens local guidance.
+
+The following controls apply to the Tauri edition.
 
 ## Workbench identity
 

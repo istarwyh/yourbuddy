@@ -34,7 +34,7 @@ Better Sidebar 提供文件树、编辑器、预览、终端、Git 和后台任�
 
 ### 离线使用与隐私
 
-预览组件属于默认运行时，无需额外安装 Office 预览插件。离线使用前先完成[安装器的组件准备](download.zh.md)：Bootstrap 可能下载缺失的运行时组件，Offline 安装器则随包提供这些组件。打开这些预览不会修改源文件，也不会将文件内容提交给模型或第三方转换服务。PDF 和表格在应用内渲染；Word 和 PowerPoint 在 Host 计算机上转换。另行要求 agent 读取或修改文件时，遵循该任务的模型与工具设置。
+预览组件属于默认运行时，无需额外安装 Office 预览插件。Tauri 版如需离线预览，请先让 Bootstrap 完成组件准备，或使用 Offline 安装包。YourBuddy Desktop 的[完整 DMG](download.zh.md)已包含预览运行时。打开这些预览不会修改源文件，也不会将文件内容提交给模型或第三方转换服务。PDF 和表格在应用内渲染；Word 和 PowerPoint 在 Host 计算机上转换。另行要求 agent 读取或修改文件时，遵循该任务的模型与工具设置。
 
 此格式矩阵描述预览能力，不保证与 Microsoft Office 排版完全一致。安装包的样例检查、性能测量及尚未验证的范围以各版本的[发布验证记录](../../releases/README.zh.md)为准。
 

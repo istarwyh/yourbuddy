@@ -6,7 +6,7 @@ Choose the account or provider that fits your task.
 
 ## GPT Auth
 
-Open Settings → GPT Auth, inspect login state, and follow the login flow. Choose an available Codex model in the model selector. [Codex Auth](plugins/codex-auth.md) is a community integration using an unofficial account interface; account availability and quota apply. It reuses native Codex login storage.
+On a Tauri release that bundles Codex Auth, open Settings → GPT Auth, inspect login state, and follow the login flow. Choose an available Codex model in the model selector. [Codex Auth](plugins/codex-auth.md) is a community integration using an unofficial account interface; account availability and quota apply. It reuses native Codex login storage.
 
 ## API providers
 

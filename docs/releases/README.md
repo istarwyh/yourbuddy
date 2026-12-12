@@ -65,7 +65,8 @@ The channel owners remain authoritative for versions, commands, and publication.
 
 | Channel | Release identifier | Existing procedure | Publication to verify |
 |---|---|---|---|
-| YourBuddy desktop | `yourbuddy-vX.Y.Z` | [Desktop release guide](../../apps/desktop-tauri/README.md) and [macOS workflow](../../.github/workflows/desktop-release.yml) | GitHub Release DMG, signed updater archive and signature, `SHA256SUMS.txt`, and the stable updater manifest |
+| YourBuddy Electron desktop | `yourbuddy-electron-vX.Y.Z` | [Electron release guide](../../apps/desktop-yourbuddy/README.md) and [release workflow](../../.github/workflows/yourbuddy-electron-release.yml) | Notarized DMG, signed updater ZIP, blockmap, checksums and verified Electron update feed |
+| YourBuddy Tauri desktop | `yourbuddy-vX.Y.Z` | [Desktop release guide](../../apps/desktop-tauri/README.md) and [macOS workflow](../../.github/workflows/desktop-release.yml) | GitHub Release DMG, signed updater archive and signature, `SHA256SUMS.txt`, and the stable updater manifest |
 | DSH packages and documentation | `dsh-vX.Y.Z` | [npm pack workflow](../../.github/workflows/release.yml), [manual npm publication](../../.github/workflows/release-publish.yml), and [documentation deployment](../../.github/workflows/docs-pages.yml) | Published npm versions and files, an installed-package smoke, and the reachable documentation site |
 | Vendored Cordis packages | `vendor-<package>-vX.Y.Z` | [Vendor pack workflow](../../.github/workflows/release-vendor.yml) and [manual npm publication](../../.github/workflows/release-vendor-publish.yml) | Each intended npm package version and its registry integrity |
 | Python SDK and runtime | `python-vX.Y.Z` | [Python contributor guide](../../python/development.md), [GitHub publication](../../.github/workflows/python-release.yml), and [GitLab publication](../../.gitlab-ci.yml) | The SDK and all intended runtime wheels in each selected PyPI registry, followed by an installed-wheel smoke |
@@ -76,7 +77,7 @@ The YourBuddy product site points to GitHub's stable latest-release and release-
 
 ## Per-release archive
 
-For YourBuddy, run `pnpm release:yourbuddy:prepare -- X.Y.Z` on a clean `master`; it updates the version sources and creates the bilingual archive, indexes, pairing records, and release-notes draft without network access. Replace every generated `TODO` before publication. Other channels copy `docs/releases/_template/` to `docs/releases/<release-tag>/`. Keep `README.md`, `README.zh.md`, and their pairing record together; create `screenshots/` and `evidence/` only when they contain useful material.
+For YourBuddy Tauri, run `pnpm release:yourbuddy:prepare -- X.Y.Z` on a clean `master`; it updates the version sources and creates the bilingual archive, indexes, pairing records, and release-notes draft without network access. Replace every generated `TODO` before publication. Other channels copy `docs/releases/_template/` to `docs/releases/<release-tag>/`. Keep `README.md`, `README.zh.md`, and their pairing record together; create `screenshots/` and `evidence/` only when they contain useful material.
 
 ```text
 docs/releases/<release-tag>/

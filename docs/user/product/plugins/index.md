@@ -2,7 +2,13 @@
 
 English | [中文](index.zh.md)
 
-A considered starting point, with each project's contribution kept visible.
+Each desktop edition has its own bundled plugins. Check which app you installed on the [download page](../download.md).
+
+## YourBuddy Desktop
+
+The Electron edition bundles a workbench with Coding and Content creation presets, Pomodoro, Media Desk, and the upstream Codex subagent. Check the selected release notes for the exact contents of its installer.
+
+## Tauri edition
 
 | Plugin | Why it is included |
 |---|---|
@@ -21,7 +27,7 @@ These are independent external projects selected by YourBuddy, not the official 
 
 Claude Design uses YourBuddy’s configured default model. Its prepared Chromium path is verified; real-model generation, native export/saving and cold Session restoration still need acceptance. Managed LAN Share is unavailable. Read the adapter guide before use: the bundled packages retain mixed license terms and an unresolved upstream notice about Anthropic-origin material.
 
-## First-party and upstream contributions
+## Other Tauri contributions
 
 YourBuddy's Personal Workbench supplies [branding, networking, updates, and restart settings](../settings.md). The in-repository Codex Subagent provider supplies [focused delegation](../workspace.md), distinct from Codex Auth's main-model connection. Harbor's Skill and Python Adapter are companion components, not additional products to install.
 

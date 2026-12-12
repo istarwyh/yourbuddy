@@ -3,11 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/plugins/index.md
 /the-default-plugin-composition:
-  en: 1d39a91a7299821f
-  zh: 94f8d5f5ee6b5d10
-/the-default-plugin-composition/first-party-and-upstream-contributions:
-  en: 9f5dd12b660ccaf6
-  zh: c4f0721649483b9d
+  en: d3b782d9a8819906
+  zh: 5365fedc36ae5566
+/the-default-plugin-composition/yourbuddy-desktop:
+  en: 80793288ef23d3ec
+  zh: d9b2ad6f305662dd
+/the-default-plugin-composition/tauri-edition:
+  en: 22e7a6ddda750eec
+  zh: 016d506480f6c8d1
+/the-default-plugin-composition/other-tauri-contributions:
+  en: ef533f8b1b4c3760
+  zh: 66461b3b2fa12afd
 /the-default-plugin-composition/updates-and-authority:
   en: f2cee33ba668e4b4
   zh: 000ec05062b6f4bd

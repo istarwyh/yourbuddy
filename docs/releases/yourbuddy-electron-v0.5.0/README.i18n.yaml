@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/releases/yourbuddy-electron-v0.5.0/README.md
 /yourbuddy-desktop-0-5-0:
-  en: c8f934c92ca8db73
-  zh: 0837c5719b16c013
+  en: a12a7e0f99313818
+  zh: d04da54d32746232
 /yourbuddy-desktop-0-5-0/user-release-notes:
   en: 56844ecdf86793d9
   zh: b36e5aac5948d2c3

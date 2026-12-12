@@ -15,15 +15,15 @@
 | 代理测试成功但请求失败 | 同时查看桌面与 Host 结果；修改后保存、重启并重新测试 |
 | Harbor 找不到历史 | 使用有已完成业务会话的精确目录，或提供明确任务 |
 | 评测结果未评分 | 检查证据和覆盖率，信息不足时可以正常弃权 |
-| 帮助页面打不开 | 复制帮助菜单显示的地址，在浏览器中打开；检查网络，Help 不包含离线正文 |
+| 帮助页面打不开 | 若使用 Tauri 版的帮助菜单，复制地址后在浏览器中检查网络。YourBuddy Desktop 提供本地帮助 |
 | 开发教程找不到插件文件 | 使用教程中的绝对路径，并从已准备好的 DSH 源码仓库运行命令 |
 
 ## 启动与系统提示
 
-运行时准备失败时保留启动诊断，不要首先删除应用数据目录。Apple 签名、公证与 Tauri 更新签名是独立机制，请按实际发行说明处理系统打开提示。
+运行时准备失败时保留启动诊断，不要首先删除应用数据目录。macOS 若弹出打开提示，按所选版本的发布说明处理。YourBuddy Desktop 的启动恢复窗口提供停用第三方插件后重启的选项。
 
 ## 提供有用的问题信息
 
-附上应用版本、系统与架构、失败操作和可见错误。去掉凭据、私有任务内容与敏感文件路径。macOS 应用根目录为 `~/Library/Application Support/YourBuddy`，项目产物保存在选定工作区。
+附上应用版本、系统与架构、失败操作和可见错误。去掉凭据、私有任务内容与敏感文件路径。YourBuddy Desktop 将数据保存在 `~/Library/Application Support/YourBuddy Desktop`。Tauri 版使用 `~/Library/Application Support/YourBuddy`。项目产物保存在选定工作区。
 
 详细前提见[模型配置](models.zh.md)、[设置](settings.zh.md)或对应[插件页](plugins/index.zh.md)。[反馈问题](https://github.com/istarwyh/yourbuddy/issues)。

@@ -55,3 +55,11 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 ```
 
 Set `--feed` to the YourBuddy HTTPS directory that will serve the ZIP and update metadata. The build writes the signed app, DMG and update artifacts to the versioned directory under `apps/desktop/.desktop-build/targets/mac-arm64/artifacts/` and leaves publication to the release workflow.
+
+## Publish from GitHub Actions
+
+Prepare the bilingual release archive under `docs/releases/yourbuddy-electron-vX.Y.Z/` before building. The [Electron release workflow](../../.github/workflows/yourbuddy-electron-release.yml) runs from `master`. Set repository Secrets `CSC_LINK` (Base64 Developer ID Application p12) and `CSC_KEY_PASSWORD`. Set repository Variables `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` (the certificate name after the `Developer ID Application:` prefix) and `DSH_DESKTOP_MACOS_TEAM_ID`. For notarization, set Secrets `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD`, or `APPLE_API_KEY` (the `.p8` contents), `APPLE_API_KEY_ID`, and `APPLE_API_ISSUER`.
+
+Run mode `build-candidate` with the target version. Download and install the verified workflow DMG, qualify the signed app and the upgrade path, and record the run ID and source SHA. Run `publish-candidate` with that version, run ID, and accepted source SHA. This publishes the immutable release assets and advances the dedicated `yourbuddy-electron-updater` feed.
+
+Test downloads anonymously after publication. Synchronize [the public setup guidance](../../docs/product-website.md#release-synchronization), then mark the checked Electron release as the latest YourBuddy release. The candidate job does not publish artifacts to GitHub Releases, and the publication job does not change the latest-release link.

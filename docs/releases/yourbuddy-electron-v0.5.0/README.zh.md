@@ -5,7 +5,7 @@
 - 发行标识 `yourbuddy-electron-v0.5.0`
 - 产品通道 Apple Silicon 版 YourBuddy Desktop
 - 归档状态 草稿
-- 构建来源 DeepSeek Harness `dsh-v0.3.0-rc.1`，提交 `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`
+- 构建来源 [DeepSeek Harness `dsh-v0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)
 
 ## 用户发布说明
 

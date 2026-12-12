@@ -23,3 +23,6 @@
 /yourbuddy-desktop-packaging/build-signed-release-artifacts:
   en: 908b4ea30fc1938f
   zh: 6e5ca695ae24779a
+/yourbuddy-desktop-packaging/publish-from-github-actions:
+  en: 212efddd47452591
+  zh: 5238d1b3d1a28a6f

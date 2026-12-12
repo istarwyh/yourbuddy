@@ -1,0 +1,180 @@
+name: YourBuddy Desktop Electron release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build a signed candidate, or publish a candidate after installed validation
+        required: true
+        type: choice
+        default: build-candidate
+        options: [build-candidate, publish-candidate]
+      version:
+        description: YourBuddy release version
+        required: true
+        type: string
+        default: '0.5.0'
+      candidate_run_id:
+        description: Successful build-candidate run whose signed artifacts passed installed validation
+        type: string
+      accepted_source_sha:
+        description: Full master commit used to build the accepted candidate
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yourbuddy-electron-release
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.repository == 'istarwyh/yourbuddy' && github.ref == 'refs/heads/master' && inputs.mode == 'build-candidate'
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      YOURBUDDY_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4.4.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+      - name: Check release version and archive
+        shell: bash
+        run: |
+          if [[ ! "$YOURBUDDY_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Use a stable YourBuddy version such as 0.5.0"
+            exit 1
+          fi
+          archive="docs/releases/yourbuddy-electron-v$YOURBUDDY_VERSION"
+          test -f "$archive/README.md"
+          test -f "$archive/README.zh.md"
+      - name: Check Apple signing configuration
+        shell: bash
+        env: &apple_signing
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          DSH_DESKTOP_MACOS_SIGNING_IDENTITY: ${{ vars.DSH_DESKTOP_MACOS_SIGNING_IDENTITY }}
+          DSH_DESKTOP_MACOS_TEAM_ID: ${{ vars.DSH_DESKTOP_MACOS_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          missing=0
+          for setting in CSC_LINK CSC_KEY_PASSWORD DSH_DESKTOP_MACOS_SIGNING_IDENTITY DSH_DESKTOP_MACOS_TEAM_ID; do
+            if [[ -z "${!setting}" ]]; then
+              echo "::error::Configure $setting for YourBuddy Desktop release signing"
+              missing=1
+            fi
+          done
+          if [[ ( -z "$APPLE_ID" || -z "$APPLE_APP_SPECIFIC_PASSWORD" ) && ( -z "$APPLE_API_KEY" || -z "$APPLE_API_KEY_ID" || -z "$APPLE_API_ISSUER" ) ]]; then
+            echo "::error::Configure APPLE_ID and APPLE_APP_SPECIFIC_PASSWORD, or APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER"
+            missing=1
+          fi
+          exit "$missing"
+      - name: Declare runner-local paths
+        shell: bash
+        run: |
+          printf 'YOURBUDDY_DSH_CHECKOUT=%s/yourbuddy-dsh\nYOURBUDDY_CANDIDATE=%s/yourbuddy-candidate\n' \
+            "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Fetch the pinned DSH source
+        shell: bash
+        run: |
+          repository="$(node -p "require('./apps/desktop-yourbuddy/assembly.json').upstream.repository")"
+          tag="$(node -p "require('./apps/desktop-yourbuddy/assembly.json').upstream.tag")"
+          git clone --depth 1 --branch "$tag" "$repository" "$YOURBUDDY_DSH_CHECKOUT"
+          rustup target add aarch64-apple-darwin
+      - name: Build and notarize the release app and DMG
+        shell: bash
+        env: *apple_signing
+        run: |
+          umask 077
+          signing_inputs="$(mktemp -d "$RUNNER_TEMP/yourbuddy-apple-signing.XXXXXX")"
+          trap 'rm -rf "$signing_inputs"' EXIT
+          printf '%s' "$CSC_LINK" | /usr/bin/base64 -D > "$signing_inputs/developer-id.p12"
+          export CSC_LINK="$signing_inputs/developer-id.p12"
+          if [[ -n "$APPLE_ID" && -n "$APPLE_APP_SPECIFIC_PASSWORD" ]]; then
+            export APPLE_TEAM_ID="$DSH_DESKTOP_MACOS_TEAM_ID"
+            unset APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER
+          else
+            unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+            printf '%s\n' "$APPLE_API_KEY" > "$signing_inputs/notary-key.p8"
+            export APPLE_API_KEY="$signing_inputs/notary-key.p8"
+          fi
+          node apps/desktop-yourbuddy/build.mjs --upstream "$YOURBUDDY_DSH_CHECKOUT" --version "$YOURBUDDY_VERSION" \
+            --release --feed https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-updater/
+      - name: Verify notarized files and stage candidate
+        shell: bash
+        run: |
+          artifacts="$YOURBUDDY_DSH_CHECKOUT/apps/desktop/.desktop-build/targets/mac-arm64/artifacts/$YOURBUDDY_VERSION"
+          app="$artifacts/mac-arm64/YourBuddy Desktop.app"
+          dmg="$artifacts/yourbuddy-desktop-$YOURBUDDY_VERSION-mac-arm64.dmg"
+          /usr/bin/codesign --verify --deep --strict "$app"
+          /usr/bin/hdiutil verify "$dmg"
+          xcrun stapler validate "$app"
+          xcrun stapler validate "$dmg"
+          node apps/desktop-yourbuddy/electron-publication.mjs stage "$YOURBUDDY_VERSION" "$GITHUB_SHA" "$artifacts" "$YOURBUDDY_CANDIDATE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yourbuddy-electron-${{ inputs.version }}
+          path: ${{ runner.temp }}/yourbuddy-candidate
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    if: github.repository == 'istarwyh/yourbuddy' && github.ref == 'refs/heads/master' && inputs.mode == 'publish-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: write
+    env:
+      YOURBUDDY_VERSION: ${{ inputs.version }}
+      YOURBUDDY_CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
+      YOURBUDDY_SOURCE_SHA: ${{ inputs.accepted_source_sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check candidate run and archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$YOURBUDDY_CANDIDATE_RUN" =~ ^[0-9]+$ || ! "$YOURBUDDY_SOURCE_SHA" =~ ^[a-f0-9]{40}$ || ! "$YOURBUDDY_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Provide a stable version, candidate run ID and full accepted source SHA"
+            exit 1
+          fi
+          git merge-base --is-ancestor "$YOURBUDDY_SOURCE_SHA" "$GITHUB_SHA"
+          archive="docs/releases/yourbuddy-electron-v$YOURBUDDY_VERSION"
+          git cat-file -e "$YOURBUDDY_SOURCE_SHA:$archive/README.md"
+          git cat-file -e "$YOURBUDDY_SOURCE_SHA:$archive/README.zh.md"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$YOURBUDDY_CANDIDATE_RUN" \
+            --jq '[.path,.head_branch,.head_sha,.event,.conclusion] | @tsv' > "$RUNNER_TEMP/yourbuddy-candidate-run"
+          printf '%s\t%s\t%s\t%s\t%s\n' .github/workflows/yourbuddy-electron-release.yml master "$YOURBUDDY_SOURCE_SHA" workflow_dispatch success \
+            | diff - "$RUNNER_TEMP/yourbuddy-candidate-run"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run_id }}
+          name: yourbuddy-electron-${{ inputs.version }}
+          path: ${{ runner.temp }}/yourbuddy-candidate
+      - uses: pnpm/action-setup@v4.4.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+      - run: pnpm install --frozen-lockfile
+      - name: Publish immutable release and promote the updater feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node apps/desktop-yourbuddy/electron-publication.mjs publish "$YOURBUDDY_VERSION" "$YOURBUDDY_SOURCE_SHA" \
+            "$RUNNER_TEMP/yourbuddy-candidate" "$YOURBUDDY_CANDIDATE_RUN"
