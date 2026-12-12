@@ -41,6 +41,7 @@ export interface RepositoryReference {
 
 function isMaintained(file: string): boolean {
   return file !== 'apps/desktop-tauri/product/DSH_UPSTREAM.json'
+    && file !== 'apps/desktop-yourbuddy/assembly.json'
     && !excludedPrefixes.some(prefix => file.startsWith(prefix))
     && !/^docs\/releases\/yourbuddy-v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\//u.test(file)
 }

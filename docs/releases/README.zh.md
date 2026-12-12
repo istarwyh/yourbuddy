@@ -10,6 +10,7 @@
 
 | 发布版本 | 渠道 | 用户说明 | 验证资料 | 产品状态 |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.zh.md) | YourBuddy Electron 桌面端 | 已包含草稿 | 本地原型已验收 | 签名候选待生成 |
 | [yourbuddy-v0.4.19](yourbuddy-v0.4.19/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 源码、GUI 及公开源码 ZIP 已检查；首次原生验收失败 | 未发布；待完成原生恢复 |
 | [yourbuddy-v0.4.18](yourbuddy-v0.4.18/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 已验证预打包与原生启动、公开附件和线上网站 | 已发布 |
 | [yourbuddy-v0.4.17](yourbuddy-v0.4.17/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 预备／原生验收、全部公开下载／签名、源码 ZIP 与在线网站已核验 | 已发布；限制已记录 |

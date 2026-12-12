@@ -1,0 +1,17 @@
+diff --git a/packages/subagent/subagent-codex/src/run.ts b/packages/subagent/subagent-codex/src/run.ts
+--- a/packages/subagent/subagent-codex/src/run.ts
++++ b/packages/subagent/subagent-codex/src/run.ts
+@@ -46,11 +46,11 @@
+   readFileSync(codexPackageJsonPath, 'utf8'),
+ ) as CodexPackageManifest
+ 
+-/** Absolute package-local JavaScript wrapper selected by the package manifest. */
++/** Physical package-local wrapper. Its native child cannot spawn through an Electron archive path. */
+ const CODEX_PACKAGE_BIN = resolve(
+   dirname(codexPackageJsonPath),
+   codexPackageManifest.bin.codex,
+-)
++).replace(/([\\/])app\.asar(?=[\\/])/u, '$1app.asar.unpacked')
+ 
+ /** Profile-selectable non-interactive Codex permission mode. */
+ export type CodexPermissionMode =

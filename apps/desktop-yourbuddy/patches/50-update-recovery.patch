@@ -1,0 +1,650 @@
+diff --git a/apps/desktop/src/fatal-recovery.ts b/apps/desktop/src/fatal-recovery.ts
+index 8bfe76a..12b772a 100644
+--- a/apps/desktop/src/fatal-recovery.ts
++++ b/apps/desktop/src/fatal-recovery.ts
+@@ -8,4 +8,6 @@ import { desktopErrorState } from './startup-error.ts'
+ interface RecoveryOperations {
+   messages(): DesktopMessages
++  /** Provide product-specific reinstall guidance while confirming a newly installed update. */
++  reinstallAdvice?(): string | undefined
+   show(options: MessageBoxOptions): Promise<MessageBoxReturnValue>
+   stop(): Promise<void>
+@@ -33,6 +35,8 @@ const DETAIL_TAIL_LINES = 8
+  * The message heading has its own field.
+  */
+-function dialogDetail(error: string, messages: DesktopMessages, reportState: ReportState): string {
+-  const advice = `\n\n${messages.startupReinstallAdvice}`
++function dialogDetail(
++  error: string, messages: DesktopMessages, reportState: ReportState, reinstallAdvice: string,
++): string {
++  const advice = `\n\n${reinstallAdvice}`
+   const report = reportLine(messages, reportState)
+   const tail = error.split(/\r\n|[\n\r\u2028\u2029]/u).slice(-DETAIL_TAIL_LINES).join('\n')
+@@ -71,4 +75,5 @@ export class DesktopFatalRecovery {
+     this.reported = true
+     const messages = this.operations.messages()
++    const reinstallAdvice = this.operations.reinstallAdvice?.() ?? messages.startupReinstallAdvice
+     const report = this.persist(error, source)
+     await this.waitForReport(report)
+@@ -88,5 +93,5 @@ export class DesktopFatalRecovery {
+         detail: addressInUse
+           ? `${messages.startupAddressInUse}${reportLine(messages, this.reportState)}`
+-          : dialogDetail(detail, messages, this.reportState),
++          : dialogDetail(detail, messages, this.reportState, reinstallAdvice),
+         buttons,
+         defaultId: 1,
+diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
+index d763e90..dcab2d2 100644
+--- a/apps/desktop/src/ipc.ts
++++ b/apps/desktop/src/ipc.ts
+@@ -25,4 +25,5 @@ export const DESKTOP_IPC = {
+   onboardingApiKey: 'dsh-desktop:onboarding-api-key',
+   bootFailed: 'dsh-desktop:boot-failed',
++  bootMounted: 'dsh-desktop:boot-mounted',
+   browserAcquire: 'dsh-desktop:browser-acquire',
+   browserRelease: 'dsh-desktop:browser-release',
+diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
+index ea26178..95b1f07 100644
+--- a/apps/desktop/src/locale.ts
++++ b/apps/desktop/src/locale.ts
+@@ -71,4 +71,5 @@ export const en = {
+   reportRevealFailed: 'The report location could not be opened. Use the path below to find the file.',
+   startupReinstallAdvice: 'If application files are missing or damaged, close the application and reinstall it. Your tasks are stored separately.',
++  updateStartupRecovery: 'The workspace could not start after updating from {previous}. Keep the existing data directory. Try restarting with third-party plugins disabled or install a corrected YourBuddy version.',
+   exitApplication: 'Exit',
+   restartApplication: 'Restart',
+@@ -267,4 +268,5 @@ export const zh = {
+   reportRevealFailed: '无法打开报告位置，请通过下方路径查找文件。',
+   startupReinstallAdvice: '如果应用文件缺失或损坏，请关闭应用并重新安装。任务数据存储在独立位置。',
++  updateStartupRecovery: '从 {previous} 升级后，工作台无法启动。请保留现有数据目录，可以先停用第三方插件再启动，或安装 YourBuddy 修复版本。',
+   exitApplication: '退出',
+   restartApplication: '重启',
+@@ -461,4 +463,5 @@ export const ja = {
+   reportRevealFailed: 'レポートの保存場所を開けませんでした。以下のパスからファイルを探してください。',
+   startupReinstallAdvice: 'アプリケーションファイルが見つからないか破損している場合は、アプリケーションを閉じて再インストールしてください。タスクは別途保存されています。',
++  updateStartupRecovery: '{previous} から更新した後、ワークスペースを起動できませんでした。既存のデータフォルダーを保持してください。サードパーティ製プラグインを無効にして再起動するか、YourBuddy の修正版をインストールしてください。',
+   exitApplication: '終了',
+   restartApplication: '再起動',
+@@ -655,4 +658,5 @@ export const es = {
+   reportRevealFailed: 'No se pudo abrir la ubicación del informe. Use la ruta que aparece a continuación para encontrar el archivo.',
+   startupReinstallAdvice: 'Si faltan archivos de la aplicación o están dañados, ciérrela y vuelva a instalarla. Sus tareas se almacenan por separado.',
++  updateStartupRecovery: 'El espacio de trabajo no pudo iniciarse tras actualizar desde {previous}. Conserva la carpeta de datos. Reinicia con los complementos de terceros desactivados o instala una versión corregida de YourBuddy.',
+   exitApplication: 'Salir',
+   restartApplication: 'Reiniciar',
+@@ -849,4 +853,5 @@ export const fr = {
+   reportRevealFailed: 'L’emplacement du rapport n’a pas pu être ouvert. Utilisez le chemin ci-dessous pour trouver le fichier.',
+   startupReinstallAdvice: "Si les fichiers de l'application sont manquants ou endommagés, fermez l'application et réinstallez-la. Vos tâches sont stockées séparément.",
++  updateStartupRecovery: 'L’espace de travail n’a pas démarré après la mise à jour depuis {previous}. Conservez le dossier de données. Redémarrez avec les extensions tierces désactivées ou installez une version corrigée de YourBuddy.',
+   exitApplication: 'Quitter',
+   restartApplication: 'Redémarrer',
+@@ -1043,4 +1048,5 @@ export const de = {
+   reportRevealFailed: 'Der Speicherort des Berichts konnte nicht geöffnet werden. Verwenden Sie den folgenden Pfad, um die Datei zu finden.',
+   startupReinstallAdvice: 'Wenn Anwendungsdateien fehlen oder beschädigt sind, schließen Sie die Anwendung und installieren Sie sie erneut. Ihre Aufgaben werden separat gespeichert.',
++  updateStartupRecovery: 'Der Arbeitsbereich konnte nach dem Update von {previous} nicht starten. Behalten Sie den vorhandenen Datenordner. Starten Sie mit deaktivierten Drittanbieter-Plug-ins neu oder installieren Sie eine korrigierte YourBuddy-Version.',
+   exitApplication: 'Beenden',
+   restartApplication: 'Neustart',
+@@ -1237,4 +1243,5 @@ export const ru = {
+   reportRevealFailed: 'Не удалось открыть папку с отчетом. Найдите файл по указанному ниже пути.',
+   startupReinstallAdvice: 'Если файлы приложения отсутствуют или повреждены, закройте приложение и переустановите его. Ваши задачи хранятся отдельно.',
++  updateStartupRecovery: 'После обновления с {previous} рабочая область не запустилась. Сохраните существующую папку данных. Перезапустите приложение с отключёнными сторонними плагинами или установите исправленную версию YourBuddy.',
+   exitApplication: 'Выход',
+   restartApplication: 'Перезапустить',
+@@ -1431,4 +1438,5 @@ export const pt = {
+   reportRevealFailed: 'Não foi possível abrir o local do relatório. Use o caminho abaixo para encontrar o arquivo.',
+   startupReinstallAdvice: 'Se os arquivos do aplicativo estiverem ausentes ou danificados, feche o aplicativo e reinstale-o. Suas tarefas são armazenadas separadamente.',
++  updateStartupRecovery: 'O espaço de trabalho não iniciou após a atualização de {previous}. Mantenha a pasta de dados. Reinicie com os plug-ins de terceiros desativados ou instale uma versão corrigida do YourBuddy.',
+   exitApplication: 'Sair',
+   restartApplication: 'Reiniciar',
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 570701b..2b3df9e 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -76,5 +76,5 @@ import { DesktopTray } from './tray.ts'
+ import { DesktopBackgroundNotice } from './background-notice.ts'
+ 
+-const manifest: {
++const manifest = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) as {
+   readonly dshDesktopUpdateChannel?: string
+   readonly dshMandatoryUpdatePolicy?: unknown
+@@ -82,8 +82,10 @@ const manifest: {
+   readonly yourbuddyLocalBuild?: boolean
+   readonly yourbuddyAutoUpdate?: boolean
+-} = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'))
++}
+ const yourbuddy = manifest.yourbuddyProfileBundles !== undefined
+ const desktopProtocol = yourbuddy ? 'yourbuddy-desktop' : 'dsh'
+ const yourbuddyEnvironment = yourbuddy ? configureYourBuddyPaths(app, manifest.yourbuddyLocalBuild === true, desktopProtocol) : {}
++const updateIntent = app.isPackaged && manifest.yourbuddyAutoUpdate === true
++  ? new YourBuddyUpdateIntent(app.getPath('userData'), app.getVersion()) : undefined
+ 
+ let focusPrimaryWindow = (): void => {}
+@@ -119,4 +121,8 @@ function quitWithoutConfirmation(): void {
+ const recovery = new DesktopFatalRecovery({
+   messages: () => currentDesktopLocale().messages,
++  reinstallAdvice: () => {
++    const previous = updateIntent?.awaitingWorkspaceFrom
++    if (previous !== undefined) return formatDesktopMessage(currentDesktopLocale().messages.updateStartupRecovery, { previous })
++  },
+   show: options => dialog.showMessageBox(options),
+   stop: () => { shuttingDown = true; return stopForRecovery() },
+@@ -425,7 +431,4 @@ async function main(): Promise<void> {
+   const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
+   let quitting = false
+-  const updateIntent = app.isPackaged && manifest.yourbuddyAutoUpdate === true
+-    ? new YourBuddyUpdateIntent(app.getPath('userData'), app.getVersion()) : undefined
+-  await updateIntent?.load()
+   let waitingForQuitUpdate = false
+   let startupUpdateHandoff = false
+@@ -783,4 +786,5 @@ async function main(): Promise<void> {
+     publishUpdate,
+     async (trigger, version) => {
++      if (updateIntent?.awaitingWorkspaceFrom !== undefined) return false
+       if (trigger !== 'manual') {
+         if (quitting || updateIntent?.canInstall(version, updates.selectedChannel) !== true) return false
+@@ -831,5 +835,4 @@ async function main(): Promise<void> {
+         }
+         if (stillActive && !active) throw new DesktopUpdatePreparationError('tasks-changed', locale.messages.updateTasksChanged)
+-        if (trigger !== 'manual') await updateIntent?.attempted(version, updates.selectedChannel)
+         mandatoryUI?.preparingRestart(stillActive)
+         // The embedded Platform document holds credentials issued by the Host that is about to stop.
+@@ -844,4 +847,5 @@ async function main(): Promise<void> {
+         if (stopFailure !== undefined) throw new DesktopUpdatePreparationError('stop-failed', locale.messages.updateStopFailed, stopFailure.message)
+         await operationJournal?.drain(500)
++        await updateIntent?.attempted(version, updates.selectedChannel)
+         updateJournal?.action('install-confirmed')
+         shellInstallerOwnsQuit = true
+@@ -862,4 +866,5 @@ async function main(): Promise<void> {
+     () => ({ configVersion, unlocked: channelState?.unlocked ?? false, bundledDshVersion: readBundledDshVersion() }),
+     updateIntent !== undefined,
++    version => updateIntent?.canInstall(version, updates.selectedChannel) === true,
+   )
+ 
+@@ -927,4 +932,15 @@ async function main(): Promise<void> {
+   })
+ 
++  ipcMain.handle(DESKTOP_IPC.bootMounted, async (event) => {
++    assertDesktopSender(event, ['app'])
++    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
++      throw new Error('dsh desktop: rejected workspace boot from a non-primary frame')
++    }
++    if (backend.host !== undefined && !recovery.active && await updateIntent?.markWorkspaceMounted()) {
++      updateJournal?.action('updated-workspace-mounted')
++      void updateSchedule.check().catch((error: unknown) => { console.warn(error) })
++    }
++  })
++
+   ipcMain.handle(DESKTOP_IPC.bootFailed, (event, message: unknown) => {
+     assertDesktopSender(event, ['app'])
+@@ -1659,4 +1675,5 @@ async function main(): Promise<void> {
+   })
+   if (process.platform !== 'win32') powerMonitor.on('shutdown', () => { sessionEnding = true })
++  const canFinishQuit = (): boolean => !quitting && !shellInstallerOwnsQuit
+   const finishQuit = (): void => {
+     quitting = true
+@@ -1699,5 +1716,5 @@ async function main(): Promise<void> {
+     if (skipQuitConfirmation || sessionEnding) { finishQuit(); return }
+     void quitConfirmation.confirm().then(async (approved) => {
+-      if (quitting || shellInstallerOwnsQuit || waitingForQuitUpdate) return
++      if (!canFinishQuit() || waitingForQuitUpdate) return
+       if (approved) {
+         const { phase, version } = updates.state
+@@ -1709,13 +1726,13 @@ async function main(): Promise<void> {
+             if (installed.phase === 'installing') return
+           } finally {
+-            if (!shellInstallerOwnsQuit) waitingForQuitUpdate = false
++            if (canFinishQuit()) waitingForQuitUpdate = false
+           }
+         }
+-        if (!quitting && !shellInstallerOwnsQuit) finishQuit()
++        if (canFinishQuit()) finishQuit()
+         return
+       }
+       // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
+       if (!enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
+-    }).catch((error: unknown) => { console.error(error); if (!quitting && !shellInstallerOwnsQuit) finishQuit() })
++    }).catch((error: unknown) => { console.error(error); if (canFinishQuit()) finishQuit() })
+   })
+ 
+@@ -1789,5 +1806,8 @@ async function main(): Promise<void> {
+ const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })
+ 
+-if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unknown) => {
++if (ownsDesktopInstance) void app.whenReady().then(async () => {
++  await updateIntent?.load()
++  await main()
++}).catch(async (error: unknown) => {
+   const message = error instanceof Error ? error.message : String(error)
+   console.error(error)
+diff --git a/apps/desktop/src/preload-app.ts b/apps/desktop/src/preload-app.ts
+index 89f2b18..bda27ba 100644
+--- a/apps/desktop/src/preload-app.ts
++++ b/apps/desktop/src/preload-app.ts
+@@ -121,4 +121,5 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
+     ready: () => ipcRenderer.invoke(DESKTOP_IPC.boot) as Promise<unknown>,
+     failed: (message: string) => ipcRenderer.invoke(DESKTOP_IPC.bootFailed, message) as Promise<void>,
++    mounted: () => ipcRenderer.invoke(DESKTOP_IPC.bootMounted) as Promise<void>,
+   })
+   contextBridge.exposeInMainWorld('dshPlatform', {
+diff --git a/apps/desktop/src/update-coordinator.ts b/apps/desktop/src/update-coordinator.ts
+index a7212ea..8af46e2 100644
+--- a/apps/desktop/src/update-coordinator.ts
++++ b/apps/desktop/src/update-coordinator.ts
+@@ -14,4 +14,5 @@ import type { DesktopUpdateConfigVersion } from './update-settings.ts'
+ import { selectUpdateChannel } from './updates/electron-updater/channel.ts'
+ import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
++import { DesktopInstallerHandoff } from './updates/electron-updater/handoff.ts'
+ import { withinUpdateWindow } from './yourbuddy-update-intent.ts'
+ 
+@@ -36,4 +37,7 @@ export class DesktopUpdateCoordinator {
+   private downloadOperation: Promise<DesktopUpdateState> | undefined
+   private installOperation: Promise<DesktopUpdateState> | undefined
++  private handoff: DesktopInstallerHandoff | undefined
++  private handoffCleanup: Promise<void> | undefined
++  private failedHandoff: { version: string; channel: DesktopUpdateChannel } | undefined
+ 
+   private readonly onProgress = (progress: ProgressInfo): void => {
+@@ -50,7 +54,5 @@ export class DesktopUpdateCoordinator {
+   private readonly onError = (error: Error): void => {
+     // Check/download promises own their failures. Installation can fail after quitAndInstall returns.
+-    if (this.current.phase === 'installing') {
+-      this.setState(this.failure(error, 'install'))
+-    }
++    if (this.current.phase === 'installing') this.failInstall(error)
+   }
+ 
+@@ -66,4 +68,5 @@ export class DesktopUpdateCoordinator {
+    * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
+    * @param automaticallyDownload - Whether ordinary checks should retrieve eligible updates.
++   * @param automaticTargetAllowed - Product policy for background downloads, including past attempts.
+    */
+   constructor(
+@@ -82,4 +85,5 @@ export class DesktopUpdateCoordinator {
+     },
+     private readonly automaticallyDownload = false,
++    private readonly automaticTargetAllowed: (version: string) => boolean = () => true,
+   ) {
+     if (updater === autoUpdater) {
+@@ -157,5 +161,5 @@ export class DesktopUpdateCoordinator {
+       this.generation++
+       this.cancellation?.cancel()
+-      await Promise.allSettled([this.checkOperation, this.downloadOperation, this.eligibilityOperation])
++      await Promise.allSettled([this.checkOperation, this.downloadOperation, this.eligibilityOperation, this.handoffCleanup])
+       this.assertLive()
+       this.release = { kind: 'none' }
+@@ -184,4 +188,6 @@ export class DesktopUpdateCoordinator {
+   async check(manual = false): Promise<DesktopUpdateState> {
+     this.assertLive()
++    if (this.handoffCleanup !== undefined) await this.handoffCleanup
++    if (this.disposed) return this.current
+     if (this.configurationError !== undefined || this.switching > 0
+       || this.downloadOperation !== undefined || this.installOperation !== undefined || this.downloaded) return this.current
+@@ -192,5 +198,5 @@ export class DesktopUpdateCoordinator {
+     const result = await this.checkOperation
+     if (manual && result.phase === 'error') this.setState(result)
+-    if (!manual && this.automaticallyDownload && !this.disposed && result.phase === 'available' && result.version !== undefined) {
++    if (!manual && result.phase === 'available' && result.version !== undefined && this.canDownloadAutomatically(result.version)) {
+       return this.download(result.version, revision)
+     }
+@@ -254,9 +260,12 @@ export class DesktopUpdateCoordinator {
+         const restart = trigger !== 'quit'
+         if (this.automaticallyDownload) this.updater.autoRunAppAfterInstall = restart
+-        this.updater.quitAndInstall(true, restart)
++        if (this.automaticallyDownload) {
++          this.handoff = new DesktopInstallerHandoff(this.updater)
++          this.handoff.start(restart)
++        } else this.updater.quitAndInstall(true, restart)
+         return this.current
+       } catch (error) {
+         if (this.current.phase === 'error' && this.current.failedOperation === 'install') return this.current
+-        return this.setState(this.failure(error, 'install'))
++        return this.failInstall(error)
+       }
+     }).finally(() => { this.installOperation = undefined })
+@@ -270,5 +279,7 @@ export class DesktopUpdateCoordinator {
+     this.updater.off('update-downloaded', this.onDownloaded)
+     // Pending updater promises can still emit EventEmitter errors during shutdown.
+-    void Promise.allSettled([this.checkOperation, this.downloadOperation, this.installOperation, this.eligibilityOperation, this.switchTail])
++    void Promise.allSettled([
++      this.checkOperation, this.downloadOperation, this.installOperation, this.eligibilityOperation, this.handoffCleanup, this.switchTail,
++    ])
+       .then(() => { this.updater.off('error', this.onError) })
+   }
+@@ -290,4 +301,29 @@ export class DesktopUpdateCoordinator {
+   }
+ 
++  private canDownloadAutomatically(version: string): boolean {
++    return this.automaticallyDownload && !this.disposed && this.automaticTargetAllowed(version)
++      && !(this.failedHandoff?.channel === this.channel && this.failedHandoff.version === version)
++  }
++
++  private failInstall(error: unknown): DesktopUpdateState {
++    const failure = this.failure(error, 'install')
++    const handoff = this.handoff
++    if (this.release.kind === 'handed-off' && handoff !== undefined) {
++      this.failedHandoff = { version: this.release.version, channel: this.channel }
++      this.release = { kind: 'none' }
++      this.cancellation = undefined
++      this.handoff = undefined
++      // An error emitted inside quitAndInstall can precede its listener capture.
++      this.handoffCleanup = Promise.resolve().then(async () => {
++        handoff.retire()
++        await this.discard(this.updater)
++      }).catch((cleanupError: unknown) => {
++        console.error('YourBuddy update: could not retire the failed installation', cleanupError)
++        this.suspendConfiguration('desktop update: could not retire the failed installation', 'cleanup')
++      }).finally(() => { this.handoffCleanup = undefined })
++    }
++    return this.setState(failure)
++  }
++
+   private failure(error: unknown, failedOperation: 'check' | 'download' | 'install'): DesktopUpdateState {
+     return { phase: 'error', ...this.target(), failedOperation,
+diff --git a/apps/desktop/src/update-journal.ts b/apps/desktop/src/update-journal.ts
+index bb6a179..4f7ed21 100644
+--- a/apps/desktop/src/update-journal.ts
++++ b/apps/desktop/src/update-journal.ts
+@@ -6,5 +6,5 @@ import type { DesktopUpdateState } from './ipc.ts'
+ 
+ /** User and process milestones that connect update states across application restarts. */
+-export type DesktopUpdateJournalAction = 'started' | 'workspace-ready' | 'workspace-failed'
++export type DesktopUpdateJournalAction = 'started' | 'workspace-ready' | 'workspace-failed' | 'updated-workspace-mounted'
+   | 'check-requested' | 'download-requested' | 'install-confirmed' | 'quit-requested'
+   | 'policy-login-opened' | 'policy-login-returned' | 'policy-login-cancelled' | 'policy-login-failed'
+diff --git a/apps/desktop/src/updates/electron-updater/discard.ts b/apps/desktop/src/updates/electron-updater/discard.ts
+index f066141..a2e8001 100644
+--- a/apps/desktop/src/updates/electron-updater/discard.ts
++++ b/apps/desktop/src/updates/electron-updater/discard.ts
+@@ -10,5 +10,5 @@ import type { AppUpdater } from 'electron-updater'
+  * Revoke the library's pending target and await macOS's local feed server closure.
+  * This adapter depends on private electron-updater 6.x fields, covered by real-library tests.
+- * autoInstallOnAppQuit must be false and quitAndInstall must not have been called.
++ * autoInstallOnAppQuit must be false. A failed handoff's quit listeners must already be removed.
+  * @param updater - Settled updater owned by the Desktop coordinator.
+  * @returns After old in-memory targets and the local feed server are retired; residual files only produce durable warnings.
+diff --git a/apps/desktop/src/updates/electron-updater/handoff.ts b/apps/desktop/src/updates/electron-updater/handoff.ts
+new file mode 100644
+index 0000000..a68c4cb
+--- /dev/null
++++ b/apps/desktop/src/updates/electron-updater/handoff.ts
+@@ -0,0 +1,36 @@
++/** Owns the native listener added by a single electron-updater installation attempt. */
++import type { AppUpdater } from 'electron-updater'
++
++interface NativeUpdateListeners {
++  listeners(event: 'update-downloaded'): (() => void)[]
++  removeListener(event: 'update-downloaded', listener: () => void): void
++}
++
++/** Captures MacUpdater 6.x's deferred quit callback so a failed target cannot quit a later update. */
++export class DesktopInstallerHandoff {
++  private retireListeners = (): void => {}
++
++  /** @param updater - The coordinator's exclusive updater instance. */
++  constructor(private readonly updater: AppUpdater) {}
++
++  /**
++   * Hand off a prepared release and record the listeners installed by this call.
++   * @param restart - Relaunch on installation success.
++   */
++  start(restart: boolean): void {
++    // MacUpdater keeps the Electron emitter private. The other's updater implementations omit it.
++    const { nativeUpdater } = this.updater as AppUpdater & { readonly nativeUpdater?: NativeUpdateListeners }
++    const previous = new Set(nativeUpdater?.listeners('update-downloaded'))
++    try {
++      this.updater.quitAndInstall(true, restart)
++    } finally {
++      const added = nativeUpdater?.listeners('update-downloaded').filter(listener => !previous.has(listener)) ?? []
++      this.retireListeners = () => {
++        for (const listener of added) nativeUpdater?.removeListener('update-downloaded', listener)
++      }
++    }
++  }
++
++  /** Detach only this failed attempt's callbacks before checking another version. */
++  retire(): void { this.retireListeners() }
++}
+diff --git a/apps/desktop/src/yourbuddy-update-intent.ts b/apps/desktop/src/yourbuddy-update-intent.ts
+index 6657486..cb2352d 100644
+--- a/apps/desktop/src/yourbuddy-update-intent.ts
++++ b/apps/desktop/src/yourbuddy-update-intent.ts
+@@ -1,3 +1,3 @@
+-/** Tracks a prepared update across restarts and prevents repeated automatic installation attempts. */
++/** Tracks update preparation, installer handoff, and the first successful boot. */
+ import { mkdir, readFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+@@ -12,4 +12,5 @@ const recordSchema = z.object({
+   channel: z.enum(['stable', 'develop', 'nightly']),
+   attempted: z.boolean(),
++  workspaceMounted: z.boolean().optional(),
+ })
+ type UpdateRecord = z.infer<typeof recordSchema>
+@@ -35,5 +36,6 @@ export class YourBuddyUpdateIntent {
+     try {
+       const record = recordSchema.safeParse(JSON.parse(await readFile(this.path, 'utf8')))
+-      if (record.success && record.data.installed === this.installed) this.record = record.data
++      if (record.success && (record.data.installed === this.installed
++        || (record.data.attempted && record.data.target === this.installed))) this.record = record.data
+     } catch (error) {
+       if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+@@ -43,4 +45,19 @@ export class YourBuddyUpdateIntent {
+   }
+ 
++  /** The preceding version of an installed update whose workspace has yet to mount. */
++  get awaitingWorkspaceFrom(): string | undefined {
++    const record = this.record
++    if (record?.target === this.installed && record.attempted && record.workspaceMounted !== true
++      && record.installed !== this.installed) return record.installed
++  }
++
++  /** Acknowledge the first successful Host and renderer boot of the installed update. */
++  async markWorkspaceMounted(): Promise<boolean> {
++    const record = this.record
++    if (record === undefined || this.awaitingWorkspaceFrom === undefined) return false
++    await this.save({ ...record, workspaceMounted: true })
++    return true
++  }
++
+   /**
+    * @param channel - Current product update channel.
+@@ -48,5 +65,6 @@ export class YourBuddyUpdateIntent {
+    */
+   pending(channel: DesktopUpdateChannel): string | undefined {
+-    return this.record?.channel === channel && !this.record.attempted ? this.record.target : undefined
++    return this.record?.installed === this.installed && this.record.channel === channel && !this.record.attempted
++      ? this.record.target : undefined
+   }
+ 
+@@ -57,5 +75,6 @@ export class YourBuddyUpdateIntent {
+    */
+   canInstall(target: string, channel: DesktopUpdateChannel): boolean {
+-    return !(this.record?.channel === channel && this.record.target === target && this.record.attempted)
++    return this.awaitingWorkspaceFrom === undefined && !(this.record?.installed === this.installed
++      && this.record.channel === channel && this.record.target === target && this.record.attempted)
+   }
+ 
+@@ -66,5 +85,8 @@ export class YourBuddyUpdateIntent {
+    */
+   prepared(target: string, channel: DesktopUpdateChannel): Promise<void> {
+-    if (this.record?.channel === channel && this.record.target === target) return Promise.resolve()
++    if (this.awaitingWorkspaceFrom !== undefined
++      || (this.record?.installed === this.installed && this.record.channel === channel && this.record.target === target)) {
++      return Promise.resolve()
++    }
+     return this.save({ installed: this.installed, target, channel, attempted: false })
+   }
+diff --git a/apps/desktop/tests/fatal-recovery.spec.ts b/apps/desktop/tests/fatal-recovery.spec.ts
+index 80f75c2..f8f4309 100644
+--- a/apps/desktop/tests/fatal-recovery.spec.ts
++++ b/apps/desktop/tests/fatal-recovery.spec.ts
+@@ -350,2 +350,16 @@ it.each([false, true])('keeps the original attachment when revealing after a rec
+   expect(operations.revealReport).toHaveBeenCalledExactlyOnceWith(REPORT_PATH)
+ })
++
++it('shows update recovery guidance and lets the user exit with their data intact', async () => {
++  const { operations, choice, stopped } = fixture()
++  const advice = 'Keep the existing data and install a corrected YourBuddy release.'
++  const recovery = new DesktopFatalRecovery({ ...operations, reinstallAdvice: () => advice })
++  const pending = recovery.report(new Error('Updated workspace failed'), 'web-boot')
++  await shown(operations)
++  expect(operations.show.mock.calls[0]?.[0].detail).toContain(advice)
++  choice.resolve({ response: 0, checkboxChecked: false })
++  stopped.resolve(undefined)
++  await pending
++  expect(operations.exit).toHaveBeenCalledOnce()
++  expect(operations.disablePlugins).not.toHaveBeenCalled()
++})
+diff --git a/apps/desktop/tests/update-coordinator.spec.ts b/apps/desktop/tests/update-coordinator.spec.ts
+index 363afb3..908d57d 100644
+--- a/apps/desktop/tests/update-coordinator.spec.ts
++++ b/apps/desktop/tests/update-coordinator.spec.ts
+@@ -475,4 +475,39 @@ describe('YourBuddy automatic updates', () => {
+   })
+ 
++  it.each(['thrown', 'emitted'] as const)('finds a corrected target after a %s handoff failure in the same process', async failure => {
++    const discard = vi.fn(async () => {})
++    const f = fixture('stable', undefined, discard, true)
++    const native = new EventEmitter()
++    const original = vi.fn()
++    const staleQuit = vi.fn()
++    native.on('update-downloaded', original)
++    Object.assign(f.updater, { nativeUpdater: native })
++    f.quitAndInstall.mockImplementationOnce(() => {
++      native.on('update-downloaded', staleQuit)
++      if (failure === 'thrown') throw new Error('installer failed')
++    })
++    await f.coordinator.check()
++    await f.coordinator.install('1.1.0-rc.2', undefined, 'startup')
++    if (failure === 'emitted') f.events.emit('error', new Error('installer failed'))
++    expect(f.coordinator.state).toMatchObject({ phase: 'error', failedOperation: 'install', version: '1.1.0-rc.2' })
++
++    expect(await f.coordinator.check()).toEqual({ phase: 'available', version: '1.1.0-rc.2' })
++    expect(f.downloadUpdate).toHaveBeenCalledOnce()
++    expect(discard).toHaveBeenCalledWith(f.updater)
++    native.emit('update-downloaded')
++    expect(original).toHaveBeenCalledOnce()
++    expect(staleQuit).not.toHaveBeenCalled()
++
++    const corrected = '1.1.0-rc.3'
++    f.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: true, updateInfo: { version: corrected } })
++    f.downloadUpdate.mockImplementationOnce(async () => {
++      f.events.emit('update-downloaded', { version: corrected })
++      return ['verified-corrected-package']
++    })
++    expect(await f.coordinator.check()).toEqual({ phase: 'ready', version: corrected })
++    expect(f.downloadUpdate).toHaveBeenCalledTimes(2)
++    await expect(f.coordinator.switchChannel('develop', async () => {})).resolves.toBe('applied')
++  })
++
+   it('drains an expired eligibility check before using the next channel', async () => {
+     const discard = vi.fn(async () => {})
+@@ -526,2 +561,28 @@ it('remembers a staged version across launches and avoids another automatic hand
+   } finally { await rm(directory, { recursive: true, force: true }) }
+ })
++
++it('keeps the previous version available to recovery until the updated workspace mounts', async () => {
++  const directory = await mkdtemp(join(tmpdir(), 'yourbuddy-update-boot-'))
++  try {
++    const original = new YourBuddyUpdateIntent(directory, '1.0.0')
++    await original.attempted('1.1.0', 'stable')
++
++    const interruptedBoot = new YourBuddyUpdateIntent(directory, '1.1.0')
++    await interruptedBoot.load()
++    expect(interruptedBoot.awaitingWorkspaceFrom).toBe('1.0.0')
++    expect(interruptedBoot.canInstall('1.2.0', 'stable')).toBe(false)
++    await interruptedBoot.prepared('1.2.0', 'stable')
++
++    const recovered = new YourBuddyUpdateIntent(directory, '1.1.0')
++    await recovered.load()
++    expect(recovered.awaitingWorkspaceFrom).toBe('1.0.0')
++    expect(await recovered.markWorkspaceMounted()).toBe(true)
++    expect(recovered.canInstall('1.2.0', 'stable')).toBe(true)
++
++    const afterRecovery = new YourBuddyUpdateIntent(directory, '1.1.0')
++    await afterRecovery.load()
++    expect(afterRecovery.awaitingWorkspaceFrom).toBeUndefined()
++    expect(afterRecovery.pending('stable')).toBeUndefined()
++    expect(await afterRecovery.markWorkspaceMounted()).toBe(false)
++  } finally { await rm(directory, { recursive: true, force: true }) }
++})
+diff --git a/apps/web/src/main.ts b/apps/web/src/main.ts
+index 5f4786a..b555119 100644
+--- a/apps/web/src/main.ts
++++ b/apps/web/src/main.ts
+@@ -6,4 +6,5 @@ interface DesktopBootGlobal {
+   dshDesktopBoot?: {
+     failed(message: string): Promise<void>
++    mounted(): Promise<void>
+     ready(): Promise<{ injections: Parameters<typeof applyIndexInjections>[0]; streamBaseUrl: string }>
+   }
+@@ -35,5 +36,12 @@ try {
+     }).catch((error: unknown) => { gate.reject(error) })
+   }
+-  void entry.run(desktop === undefined ? undefined : reportFailure)
++  let failed = false
++  const startup = entry.run(desktop === undefined ? undefined : (reason: unknown) => {
++    failed = true
++    reportFailure(reason)
++  })
++  if (desktop !== undefined) void startup.then(async () => {
++    if (!failed) await desktop.mounted()
++  }).catch(console.error)
+ } catch (reason) {
+   reportFailure(reason)
+diff --git a/apps/web/tests/desktop-boot.spec.ts b/apps/web/tests/desktop-boot.spec.ts
+index cac91ad..9d7df82 100644
+--- a/apps/web/tests/desktop-boot.spec.ts
++++ b/apps/web/tests/desktop-boot.spec.ts
+@@ -3,5 +3,5 @@ import { afterEach, expect, it, vi } from 'vitest'
+ 
+ const boot = vi.hoisted(() => ({
+-  run: vi.fn(),
++  run: vi.fn(async (_onFailure?: (reason: unknown) => void) => {}),
+   applyIndexInjections: vi.fn(async () => {}),
+ }))
+@@ -22,13 +22,32 @@ it('forwards client initialization failures to native recovery', async () => {
+   const gate = Promise.withResolvers<undefined>()
+   const failed = vi.fn(async () => {})
++  const mounted = vi.fn(async () => {})
++  boot.run.mockImplementationOnce(async onFailure => {
++    await gate.promise
++    onFailure?.(new Error('client plugin activation failed'))
++  })
+   vi.stubGlobal('__DSH_BOOT_READY__', gate)
+-  vi.stubGlobal('dshDesktopBoot', { ready: async () => ({ injections: [], streamBaseUrl: 'http://127.0.0.1:3080' }), failed })
++  vi.stubGlobal('dshDesktopBoot', { ready: async () => ({ injections: [], streamBaseUrl: 'http://127.0.0.1:3080' }), failed, mounted })
+   vi.stubGlobal('__DSH_TRANSPORT__', undefined)
+   await import('../src/main.ts')
+   await gate.promise
+   expect(boot.applyIndexInjections).toHaveBeenCalledWith([], expect.any(Function))
+-  const report = boot.run.mock.calls[0]![0] as (reason: unknown) => void
+-  report(new Error('client plugin activation failed'))
+-  expect(failed).toHaveBeenCalledWith('client plugin activation failed')
++  await vi.waitFor(() => { expect(failed).toHaveBeenCalledWith('client plugin activation failed') })
++  expect(mounted).not.toHaveBeenCalled()
++})
++
++it('acknowledges the Desktop workspace only after the renderer has mounted', async () => {
++  document.body.innerHTML = '<div id="root"></div>'
++  const gate = Promise.withResolvers<void>()
++  const renderer = Promise.withResolvers<void>()
++  const mounted = vi.fn(async () => {})
++  boot.run.mockReturnValueOnce(renderer.promise)
++  vi.stubGlobal('__DSH_BOOT_READY__', gate)
++  vi.stubGlobal('dshDesktopBoot', { ready: async () => ({ injections: [], streamBaseUrl: 'http://127.0.0.1:3080' }), failed: vi.fn(), mounted })
++  await import('../src/main.ts')
++  await gate.promise
++  expect(mounted).not.toHaveBeenCalled()
++  renderer.resolve()
++  await vi.waitFor(() => { expect(mounted).toHaveBeenCalledOnce() })
+ })
+ 
+@@ -37,7 +56,8 @@ it('rejects the shared boot wait when the Desktop Host cannot start', async () =
+   const gate = Promise.withResolvers<undefined>()
+   const failure = new Error('Host failed')
++  boot.run.mockImplementationOnce(async onFailure => { await gate.promise.catch(onFailure) })
+   const rejected = expect(gate.promise).rejects.toBe(failure)
+   vi.stubGlobal('__DSH_BOOT_READY__', gate)
+-  vi.stubGlobal('dshDesktopBoot', { ready: async () => { throw failure }, failed: vi.fn() })
++  vi.stubGlobal('dshDesktopBoot', { ready: async () => { throw failure }, failed: vi.fn(), mounted: vi.fn() })
+   await import('../src/main.ts')
+   await rejected

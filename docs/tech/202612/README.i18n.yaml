@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202612/README.md
+/:
+  en: 3d4d19fba9bbc19a
+  zh: bac3feb81a1f46c1
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution:
+  en: 52bea90cc4c6f4e6
+  zh: a6dd32b32c52c01c
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/summary:
+  en: 727579933dc78fe8
+  zh: 0f76910e7f598163
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/first-release-build-inputs:
+  en: 9f47823af8f37001
+  zh: 9a96f076678ea090
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/what-ships-in-the-dmg:
+  en: f319c5cb5e670960
+  zh: efe97013207b4822
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/building-from-upstream:
+  en: c4860648c7cef7b0
+  zh: d24e5df36a77a405
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/application-identity-updates-and-user-data:
+  en: 63be9d24aa6fc112
+  zh: 6a3a39bdf487a480
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/implementation-sequence-and-release-criteria:
+  en: b34fc69aadadfec2
+  zh: ae1e373c7725b33d
+/maintaining-yourbuddy-as-a-deepseek-harness-desktop-distribution/following-upstream-releases-continuously:
+  en: 2675a1ec1f78ab54
+  zh: c5506955085939e2

@@ -1,0 +1,23 @@
+name: Check YourBuddy upstream
+
+on:
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-dsh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare official DSH releases with the product pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node apps/desktop-yourbuddy/check-upstream.mjs > yourbuddy-upstream.txt
+          cat yourbuddy-upstream.txt | tee -a "$GITHUB_STEP_SUMMARY"

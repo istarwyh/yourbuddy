@@ -295,11 +295,9 @@ describe('maintained repository reference policy', () => {
         new Set(),
       )).toEqual([])
     }
-    expect(findRepositoryReferences(
-      'apps/desktop-tauri/product/DSH_UPSTREAM.json',
-      organizationUrl,
-      new Set(),
-    )).toEqual([])
+    for (const file of ['apps/desktop-tauri/product/DSH_UPSTREAM.json', 'apps/desktop-yourbuddy/assembly.json']) {
+      expect(findRepositoryReferences(file, organizationUrl, new Set())).toEqual([])
+    }
     expect(findRepositoryReferences(
       'docs/releases/yourbuddy-v1.2.3/evidence/source.txt',
       organizationUrl,
@@ -309,6 +307,7 @@ describe('maintained repository reference policy', () => {
     for (const file of [
       'apps/desktop-tauri/product/personal-workbench/source.md',
       'apps/desktop-tauri/product/DSH_UPSTREAM.json.backup',
+      'apps/desktop-yourbuddy/assembly.json.backup',
       'docs/releases/README.md',
       'docs/releases/_template/README.md',
       'docs/releases/yourbuddy-v1.2.3-rc.1/README.md',

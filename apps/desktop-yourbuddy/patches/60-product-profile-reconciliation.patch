@@ -1,0 +1,295 @@
+diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
+--- a/apps/desktop/src/project-manager.ts
++++ b/apps/desktop/src/project-manager.ts
+@@ -13,7 +13,9 @@
+   writeFileSync,
+   writeSync,
+ } from 'node:fs'
+-import { join } from 'node:path'
++import { basename, join } from 'node:path'
++import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
++import { z } from 'zod'
+ import {
+   DESKTOP_HOST_PACKAGE,
+   desktopCorePackageOverrides,
+@@ -22,7 +24,9 @@
+ import type { DesktopPaths } from './paths.ts'
+ import type { DesktopRelease } from './release.ts'
+ import { readDesktopRuntime } from './runtime-tree.ts'
+-import { initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
++import {
++  initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile, type ProfileManifest,
++} from '@deepseek-ai/dsh-app-boot'
+ import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
+ 
+ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
+@@ -30,6 +34,17 @@
+ const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
+ const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
+ const DESKTOP_BUNDLES = [...WEB_PROFILE.bundles, DESKTOP_HOST_PACKAGE]
++// Local Electron builds 0.1.0–0.1.3 predate managed-bundle receipts.
++const FIRST_YOURBUDDY_BUNDLES = [
++  'dsh-yourbuddy-workbench', '@xiaohui-wang/dsh-pomodoro', '@deepseek-ai/dsh-subagent-codex',
++]
++const productBundleState = z.object({
++  version: z.literal(1),
++  defaults: z.array(z.string()),
++  disabled: z.array(z.string()),
++})
++type ProductBundleState = z.infer<typeof productBundleState>
++
+ const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
+ function writeJson(path: string, value: unknown): void {
+   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
+@@ -62,12 +77,12 @@
+   /**
+    * @param paths - Electron-owned package state and reserved desktop profile paths.
+    * @param runtime - location of the bundled application runtime.
+-   * @param productBundles - extra bundles to enable for newly created profiles.
++   * @param productBundles - ordered YourBuddy defaults. Omit for the upstream Desktop profile.
+    */
+   constructor(
+     readonly paths: DesktopPaths,
+     readonly runtime: { readonly dsh: string },
+-    readonly productBundles: readonly string[] = [],
++    readonly productBundles?: readonly string[],
+   ) {}
+ 
+   /**
+@@ -76,23 +91,27 @@
+    * @returns Backup path after the locked profile write, or undefined if the patch was absent.
+    */
+   async disableAllPlugins(): Promise<string | undefined> {
+-    return this.withLock(() => sanitizeProfile('dsh', this.paths.profile, DESKTOP_BUNDLES))
++    return this.withLock(async () => {
++      if (this.productBundles !== undefined) await rememberProductRecovery(this.paths.profile, this.productBundles)
++      return sanitizeProfile('dsh', this.paths.profile, DESKTOP_BUNDLES)
++    })
+   }
+ 
+   /**
+    * Load application metadata and prepare the external plugin profile without installing packages.
+    */
+   async applyRelease(): Promise<void> {
+-    await this.withLock(() => {
++    await this.withLock(async () => {
+       // Validation only: an unreadable or mismatched runtime descriptor stops preparation before the Host starts.
+       readDesktopRuntime(this.runtime.dsh)
+       migrateProfileSettings(this.paths.profile)
+-      createPluginProfile(this.paths.profile, this.productBundles)
++      if (this.productBundles !== undefined) await reconcileProductBundles(this.paths.profile, this.productBundles)
++      createPluginProfile(this.paths.profile)
+       removeLinkProjections(this.paths.profile)
+     })
+   }
+ 
+-  private async withLock<T>(operation: () => T | Promise<T>): Promise<T> {
++  private async withLock<T>(operation: () => Promise<T>): Promise<T> {
+     mkdirSync(this.paths.profile, { recursive: true, mode: 0o700 })
+     const lockPath = join(realpathSync(this.paths.profile), 'lock')
+     let descriptor: number
+@@ -124,6 +143,10 @@
+     try {
+       writeSync(descriptor, `${String(process.pid)}\n`)
+       fsyncSync(descriptor)
++      if (this.productBundles !== undefined) {
++        // Plugin installation and configuration use the same manifest writer lock.
++        return await withFileLock(join(this.paths.profile, 'package.json'), operation)
++      }
+       return await operation()
+     } finally {
+       closeSync(descriptor)
+@@ -172,18 +195,82 @@
+   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
+ }
+ 
++function withDesktopHost(bundles: readonly string[]): readonly string[] {
++  if (bundles.includes(DESKTOP_HOST_PACKAGE)) return bundles
++  const hostIndex = bundles.findLastIndex(name => WEB_PROFILE.bundles.includes(name)) + 1
++  return [...bundles.slice(0, hostIndex), DESKTOP_HOST_PACKAGE, ...bundles.slice(hostIndex)]
++}
++
++function parseProductBundleState(manifest: ProfileManifest): z.ZodSafeParseResult<ProductBundleState> | undefined {
++  return 'yourbuddyProductBundleState' in manifest
++    ? productBundleState.safeParse(manifest.yourbuddyProductBundleState)
++    : undefined
++}
++
++function sameList(left: readonly string[], right: readonly string[]): boolean {
++  return left.length === right.length && left.every((bundle, index) => bundle === right[index])
++}
++
++async function writeProductProfile(
++  profileDir: string, manifest: ProfileManifest, bundles: readonly string[], state: ProductBundleState,
++): Promise<void> {
++  const updated = {
++    ...manifest,
++    dsh: { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles } },
++    yourbuddyProductBundleState: state,
++  }
++  await writeFileAtomic(join(profileDir, 'package.json'), JSON.stringify(updated, undefined, 2) + '\n', { mode: 0o600 })
++}
++
++/** Apply new defaults and retain explicit disables and separately installed bundles under the project lock. */
++async function reconcileProductBundles(profileDir: string, defaults: readonly string[]): Promise<void> {
++  const exists = existsSync(join(profileDir, 'package.json'))
++  const manifest: ProfileManifest = exists
++    ? readProfileManifest('dsh', profileDir)
++    : { name: `dsh-profile-${basename(profileDir)}`, private: true, dependencies: {} }
++  const parsed = parseProductBundleState(manifest)
++  if (parsed?.success === false) throw new Error('desktop project: invalid YourBuddy product bundle state')
++  const stored = parsed?.data
++  const baseline = exists ? FIRST_YOURBUDDY_BUNDLES : []
++  const previous = stored?.defaults ?? baseline
++  const active = exists ? manifest.dsh?.profile?.bundles ?? [] : DESKTOP_BUNDLES
++  const disabled = new Set(stored?.disabled)
++  for (const name of active) disabled.delete(name)
++  for (const name of previous) {
++    if (!active.includes(name)) disabled.add(name)
++  }
++  const retired = new Set(previous.filter(name => !defaults.includes(name)
++    && manifest.dependencies?.[name] === undefined && manifest.optionalDependencies?.[name] === undefined))
++  const bundles = [...withDesktopHost(active.filter(name => !retired.has(name)))]
++  defaults.forEach((name, index) => {
++    if (disabled.has(name) || bundles.includes(name)) return
++    const successor = bundles.findIndex(bundle => defaults.indexOf(bundle) > index)
++    const lastProduct = bundles.findLastIndex(bundle => bundle === DESKTOP_HOST_PACKAGE || defaults.includes(bundle))
++    bundles.splice(successor === -1 ? lastProduct + 1 : successor, 0, name)
++  })
++  const disabledNames = [...disabled]
++  if (stored !== undefined && sameList(previous, defaults) && sameList(stored.disabled, disabledNames) && sameList(active, bundles)) return
++  await writeProductProfile(profileDir, manifest, bundles, { version: 1, defaults: [...defaults], disabled: disabledNames })
++}
++
++/** Record every root the installed build could offer before native recovery removes active bundles. */
++async function rememberProductRecovery(profileDir: string, defaults: readonly string[]): Promise<void> {
++  if (!existsSync(join(profileDir, 'package.json'))) return
++  const manifest = readProfileManifest('dsh', profileDir)
++  const stored = parseProductBundleState(manifest)?.data
++  const offered = [...new Set([...(stored?.defaults ?? FIRST_YOURBUDDY_BUNDLES), ...defaults])]
++  const disabled = [...new Set([...(stored?.disabled ?? []), ...offered])]
++  await writeProductProfile(profileDir, manifest, manifest.dsh?.profile?.bundles ?? [], { version: 1, defaults: offered, disabled })
++}
++
+ /**
+  * Initialize the Desktop profile and retain its private Host in existing profiles.
+  * @param projectDir - writable profile directory.
+- * @param productBundles - additional defaults to enable at first initialization.
+  */
+-export function createPluginProfile(projectDir: string, productBundles: readonly string[] = []): void {
+-  initProfile(projectDir, [...DESKTOP_BUNDLES, ...productBundles])
++export function createPluginProfile(projectDir: string): void {
++  initProfile(projectDir, DESKTOP_BUNDLES)
+   const manifest = readProfileManifest('dsh', projectDir)
+   const bundles = manifest.dsh?.profile?.bundles ?? []
+-  if (bundles.includes(DESKTOP_HOST_PACKAGE)) return
+-  const hostIndex = bundles.findLastIndex(name => WEB_PROFILE.bundles.includes(name)) + 1
+-  writeProfileBundles(projectDir, manifest, [
+-    ...bundles.slice(0, hostIndex), DESKTOP_HOST_PACKAGE, ...bundles.slice(hostIndex),
+-  ])
++  const prepared = withDesktopHost(bundles)
++  if (prepared !== bundles) writeProfileBundles(projectDir, manifest, prepared)
+ }
+diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
+--- a/apps/desktop/tests/project-manager.spec.ts
++++ b/apps/desktop/tests/project-manager.spec.ts
+@@ -2,9 +2,10 @@
+ import { tmpdir } from 'node:os'
+ import { dirname, join } from 'node:path'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
++import { withFileLock } from '@deepseek-ai/dsh-atomic-write'
+ import { resolveDesktopPaths } from '../src/paths.ts'
+ import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
+-import { readProfileManifest, writeProfileManifest, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
++import { readProfileManifest, writeProfileManifest, readProfilePlugins, writeProfileBundles } from '@deepseek-ai/dsh-app-boot'
+ import { runtimeFixture } from './runtime-fixture.ts'
+ 
+ const roots: string[] = []
+@@ -354,4 +355,87 @@
+   await product.applyRelease()
+   expect(bundles()).not.toContain('dsh-yourbuddy-workbench')
+   expect(bundles()).toContain('@deepseek-ai/dsh-desktop-host')
++})
++
++describe('YourBuddy product bundles across Electron releases', () => {
++  it('adds new defaults in layer order while preserving own choices and separately installed bundles', async () => {
++    const { manager } = setup()
++    const profile = manager.paths.profile
++    const product = new DesktopProjectManager(manager.paths, manager.runtime, ['kept', 'retired', 'muted', 'installed'])
++    await product.applyRelease()
++    const manifest = readProfileManifest('test', profile)
++    const initial = manifest.dsh?.profile?.bundles ?? []
++    expect(initial.slice(-4)).toEqual(['kept', 'retired', 'muted', 'installed'])
++    writeProfileBundles(profile, { ...manifest, dependencies: { installed: '1.0.0', custom: '2.0.0' } }, [
++      ...initial.filter(bundle => bundle !== 'muted'), 'custom',
++    ])
++    const successor = new DesktopProjectManager(manager.paths, manager.runtime, ['before', 'kept', 'muted', 'after'])
++    await successor.applyRelease()
++    expect(readProfileManifest('test', profile)).toMatchObject({
++      dependencies: { installed: '1.0.0', custom: '2.0.0' },
++      dsh: {
++        profile: { bundles: [...initial.slice(0, -4), 'before', 'kept', 'after', 'installed', 'custom'] },
++      },
++    })
++    const stable = readFileSync(join(profile, 'package.json'), 'utf8')
++    await successor.applyRelease()
++    expect(readFileSync(join(profile, 'package.json'), 'utf8')).toBe(stable)
++
++    const withoutMuted = new DesktopProjectManager(manager.paths, manager.runtime, ['before', 'kept', 'after'])
++    await withoutMuted.applyRelease()
++    await successor.applyRelease()
++    expect(readProfileManifest('test', profile).dsh?.profile?.bundles).not.toContain('muted')
++  })
++
++  it('uses the prior YourBuddy defaults for a profile created before state was recorded', async () => {
++    const { manager } = setup()
++    await manager.applyRelease()
++    const profile = manager.paths.profile
++    const manifest = readProfileManifest('test', profile)
++    const initial = manifest.dsh?.profile?.bundles ?? []
++    writeProfileBundles(profile, manifest, [...initial, 'dsh-yourbuddy-workbench', '@xiaohui-wang/dsh-pomodoro', 'custom'])
++    const product = new DesktopProjectManager(manager.paths, manager.runtime, [
++      'dsh-yourbuddy-workbench', '@deepseek-ai/dsh-subagent-codex', 'new-root',
++    ])
++    await product.applyRelease()
++    expect(readProfileManifest('test', profile).dsh?.profile?.bundles).toEqual([
++      ...initial, 'dsh-yourbuddy-workbench', 'new-root', 'custom',
++    ])
++  })
++
++  it('reads the profile after a concurrent plugin manifest writer releases its lock', async () => {
++    const { manager } = setup()
++    const profile = manager.paths.profile
++    const product = new DesktopProjectManager(manager.paths, manager.runtime, ['prior-root'])
++    await product.applyRelease()
++    const writerStarted = Promise.withResolvers<void>()
++    const finishWriter = Promise.withResolvers<void>()
++    const installing = withFileLock(join(profile, 'package.json'), async () => {
++      const manifest = readProfileManifest('test', profile)
++      writerStarted.resolve()
++      await finishWriter.promise
++      writeProfileBundles(profile, manifest, [...manifest.dsh?.profile?.bundles ?? [], 'custom'])
++    })
++    await writerStarted.promise
++    const successor = new DesktopProjectManager(manager.paths, manager.runtime, ['prior-root', 'new-root'])
++    const preparing = successor.applyRelease()
++    finishWriter.resolve()
++    await Promise.all([installing, preparing])
++    expect(readProfileManifest('test', profile).dsh?.profile?.bundles?.slice(-3)).toEqual([
++      'prior-root', 'new-root', 'custom',
++    ])
++  })
++
++  it('keeps newly offered roots disabled if recovery runs before their release is prepared', async () => {
++    const { manager } = setup()
++    const product = new DesktopProjectManager(manager.paths, manager.runtime, ['previous-root'])
++    await product.applyRelease()
++    const successor = new DesktopProjectManager(manager.paths, manager.runtime, ['previous-root', 'new-root'])
++    await successor.disableAllPlugins()
++    await successor.applyRelease()
++    const active = readProfileManifest('test', manager.paths.profile).dsh?.profile?.bundles
++    expect(active).toContain('@deepseek-ai/dsh-desktop-host')
++    expect(active).not.toContain('previous-root')
++    expect(active).not.toContain('new-root')
++  })
+ })

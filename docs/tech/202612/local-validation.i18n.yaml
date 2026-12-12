@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for local-validation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202612/local-validation.md
+/:
+  en: 10fe0cc45cfd8ca6
+  zh: 92a5c2dfee8e9036
+/yourbuddy-electron-implementation-and-local-verification:
+  en: d2cbb18c64216a49
+  zh: 553dba9101e7d97d
+/yourbuddy-electron-implementation-and-local-verification/delivery-scope:
+  en: 8f4c34982c0fdd05
+  zh: ca6267720bdfa06c
+/yourbuddy-electron-implementation-and-local-verification/local-results:
+  en: 771dcab34cf70e86
+  zh: f3e50d8f614ab75d
+/yourbuddy-electron-implementation-and-local-verification/0-1-4-refinements:
+  en: 71246570f124f5a2
+  zh: 7891d6fd36246739

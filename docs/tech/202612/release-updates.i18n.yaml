@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for release-updates.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202612/release-updates.md
+/:
+  en: f8e4fa24b51cdf02
+  zh: ce1f8475da1bb091
+/continuous-compatibility-and-automatic-updates-for-yourbuddy:
+  en: 16b48fe3d2f5e135
+  zh: e750e88b755be5d6
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/product-behavior:
+  en: f8584a3168be2786
+  zh: 8e67684e10b9dad2
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/from-an-upstream-release-to-a-yourbuddy-update:
+  en: b565ab56f11c1f73
+  zh: 7ede678d66db672c
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/electron-client-update-behavior:
+  en: 8d2d597d8109563a
+  zh: d2d5e20f69e917d5
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/release-acceptance:
+  en: 5164613e538c8c3e
+  zh: b732b748280611bb

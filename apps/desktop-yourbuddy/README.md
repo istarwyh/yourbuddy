@@ -1,0 +1,57 @@
+---
+description: "Build and test the YourBuddy Electron application and its updater artifacts on Apple Silicon."
+---
+
+# YourBuddy Desktop packaging
+
+English | [中文](README.zh.md)
+
+## Summary
+
+YourBuddy builds an Apple Silicon DMG and the matching updater ZIP from the pinned DeepSeek Harness Desktop source. The installer includes the Desktop Host, managed runtimes and the product plugins selected by `product/pack.mjs`. YourBuddy uses its own application identifier, update feed and release version.
+
+## Build a local installer
+
+Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.22.3 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.
+
+```sh
+git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0
+```
+
+The build checks the source revision, applies the ordered patches, installs frozen workspace dependencies and stages the upstream and product tarballs. It builds and checks the matching runtime before packaging. The build prints the versioned output directory under `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/` in the upstream checkout.
+
+## Verify a clean install
+
+Run the [installed-app smoke test](smoke-install.mjs) with the DMG path and an installed Playwright module directory. The smoke test mounts the DMG, copies the app to an isolated location, verifies its signature and launches it with a disposable profile. It checks bundled help, presets and Pomodoro with external proxy requests denied, then launches the same profile again.
+
+```sh
+node apps/desktop-yourbuddy/smoke-install.mjs \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/0.1.0/yourbuddy-desktop-0.1.0-mac-arm64-local.dmg \
+  /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+```
+
+The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.1.3` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
+
+## Test a local update
+
+Mount the DMG and install `YourBuddy Desktop.app`. The local build uses ad-hoc signing and a loopback feed. Create a higher application version from the same prepared runtime to exercise the update lifecycle.
+
+```sh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.1 --reuse-prepared
+python3 -m http.server 4177 --bind 127.0.0.1 --directory /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/0.1.1
+```
+
+The server exposes the second build's `stable-mac.yml`, ZIP and blockmap. The app checks `http://127.0.0.1:4177/` by default. To use a different loopback feed, pass the same `--feed` value to both builds. An ad-hoc build exercises packaging and update download. Qualify replacement with a shared signing identity before release.
+
+Keep the app data in a disposable directory during testing by setting an absolute `YOURBUDDY_DATA_DIR` when launching a local build. The scope of `--reuse-prepared` is a higher product version of the same built application and runtime. Use `--refresh-product` after editing only the product plugin sources to rebuild the package set and runtime from the existing upstream build. Build from source after changing an upstream patch or revision.
+
+## Build signed release artifacts
+
+Provide an Apple Developer ID Application p12 with `CSC_LINK` and `CSC_KEY_PASSWORD` and set `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` and `DSH_DESKTOP_MACOS_TEAM_ID`. Set one Apple notarization credential group from the [upstream configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-release-environment.mjs). The build imports the certificate into a temporary keychain and uses the upstream macOS runtime signing and notarization steps.
+
+```sh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0 --release --feed https://updates.example.com/yourbuddy/mac-arm64/
+```
+
+Set `--feed` to the YourBuddy HTTPS directory that will serve the ZIP and update metadata. The build writes the signed app, DMG and update artifacts to the versioned directory under `apps/desktop/.desktop-build/targets/mac-arm64/artifacts/` and leaves publication to the release workflow.

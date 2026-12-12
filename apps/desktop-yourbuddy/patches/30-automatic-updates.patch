@@ -1,0 +1,520 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 2b84b2a..b9e90a1 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -55,4 +55,5 @@ import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
+ import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
+ import { DesktopUpdateJournal } from './update-journal.ts'
++import { YourBuddyUpdateIntent, withinUpdateWindow } from './yourbuddy-update-intent.ts'
+ import { DesktopUpdatePreparationError } from './update-error.ts'
+ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
+@@ -424,4 +425,9 @@ async function main(): Promise<void> {
+   const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
+   let quitting = false
++  const updateIntent = app.isPackaged && manifest.yourbuddyAutoUpdate === true
++    ? new YourBuddyUpdateIntent(app.getPath('userData'), app.getVersion()) : undefined
++  await updateIntent?.load()
++  let waitingForQuitUpdate = false
++  let startupUpdateHandoff = false
+   let startup: Promise<void> | undefined
+   let workspaceRecovery: Promise<void> | undefined
+@@ -674,4 +680,7 @@ async function main(): Promise<void> {
+     updateJournal?.state(state)
+     updateState = state
++    if (state.phase === 'ready' && state.version !== undefined) {
++      void updateIntent?.prepared(state.version, updates.selectedChannel).catch((error: unknown) => { console.warn(error) })
++    }
+     mandatoryUI?.sync()
+     for (const window of BrowserWindow.getAllWindows()) {
+@@ -679,4 +688,17 @@ async function main(): Promise<void> {
+     }
+     if (state.phase === 'error' && state.failedOperation !== 'check' && state.failedOperation !== 'configuration') {
++      if (state.failedOperation === 'download' && updateIntent !== undefined) return state
++      if (state.failedOperation === 'install' && waitingForQuitUpdate) {
++        shellInstallerOwnsQuit = false
++        waitingForQuitUpdate = false
++        if (!quitting) finishQuit()
++        return state
++      }
++      if (state.failedOperation === 'install' && startupUpdateHandoff) {
++        shellInstallerOwnsQuit = false
++        startupUpdateHandoff = false
++        void reconcileBackend().catch(() => { /* Boot failure is reported by reconcileBackend. */ })
++        return state
++      }
+       if (state.failedOperation === 'install' && fileDragStopped && !quitting) {
+         fileDragCleanups.add(installFileDrag())
+@@ -753,35 +775,56 @@ async function main(): Promise<void> {
+   const readBundledDshVersion = (): string =>
+     cachedBundledDshVersion ??= app.isPackaged ? readDesktopRuntime(resources.dsh).release.version : app.getVersion()
+-  const updates = new DesktopUpdateCoordinator(
++  const updates: DesktopUpdateCoordinator = new DesktopUpdateCoordinator(
+     publishUpdate,
+-    async () => {
++    async (trigger, version) => {
++      if (trigger !== 'manual') {
++        if (quitting || updateIntent?.canInstall(version, updates.selectedChannel) !== true) return false
++        if (trigger === 'startup') {
++          await updateIntent.attempted(version, updates.selectedChannel)
++          startupUpdateHandoff = true
++          updateJournal?.action('install-confirmed')
++          shellInstallerOwnsQuit = true
++          return true
++        }
++      }
+       await commandManager.idle()
+       await workspaceRecovery
+       await startup?.catch(() => undefined)
+       const host = backend.host
+-      if (host === undefined) throw new DesktopUpdatePreparationError('tasks-unavailable', locale.messages.updateTasksUnavailable)
+-      const active = await host.updateTasks('inspect')
+-      const parent = currentDialogWindow()
+-      if (parent === undefined || !await prepareDesktopUpdateWindow(parent, locale.messages.updateFullscreenTimeout)) return false
+-      const ready = desktopUpdateReadyConfirmation(locale.messages, updates.state.version ?? '', process.platform)
+-      const confirmation: Electron.MessageBoxOptions = {
+-        type: active ? 'warning' : 'info', title: locale.messages.updateTitle,
+-        message: active ? locale.messages.updateActiveTasks : ready.message,
+-        detail: active ? locale.messages.updateActiveTasksDetail : ready.detail,
+-        buttons: active ? [locale.messages.updateStopTasks, locale.messages.updateLater] : [locale.messages.installAndRestart],
+-        defaultId: 1, cancelId: 1,
++      if (host === undefined) {
++        if (trigger === 'quit') return false
++        throw new DesktopUpdatePreparationError('tasks-unavailable', locale.messages.updateTasksUnavailable)
+       }
+-      if (isMandatory()) {
+-        if (!await mandatoryUI?.confirm(updates.state.version ?? '', active)) return false
+-      } else {
+-        const result = await updateDialog.show(parent, confirmation)
+-        if (result.response !== 0 || isMandatory()) return false
++      const active = await host.updateTasks('inspect')
++      if (trigger === 'quit' && active) return false
++      if (trigger === 'manual') {
++        const parent = currentDialogWindow()
++        if (parent === undefined || !await prepareDesktopUpdateWindow(parent, locale.messages.updateFullscreenTimeout)) return false
++        const ready = desktopUpdateReadyConfirmation(locale.messages, updates.state.version ?? '', process.platform)
++        const confirmation: Electron.MessageBoxOptions = {
++          type: active ? 'warning' : 'info', title: locale.messages.updateTitle,
++          message: active ? locale.messages.updateActiveTasks : ready.message,
++          detail: active ? locale.messages.updateActiveTasksDetail : ready.detail,
++          buttons: active ? [locale.messages.updateStopTasks, locale.messages.updateLater] : [locale.messages.installAndRestart],
++          defaultId: 1, cancelId: 1,
++        }
++        if (isMandatory()) {
++          if (!await mandatoryUI?.confirm(updates.state.version ?? '', active)) return false
++        } else {
++          const result = await updateDialog.show(parent, confirmation)
++          if (result.response !== 0 || isMandatory()) return false
++        }
++        // The update lock rejects new HTTP requests, including analytics intake.
++        await track('desktop_upgrade_install_restart_click', {})
+       }
+-      // The update lock rejects new HTTP requests, including analytics intake.
+-      await track('desktop_upgrade_install_restart_click', {})
+       if (backend.host !== host) throw new DesktopUpdatePreparationError('tasks-unavailable', locale.messages.updateTasksUnavailable)
+       try {
+         const stillActive = await host.updateTasks('lock')
++        if (trigger === 'quit' && (stillActive || quitting)) {
++          await host.updateTasks('unlock')
++          return false
++        }
+         if (stillActive && !active) throw new DesktopUpdatePreparationError('tasks-changed', locale.messages.updateTasksChanged)
++        if (trigger !== 'manual') await updateIntent?.attempted(version, updates.selectedChannel)
+         mandatoryUI?.preparingRestart(stillActive)
+         // The embedded Platform document holds credentials issued by the Host that is about to stop.
+@@ -813,4 +856,5 @@ async function main(): Promise<void> {
+     undefined,
+     () => ({ configVersion, unlocked: channelState?.unlocked ?? false, bundledDshVersion: readBundledDshVersion() }),
++    updateIntent !== undefined,
+   )
+ 
+@@ -1649,7 +1693,21 @@ async function main(): Promise<void> {
+     event.preventDefault()
+     if (skipQuitConfirmation || sessionEnding) { finishQuit(); return }
+-    void quitConfirmation.confirm().then((approved) => {
+-      if (quitting || shellInstallerOwnsQuit) return
+-      if (approved) { finishQuit(); return }
++    void quitConfirmation.confirm().then(async (approved) => {
++      if (quitting || shellInstallerOwnsQuit || waitingForQuitUpdate) return
++      if (approved) {
++        const { phase, version } = updates.state
++        if (phase === 'ready' && version !== undefined && !isMandatory()
++          && updateIntent?.canInstall(version, updates.selectedChannel) === true) {
++          waitingForQuitUpdate = true
++          try {
++            const installed = await updates.install(version, updates.revision, 'quit')
++            if (installed.phase === 'installing') return
++          } finally {
++            if (!shellInstallerOwnsQuit) waitingForQuitUpdate = false
++          }
++        }
++        if (!quitting && !shellInstallerOwnsQuit) finishQuit()
++        return
++      }
+       // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
+       if (!enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
+@@ -1704,5 +1762,14 @@ async function main(): Promise<void> {
+     }).catch((error: unknown) => { console.error(error) })
+   }
++  const preparedOnPreviousRun = updateIntent?.pending(updates.selectedChannel)
++  if (preparedOnPreviousRun !== undefined && !isMandatory()) {
++    const prepared = await withinUpdateWindow(updateSchedule.check())
++    if (prepared?.phase === 'ready' && prepared.version === preparedOnPreviousRun && !isQuitting()) {
++      const installed = await updates.install(preparedOnPreviousRun, updates.revision, 'startup')
++      if (installed.phase === 'installing') return
++    }
++  }
+   automaticCheck()
++  if (isQuitting()) return
+   await reconcileBackend().catch(() => undefined)
+   // Window lifecycle callbacks run while backend startup is pending.
+diff --git a/apps/desktop/src/update-coordinator.ts b/apps/desktop/src/update-coordinator.ts
+index c29e478..a7212ea 100644
+--- a/apps/desktop/src/update-coordinator.ts
++++ b/apps/desktop/src/update-coordinator.ts
+@@ -1,3 +1,3 @@
+-/** User-authorized downloads and separate installation of one version-bound Desktop release. */
++/** Version-bound downloads and installation for the Desktop shell. */
+ 
+ import { existsSync } from 'node:fs'
+@@ -14,7 +14,11 @@ import type { DesktopUpdateConfigVersion } from './update-settings.ts'
+ import { selectUpdateChannel } from './updates/electron-updater/channel.ts'
+ import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
++import { withinUpdateWindow } from './yourbuddy-update-intent.ts'
+ 
+ const { autoUpdater } = electronUpdater
+ 
++/** Whether installation follows explicit confirmation, a normal quit, or an unopened workspace. */
++export type DesktopUpdateInstallTrigger = 'manual' | 'quit' | 'startup'
++
+ /** Owns one updater target until its download and installation settle. */
+ export class DesktopUpdateCoordinator {
+@@ -29,4 +33,5 @@ export class DesktopUpdateCoordinator {
+   private configurationError: 'startup' | 'cleanup' | undefined
+   private checkOperation: Promise<DesktopUpdateState> | undefined
++  private eligibilityOperation: Promise<UpdateCheckResult | null> | undefined
+   private downloadOperation: Promise<DesktopUpdateState> | undefined
+   private installOperation: Promise<DesktopUpdateState> | undefined
+@@ -60,8 +65,9 @@ export class DesktopUpdateCoordinator {
+    * @param discard - Clears settled library targets and platform resources before another channel is used.
+    * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
++   * @param automaticallyDownload - Whether ordinary checks should retrieve eligible updates.
+    */
+   constructor(
+     private readonly publish: (state: DesktopUpdateState) => DesktopUpdateState,
+-    private readonly beforeRestart: () => Promise<boolean>,
++    private readonly beforeRestart: (trigger: DesktopUpdateInstallTrigger, version: string) => Promise<boolean>,
+     private readonly updater: AppUpdater = autoUpdater,
+     private readonly enabled: () => boolean = () => app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml')),
+@@ -75,4 +81,5 @@ export class DesktopUpdateCoordinator {
+       readonly bundledDshVersion?: string
+     },
++    private readonly automaticallyDownload = false,
+   ) {
+     if (updater === autoUpdater) {
+@@ -150,5 +157,5 @@ export class DesktopUpdateCoordinator {
+       this.generation++
+       this.cancellation?.cancel()
+-      await Promise.allSettled([this.checkOperation, this.downloadOperation])
++      await Promise.allSettled([this.checkOperation, this.downloadOperation, this.eligibilityOperation])
+       this.assertLive()
+       this.release = { kind: 'none' }
+@@ -171,5 +178,5 @@ export class DesktopUpdateCoordinator {
+ 
+   /**
+-   * Check metadata without downloading, joining any current check.
++   * Check the feed, joining any current check. An opted-in automatic check also downloads the target.
+    * @param manual - Whether a failed check must remain visible in the status indicator.
+    * @returns The check result, including a silent automatic failure when applicable.
+@@ -179,9 +186,13 @@ export class DesktopUpdateCoordinator {
+     if (this.configurationError !== undefined || this.switching > 0
+       || this.downloadOperation !== undefined || this.installOperation !== undefined || this.downloaded) return this.current
+-    if (!manual && this.current.phase === 'error' && this.current.failedOperation === 'download') return this.current
++    if (!manual && !this.automaticallyDownload && this.current.phase === 'error' && this.current.failedOperation === 'download') return this.current
+     this.checkOperation ??= Promise.resolve().then(() => this.doCheck())
+       .finally(() => { this.checkOperation = undefined })
++    const revision = this.generation
+     const result = await this.checkOperation
+     if (manual && result.phase === 'error') this.setState(result)
++    if (!manual && this.automaticallyDownload && !this.disposed && result.phase === 'available' && result.version !== undefined) {
++      return this.download(result.version, revision)
++    }
+     return result
+   }
+@@ -222,21 +233,26 @@ export class DesktopUpdateCoordinator {
+ 
+   /**
+-   * Install a prepared target after a separate user confirmation.
+-   * @param version - Exact version displayed in the confirmation, never a renderer-selected URL.
++   * Install a prepared release through the shell's task and shutdown coordination.
++   * @param version - Exact version of the main-process target.
+    * @param revision - Revision captured when the confirmation began; omitted uses the current target.
+-   * @returns Installation handoff or a recoverable preparation error.
++   * @param trigger - Manual confirmation or one of the product's automatic installation opportunities.
++   * @returns Installation handoff, deferral, or a recoverable preparation error.
+    */
+-  async install(version: string, revision = this.generation): Promise<DesktopUpdateState> {
++  async install(version: string, revision = this.generation, trigger: DesktopUpdateInstallTrigger = 'manual'): Promise<DesktopUpdateState> {
+     this.assertLive()
+     if (revision !== this.generation) return this.current
+     if (this.configurationError !== undefined || this.switching > 0) throw new Error('desktop update: channel selection is not ready')
+     if (!this.downloaded || this.downloadOperation !== undefined || version !== this.candidate) throw new Error('desktop update: confirmed target is not ready')
++    if (trigger !== 'manual' && !this.automaticallyDownload) return this.current
+     this.installOperation ??= Promise.resolve().then(async () => {
+-      this.setState({ phase: 'installing', version })
+       try {
+-        if (!await this.beforeRestart()) return this.setState({ phase: 'ready', version })
++        if (this.automaticallyDownload && trigger !== 'startup' && !await this.targetStillOffered(version)) return this.current
++        this.setState({ phase: 'installing', version })
++        if (!await this.beforeRestart(trigger, version)) return this.setState({ phase: 'ready', version })
+         this.assertLive()
+         this.release = { kind: 'handed-off', version }
+-        this.updater.quitAndInstall(true, true)
++        const restart = trigger !== 'quit'
++        if (this.automaticallyDownload) this.updater.autoRunAppAfterInstall = restart
++        this.updater.quitAndInstall(true, restart)
+         return this.current
+       } catch (error) {
+@@ -254,5 +270,5 @@ export class DesktopUpdateCoordinator {
+     this.updater.off('update-downloaded', this.onDownloaded)
+     // Pending updater promises can still emit EventEmitter errors during shutdown.
+-    void Promise.allSettled([this.checkOperation, this.downloadOperation, this.installOperation, this.switchTail])
++    void Promise.allSettled([this.checkOperation, this.downloadOperation, this.installOperation, this.eligibilityOperation, this.switchTail])
+       .then(() => { this.updater.off('error', this.onError) })
+   }
+@@ -288,4 +304,20 @@ export class DesktopUpdateCoordinator {
+   }
+ 
++  private async targetStillOffered(version: string): Promise<boolean> {
++    this.eligibilityOperation ??= this.updater.checkForUpdates().catch((error: unknown) => {
++      console.warn('YourBuddy update: could not refresh the prepared release', error)
++      return null
++    }).finally(() => { this.eligibilityOperation = undefined })
++    const result = await withinUpdateWindow(this.eligibilityOperation)
++    this.assertLive()
++    if (result == null) return false
++    if (result.isUpdateAvailable && result.updateInfo.version === version) return true
++    this.release = { kind: 'none' }
++    this.cancellation = undefined
++    await this.discard(this.updater)
++    this.setState({ phase: 'idle' })
++    return false
++  }
++
+   private async doCheck(): Promise<DesktopUpdateState> {
+     const generation = this.generation
+diff --git a/apps/desktop/src/yourbuddy-update-intent.ts b/apps/desktop/src/yourbuddy-update-intent.ts
+new file mode 100644
+index 0000000..6657486
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-update-intent.ts
+@@ -0,0 +1,104 @@
++/** Tracks a prepared update across restarts and prevents repeated automatic installation attempts. */
++import { mkdir, readFile } from 'node:fs/promises'
++import { join } from 'node:path'
++import { setTimeout as wait } from 'node:timers/promises'
++import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
++import { z } from 'zod'
++import type { DesktopUpdateChannel } from './update-channel.ts'
++
++const recordSchema = z.object({
++  installed: z.string(),
++  target: z.string(),
++  channel: z.enum(['stable', 'develop', 'nightly']),
++  attempted: z.boolean(),
++})
++type UpdateRecord = z.infer<typeof recordSchema>
++
++/** Stores only application versions and the channel. electron-updater owns its download cache. */
++export class YourBuddyUpdateIntent {
++  private record: UpdateRecord | undefined
++  private writes = Promise.resolve()
++  private readonly directory: string
++  private readonly path: string
++
++  /**
++   * @param userData - Product-owned Electron data directory.
++   * @param installed - Current packaged application version.
++   */
++  constructor(userData: string, private readonly installed: string) {
++    this.directory = join(userData, 'desktop')
++    this.path = join(this.directory, 'yourbuddy-prepared-update.json')
++  }
++
++  /** Load the prior process's hint before checking the feed. */
++  async load(): Promise<void> {
++    try {
++      const record = recordSchema.safeParse(JSON.parse(await readFile(this.path, 'utf8')))
++      if (record.success && record.data.installed === this.installed) this.record = record.data
++    } catch (error) {
++      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
++        console.warn('YourBuddy update: could not read the previous preparation state', error)
++      }
++    }
++  }
++
++  /**
++   * @param channel - Current product update channel.
++   * @returns Version whose package was prepared during a previous run, if still eligible for an automatic attempt.
++   */
++  pending(channel: DesktopUpdateChannel): string | undefined {
++    return this.record?.channel === channel && !this.record.attempted ? this.record.target : undefined
++  }
++
++  /**
++   * @param target - Version reported ready by the updater.
++   * @param channel - Channel that supplied the package.
++   * @returns Whether the automatic installer may hand off this target.
++   */
++  canInstall(target: string, channel: DesktopUpdateChannel): boolean {
++    return !(this.record?.channel === channel && this.record.target === target && this.record.attempted)
++  }
++
++  /**
++   * Record a prepared target while retaining evidence of a failed automatic attempt at that version.
++   * @param target - Version whose package is ready.
++   * @param channel - Channel that supplied the package.
++   */
++  prepared(target: string, channel: DesktopUpdateChannel): Promise<void> {
++    if (this.record?.channel === channel && this.record.target === target) return Promise.resolve()
++    return this.save({ installed: this.installed, target, channel, attempted: false })
++  }
++
++  /**
++   * Persist the attempt before handing off to the native installer.
++   * @param target - Version approved for installation.
++   * @param channel - Channel that supplied the package.
++   */
++  attempted(target: string, channel: DesktopUpdateChannel): Promise<void> {
++    return this.save({ installed: this.installed, target, channel, attempted: true })
++  }
++
++  private save(record: UpdateRecord): Promise<void> {
++    const write = this.writes.then(async () => {
++      await mkdir(this.directory, { recursive: true })
++      await writeFileAtomic(this.path, `${JSON.stringify(record)}\n`, { mode: 0o600 })
++      this.record = record
++    })
++    this.writes = write.catch(() => { /* The caller reports this write failure; later states may still persist. */ })
++    return write
++  }
++}
++
++/**
++ * Give feed refresh and cached startup preparation a short window before ordinary app operation continues.
++ * @param operation - Updater work that can finish in the background after the window.
++ * @returns Its result, or undefined when the window expires.
++ */
++export async function withinUpdateWindow<T>(operation: Promise<T>): Promise<T | undefined> {
++  const timer = new AbortController()
++  try {
++    return await Promise.race([operation, wait(4_000, undefined, { signal: timer.signal })])
++  } finally {
++    timer.abort()
++  }
++}
+diff --git a/apps/desktop/tests/update-coordinator.spec.ts b/apps/desktop/tests/update-coordinator.spec.ts
+index 965269e..363afb3 100644
+--- a/apps/desktop/tests/update-coordinator.spec.ts
++++ b/apps/desktop/tests/update-coordinator.spec.ts
+@@ -1,3 +1,6 @@
+ import { EventEmitter } from 'node:events'
++import { mkdtemp, rm } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import type { AppUpdater } from 'electron-updater'
+@@ -7,4 +10,5 @@ import type { DesktopUpdateState } from '../src/ipc.ts'
+ import { DesktopUpdatePreparationError } from '../src/update-error.ts'
+ import { zh } from '../src/locale.ts'
++import { YourBuddyUpdateIntent } from '../src/yourbuddy-update-intent.ts'
+ 
+ vi.mock('electron', () => ({ app: { isPackaged: false } }))
+@@ -48,5 +52,6 @@ const coordinators: InstanceType<typeof DesktopUpdateCoordinator>[] = []
+ afterEach(() => { for (const item of coordinators.splice(0)) item.dispose() })
+ 
+-function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
++function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1',
++  discard?: (updater: AppUpdater) => Promise<void>, automaticallyDownload = false) {
+   const events = new EventEmitter()
+   const checkForUpdates = vi.fn(async () => ({
+@@ -67,5 +72,5 @@ function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version
+   const coordinator = new DesktopUpdateCoordinator(
+     (state) => { states.push(state); return state },
+-    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard,
++    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard, undefined, automaticallyDownload,
+   )
+   coordinators.push(coordinator)
+@@ -450,2 +455,73 @@ it('does not diagnose a filesystem cause from error wording alone', async () =>
+   expect((await f.coordinator.download('1.1.0-rc.2')).downloadFailure).toBeUndefined()
+ })
++
++describe('YourBuddy automatic updates', () => {
++  it('downloads once in the background and installs on a safe quit without reopening the app', async () => {
++    const f = fixture('stable', undefined, undefined, true)
++    const first = f.coordinator.check()
++    const second = f.coordinator.check()
++    expect(await Promise.all([first, second])).toEqual(Array(2).fill({ phase: 'ready', version: '1.1.0-rc.2' }))
++    expect(f.downloadUpdate).toHaveBeenCalledOnce()
++    expect(f.quitAndInstall).not.toHaveBeenCalled()
++
++    f.beforeRestart.mockResolvedValueOnce(false)
++    expect(await f.coordinator.install('1.1.0-rc.2', undefined, 'quit')).toMatchObject({ phase: 'ready' })
++    expect(f.quitAndInstall).not.toHaveBeenCalled()
++
++    expect(await f.coordinator.install('1.1.0-rc.2', undefined, 'quit')).toMatchObject({ phase: 'installing' })
++    expect(f.beforeRestart).toHaveBeenLastCalledWith('quit', '1.1.0-rc.2')
++    expect(f.updater.autoRunAppAfterInstall).toBe(false)
++    expect(f.quitAndInstall).toHaveBeenCalledWith(true, false)
++  })
++
++  it('drains an expired eligibility check before using the next channel', async () => {
++    const discard = vi.fn(async () => {})
++    const f = fixture('stable', undefined, discard, true)
++    await f.coordinator.check()
++    const eligibility = Promise.withResolvers<{ isUpdateAvailable: boolean; updateInfo: { version: string } }>()
++    f.checkForUpdates.mockImplementationOnce(() => eligibility.promise)
++    const deferred = await f.coordinator.install('1.1.0-rc.2', undefined, 'quit')
++    const switching = f.coordinator.switchChannel('develop', async () => {})
++    try {
++      await new Promise<void>(resolve => { setImmediate(resolve) })
++      expect(deferred.phase).toBe('ready')
++      expect(discard).not.toHaveBeenCalled()
++    } finally {
++      eligibility.resolve({ isUpdateAvailable: true, updateInfo: { version: '1.1.0-rc.2' } })
++      await switching
++    }
++    expect(discard).toHaveBeenCalledOnce()
++    expect(f.coordinator.selectedChannel).toBe('develop')
++  }, 10_000)
++
++  it('retires a downloaded release when the publisher withdraws it', async () => {
++    const discard = vi.fn(async () => {})
++    const f = fixture('stable', undefined, discard, true)
++    await f.coordinator.check()
++    f.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: false, updateInfo: { version: '1.0.1' } })
++    expect(await f.coordinator.install('1.1.0-rc.2', undefined, 'quit')).toEqual({ phase: 'idle' })
++    expect(discard).toHaveBeenCalledWith(f.updater)
++    expect(f.beforeRestart).not.toHaveBeenCalled()
++    expect(f.quitAndInstall).not.toHaveBeenCalled()
++  })
++})
++
++it('remembers a staged version across launches and avoids another automatic handoff after failure', async () => {
++  const directory = await mkdtemp(join(tmpdir(), 'yourbuddy-update-intent-'))
++  try {
++    const current = new YourBuddyUpdateIntent(directory, '1.0.0')
++    await current.prepared('1.1.0', 'stable')
++    const nextLaunch = new YourBuddyUpdateIntent(directory, '1.0.0')
++    await nextLaunch.load()
++    expect(nextLaunch.pending('stable')).toBe('1.1.0')
++    expect(nextLaunch.pending('develop')).toBeUndefined()
++
++    await nextLaunch.attempted('1.1.0', 'stable')
++    const afterFailure = new YourBuddyUpdateIntent(directory, '1.0.0')
++    await afterFailure.load()
++    await afterFailure.prepared('1.1.0', 'stable')
++    expect(afterFailure.pending('stable')).toBeUndefined()
++    expect(afterFailure.canInstall('1.1.0', 'stable')).toBe(false)
++    expect(afterFailure.canInstall('1.1.1', 'stable')).toBe(true)
++  } finally { await rm(directory, { recursive: true, force: true }) }
++})
