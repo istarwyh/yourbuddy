@@ -12,12 +12,16 @@
 | 找不到生成的文件 | 检查会话目录与真实工具结果，不只看助手概述 |
 | 没有 Context Doctor | 先建立已有会话；尚无标识的新会话不显示会话级审计控件 |
 | 插件安装后没有界面 | 核对目标配置档。YourBuddy Desktop 使用 `profiles/desktop`，Tauri 版使用 `profiles/web`。再通过应用生命周期重启 |
+| 侧边对话提示 `pluginManager/listBundles expected 1 argument(s), got 0` | [升级](download.zh.md)到 0.5.2 或更高版本。如果**侧边对话**已关闭，请在工作台点**安装并启用**。创建分支前，[先在主会话发一条消息](plugins/better-sidebar.zh.md)。 |
+| 无法录音、朗读或操作电脑 | 核对[插件设置与权限](plugins/index.zh.md)。语音输入需麦克风权限，朗读需 DeepSeek 凭据，自动电脑操作需另行授予 macOS 权限。 |
 | 插件市场无法安装 | npm 包可能缺少明确的 Bundle 元数据，GitHub Topic 本身不足以证明可安装 |
 | 代理测试成功但请求失败 | 同时查看桌面与 Host 结果；修改后保存、重启并重新测试 |
 | Harbor 找不到历史 | 使用有已完成业务会话的精确目录，或提供明确任务 |
 | 评测结果未评分 | 检查证据和覆盖率，信息不足时可以正常弃权 |
 | 帮助页面打不开 | 若使用 Tauri 版的帮助菜单，复制地址后在浏览器中检查网络。YourBuddy Desktop 提供本地帮助 |
 | 开发教程找不到插件文件 | 使用教程中的绝对路径，并从已准备好的 DSH 源码仓库运行命令 |
+
+要检查六个官方插件，请在[组件与本机统计](settings.zh.md)中展开组件列表，查看版本和运行状态。
 
 ## 启动与系统提示
 
@@ -29,7 +33,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| `YourBuddy/dsh-home` | Tauri 版和 YourBuddy Desktop 0.5.1 共用 `sessions` 和 `attachments`。两款应用各自使用独立的插件配置档。 |
+| `YourBuddy/dsh-home` | 从 0.5.1 起，YourBuddy Desktop 和 Tauri 版共用 `sessions` 和 `attachments`。两款应用各自使用独立的插件配置档。 |
 | `YourBuddy Desktop/dsh-home` | YourBuddy Desktop 0.5.0 的会话和插件设置，可用原来的 0.5.0 打开。 |
 | `YourBuddy Desktop/electron-user-data` | 原生窗口偏好、浏览器数据和升级状态。 |
 

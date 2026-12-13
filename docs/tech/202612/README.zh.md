@@ -24,9 +24,9 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 | 内容 | 构建与首次启动行为 |
 |---|---|
 | 应用与运行时 | 从固定的上游版本一起构建 Electron 壳、私有 Desktop Host 和 Web 客户端，带上匹配的 Node、pnpm 与平台运行时。安装包、品牌和更新通道归 YourBuddy，保留上游包名、许可与署名。[桌面运行时](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/README.md) · [品牌指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/BRAND_GUIDELINES.md) |
-| 默认工作台 | 内置产品 UI、编码预设 `codex`、创作预设 `creator` 和首发清单中的默认插件。在新配置档中一次启用，首次打开工作台就能选择预设并新建会话。[首发扩展清单](extensions.zh.md) |
-| 可选能力 | 同样带齐可分发的组件及平台依赖。例如 Harbor 保留按需启用，匹配的 JS 包、Python 适配器、wheel 和命令随包交付，点启用时从本地取用。特定任务需用外部服务账号或容器引擎的，在该功能内标明。未完成兼容验收或分发许可待确认的组件列入发行差距。[现有离线组件](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/README.md) |
-| 首次使用与后续扩展 | 本地首用说明随包交付。允许跳过账号设置，离线也能进入工作台使用本地功能。用户日后可在插件管理器添加其他扩展。标准安装的验收指标为手工安装插件 0 次、补下载依赖 0 次。 |
+| 默认工作台 | 首次打开时启用产品 UI、编码预设 `codex`、创作预设 `creator` 和[随包插件](../../user/product/plugins/index.zh.md)。[官方插件清单](../../../apps/desktop-yourbuddy/product/official-bundles.mjs)指定默认启用的 DSH 功能。 |
+| 可选能力 | 其余 DSH 可选插件由用户按需启用。Harbor 配套的 JS 包、Python 适配器、wheel 和命令随包交付。特定任务可能需要外部服务账号或容器引擎。未完成兼容验收或分发许可待确认的组件列入发行差距。[现有离线组件](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/README.md) |
+| 首次使用与后续扩展 | 本地首用说明随包交付。允许跳过账号设置，离线也能进入工作台使用本地功能。用户日后可在插件管理器添加其他扩展。打开工作台无需手工安装插件或补下载依赖。本地语音识别按需下载 SenseVoice。 |
 
 首次安装、后台升级和恢复共用一个 Apple Silicon DMG。每个版本都包含配套的桌面端、Host、运行时、预设和内置插件。即使只修复一个插件，应用也会下载完整镜像。[构建与发布命令](../../../apps/desktop-yourbuddy/README.zh.md)
 
@@ -43,9 +43,9 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 
 保持桌面源码与 `@deepseek-ai/dsh` 版本匹配。每次发行都递增 YourBuddy 版本号，包括单独修复插件时。`istarwyh/yourbuddy` 的 GitHub Latest 指向验收后的 DMG，发行说明附带已签名的版本号、大小和 SHA-256。[更新协议](release-updates.zh.md)
 
-在 macOS 上，0.5.1 为桌面 Host 和随包 CLI 设置相同的 `DSH_HOME`，路径为 `~/Library/Application Support/YourBuddy/dsh-home`。Tauri 和 Electron 从 `sessions` 与 `attachments` 直接读取兼容的会话和本地附件。两个版本分别使用该目录下的独立插件配置档，Tauri 使用 `profiles/web`，Electron 使用 `profiles/desktop`。
+从 0.5.1 起，macOS 版 YourBuddy 为桌面 Host 和随包 CLI 设置相同的 `DSH_HOME`，路径为 `~/Library/Application Support/YourBuddy/dsh-home`。Tauri 和 Electron 从 `sessions` 与 `attachments` 直接读取兼容的会话和本地附件。两个版本分别使用该目录下的独立插件配置档，Tauri 使用 `profiles/web`，Electron 使用 `profiles/desktop`。
 
-在 `~/Library/Application Support/YourBuddy Desktop/` 下，`electron-user-data` 继续存放原生设置、浏览器数据和升级状态。`DSH_AGENTS_HOME` 仍指向这里的 `agents-home`。0.5.0 的独立 `dsh-home` 保留在原处。0.5.1 不合并其中的数据，也不列出其中的会话。回滚只恢复应用包，两个目录都保留最新状态。
+在 `~/Library/Application Support/YourBuddy Desktop/` 下，`electron-user-data` 继续存放原生设置、浏览器数据和升级状态。`DSH_AGENTS_HOME` 仍指向这里的 `agents-home`。0.5.0 的独立 `dsh-home` 保留在原处。桌面应用不合并其中的数据，也不列出其中的会话。回滚只恢复应用包，两个目录都保留最新状态。
 
 ## 实施顺序与发行条件
 

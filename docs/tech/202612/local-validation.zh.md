@@ -8,21 +8,27 @@ description: "YourBuddy Electron Apple Silicon 本地安装、插件验证及自
 
 ## 交付范围
 
-YourBuddy Desktop 0.5.1 基于 DSH `dsh-v0.3.0-rc.1`。Apple Silicon DMG 内置[产品插件](../../user/product/plugins/index.zh.md)，托管 CLI 和 Desktop Host 能解析相同的产品包。`--dmg` 构建启用单 DMG 自动升级。此前的 `--manual` 版关闭了应用内更新。
+YourBuddy Desktop 0.5.2 基于 DSH `dsh-v0.3.0-rc.1`。Apple Silicon DMG 内置[产品插件](../../user/product/plugins/index.zh.md)，托管 CLI 和 Desktop Host 能解析相同的产品包。`--dmg` 构建启用单 DMG 自动升级。此前的 `--manual` 版关闭了应用内更新。
+
+## 默认插件验收
+
+用全新测试配置档启动并阻断外网连接。在运行中的 Host 和组件诊断中核对六个[官方插件](../../../apps/desktop-yourbuddy/product/official-bundles.mjs)。通过回环模型在主会话发一条消息，打开侧边对话并确认新标签页继承上下文。停用该插件并重启，再点**安装并启用**，确认直接复用随包副本，没有额外下载或重复安装。
+
+复制一份 0.5.1 测试配置档，确认升级只补齐一次默认项且保留已有选择。手动停用一项，再次启动后应保持停用。用两个不同的项目目录验证任务树和历史会话搜索，搜索结果只能包含与调用方工作目录相同的会话。真实录音、云端语音、模型生成报告和 macOS 控制操作的结果需与界面和权限提示检查分开记录。
 
 ## 会话目录验收
 
 在临时 macOS 主目录中运行安装后的应用和随包 CLI。检查两者是否都使用 `YourBuddy/dsh-home`，Electron 原生设置是否仍保存在 `YourBuddy Desktop/electron-user-data`。确认桌面版使用 `profiles/desktop` 且未改动 Tauri 的 `profiles/web`。
 
-另在共享目录中准备一条带本地附件且格式兼容的 Tauri 测试会话，在 `YourBuddy Desktop/dsh-home` 中准备另一条测试会话。用 0.5.1 打开原项目，确认可打开 Tauri 会话和附件、列表中没有另一条会话，且 0.5.0 的文件保持原样。
+另在共享目录中准备一条带本地附件且格式兼容的 Tauri 测试会话，在 `YourBuddy Desktop/dsh-home` 中准备另一条测试会话。用 0.5.2 打开原项目，确认可打开 Tauri 会话和附件、列表中没有另一条会话，且 0.5.0 的文件保持原样。
 
 ## 单 DMG 自动升级验收
 
-按[本地升级测试](../../../apps/desktop-yourbuddy/README.zh.md)用临时密钥和回环更新源生成 0.5.0 与 0.5.1。两个测试包使用同一份源码，目录切换需单独验收。下表列出通过条件。实际发行验收见[版本归档](../../releases/README.zh.md)。
+按[本地升级测试](../../../apps/desktop-yourbuddy/README.zh.md)用临时密钥和回环更新源生成 0.5.1 与 0.5.2。两个测试包使用同一份源码，目录切换需单独验收。下表列出通过条件。实际发行验收见[版本归档](../../releases/README.zh.md)。
 
 | 检查 | 通过条件 |
 |---|---|
-| [应用升级](../../../apps/desktop-yourbuddy/smoke-auto-update.mjs) | 在临时主目录启动 0.5.0 测试包。应用自行检查并下载一次 0.5.1 DMG，就绪时仍运行旧版。正常退出后，应用包版本变更且签名有效，应用保持关闭。再次启动时工作台确认就绪，沿用测试配置档和品牌设置，无重复下载。 |
+| [应用升级](../../../apps/desktop-yourbuddy/smoke-auto-update.mjs) | 在临时主目录启动 0.5.1 测试包。应用自行检查并下载一次 0.5.2 DMG，就绪时仍运行旧版。正常退出后，应用包版本变更且签名有效，应用保持关闭。再次启动时工作台确认就绪，沿用测试配置档和品牌设置，无重复下载。 |
 | [替换与恢复](../../../apps/desktop-yourbuddy/update/swap.test.mjs) | 用测试应用检查等待父进程退出、保留旧包和首次启动失败时恢复。单独评估[应用回滚的限制](release-updates.zh.md)。 |
 | [发布脚本](../../../apps/desktop-yourbuddy/update/release.test.mjs) | 离线检查发行说明签名、草稿核验和发布顺序。真实 GitHub 发布、匿名下载和正式客户端接收更新需要另行验证。 |
 

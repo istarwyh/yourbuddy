@@ -18,12 +18,18 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 
 ```sh
 git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
-node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.1 --dmg
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.2 --dmg
 ```
 
 构建将补丁依次应用到固定版本的源码，准备上游软件包。产品装配使用仓库快照、锁定版本的 npm 包和 YourBuddy 0.4.19 的可迁移 Harbor 运行环境。在 DSH 记录运行时文件清单前，构建会将插件组合包写入随包 CLI 的依赖。不要直接改生成的运行时。修改上游源码后完整构建，仅修改产品插件时可使用 `--refresh-product`。
 
 构建脚本编译[应用替换工具](update/Swap.swift)，将其放在 `Contents/Resources/yourbuddy-swap`。仅当上游源码、补丁、插件和运行时都未变动时才用 `--reuse-prepared`。独立的 `--manual` 选项会关闭更新。公开发行使用 `--dmg`。
+
+## 默认插件
+
+[官方插件清单](product/official-bundles.mjs)同时用于桌面配置档的默认启用项与组件诊断。[Better Sidebar 适配器](product/sidebar.mjs)按侧边对话包名查询当前固定版本的插件管理器。[插件清单补丁](patches/99d-sidechat-plugin-list.patch)让用户在插件页管理侧边对话。已有随包副本时直接复用，缺包时保留管理器返回的安装目标。修改清单或升级 DSH 时，请核对[插件前提](../../docs/user/product/plugins/index.zh.md)和[配置档升级行为](../../docs/tech/202612/local-validation.zh.md)。
+
+打包自动电脑操作功能时，[构建脚本](build.mjs)在 DSH 生成运行时文件清单前，用同版本的官方 `@deepseek-ai/dsh-cua-macos` npm 发行包替换缺少原生助手的本地包。这样可保留 `DSH Computer Use.app` 的上游签名和 macOS 授权时识别的应用身份。DMG 已包含该辅助程序，用户无需另行安装，使用前仍需在 macOS 中授权。
 
 ## 验证全新安装
 
@@ -31,11 +37,11 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \
-  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64.dmg \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.2/yourbuddy-desktop-0.5.2-mac-arm64.dmg \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
 ```
 
-测试保留 Chromium 沙箱，并通过本地代理拒绝外部 HTTP 请求。加上 `--media-desk`，可验证带有本地图片的日程草稿和重启后重新打开。加上 `--sign-in`，可用回环平台验收浏览器授权回跳和重启后的登录状态。加上 `--after-update 0.5.0`，可在隔离环境预置上一版的安装交接记录，并验证工作台首启确认。
+测试保留 Chromium 沙箱，并通过本地代理拒绝外部 HTTP 请求。加上 `--media-desk`，可验证带有本地图片的日程草稿和重启后重新打开。加上 `--sign-in`，可用回环平台验收浏览器授权回跳和重启后的登录状态。加上 `--after-update 0.5.1`，可在隔离环境预置上一版的安装交接记录，并验证工作台首启确认。
 
 对解包后的应用单独检查菜单栏和 Codex。菜单栏测试拦截退出与重启请求。Codex 测试用本地服务模拟授权和模型响应。
 
@@ -57,25 +63,25 @@ const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 writeFileSync(process.argv[2] + '/private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
 writeFileSync(process.argv[2] + '/public.pem', publicKey.export({ type: 'spki', format: 'pem' }))
 JS
-for version in 0.5.0 0.5.1
+for version in 0.5.1 0.5.2
 do
   node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg --reuse-prepared \
     --feed http://127.0.0.1:4177/latest --test-public-key "$keys/public.pem"
 done
 testdir=/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-test-artifacts
 node apps/desktop-yourbuddy/smoke-auto-update.mjs \
-  "$testdir/0.5.0/mac-arm64/YourBuddy Desktop.app" \
-  "$testdir/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64-local.dmg" \
+  "$testdir/0.5.1/mac-arm64/YourBuddy Desktop.app" \
+  "$testdir/0.5.2/yourbuddy-desktop-0.5.2-mac-arm64-local.dmg" \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright "$keys/private.pem"
 node --test apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
 ```
 
 ## 签署并发布下一版 DMG
 
-选用高于 GitHub Latest 的稳定版本号。在 `docs/releases/yourbuddy-electron-vX.Y.Z/` 准备双语归档，将面向用户的发行说明写入 `notes.md`。仓库只保存[公钥](update/public.pem)。匹配的 Ed25519 私钥保存在仓库外，通过 `--key` 传入路径。以下以 0.5.1 为例。
+选用高于 GitHub Latest 的稳定版本号。在 `docs/releases/yourbuddy-electron-vX.Y.Z/` 准备双语归档，将面向用户的发行说明写入 `notes.md`。仓库只保存[公钥](update/public.pem)。匹配的 Ed25519 私钥保存在仓库外，通过 `--key` 传入路径。以下以 0.5.2 为例。
 
 ```sh
-version=0.5.1
+version=0.5.2
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg
 dmg="/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/$version/yourbuddy-desktop-$version-mac-arm64.dmg"
 node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key /path/to/private.pem

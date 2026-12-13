@@ -6,7 +6,7 @@ The current desktop installer is for Apple Silicon Macs. See the release notes f
 
 ## Download the latest release
 
-Download `yourbuddy-desktop-<version>-mac-arm64.dmg` from the [latest YourBuddy release](https://github.com/istarwyh/yourbuddy/releases/latest). The complete installer includes the runtime and bundled plugins, so the workbench can open offline.
+Download `yourbuddy-desktop-<version>-mac-arm64.dmg` from the [latest YourBuddy release](https://github.com/istarwyh/yourbuddy/releases/latest). The DMG includes the runtime and [default plugins](plugins/index.md), so the workbench can open offline. Local voice input needs a separate SenseVoice model download. Cloud speech features require DeepSeek credentials and incur charges.
 
 Open the DMG and copy the app to Applications. Open `YourBuddy Desktop.app` from Applications. Follow the release's system-opening instructions if macOS prompts you. Connect your model account or credentials before making an online request.
 
@@ -14,7 +14,7 @@ Open the DMG and copy the app to Applications. Open `YourBuddy Desktop.app` from
 
 Starting with 0.5.1, YourBuddy Desktop uses the Tauri session directory for everyone. On the same Mac under the same macOS account, you can open compatible conversations and their local attachments directly. Quit the previous app first. If a project is missing, add its original folder as a workspace. Avoid editing the same conversation in both apps at once.
 
-Upgrading from 0.5.0 leaves its separate session and plugin profile files on disk. YourBuddy Desktop 0.5.1 does not merge or display those sessions. Back up both [data directories](troubleshooting.md) before switching if you need those records.
+Upgrading from 0.5.0 leaves its separate session and plugin profile files on disk. YourBuddy Desktop does not merge or display those sessions. Back up both [data directories](troubleshooting.md) before switching if you need those records.
 
 ## Updates
 

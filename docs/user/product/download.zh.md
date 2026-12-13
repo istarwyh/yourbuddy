@@ -6,7 +6,7 @@
 
 ## 下载最新版本
 
-从 [YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest) 下载 `yourbuddy-desktop-<version>-mac-arm64.dmg`。完整安装包自带运行时和内置插件，离线也可打开工作台。
+从 [YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest) 下载 `yourbuddy-desktop-<version>-mac-arm64.dmg`。DMG 自带运行时和[默认插件](plugins/index.zh.md)，离线也可打开工作台。本地语音输入需另行下载 SenseVoice 模型。云端语音功能需使用 DeepSeek 凭据并按用量计费。
 
 打开 DMG，将应用复制到「应用程序」。从「应用程序」打开 `YourBuddy Desktop.app`。macOS 若弹出提示，按该版本发布说明中的打开指引处理。发送在线模型请求前，先连接模型账号或填写凭据。
 
@@ -14,7 +14,7 @@
 
 从 0.5.1 起，YourBuddy Desktop 统一使用原 Tauri 版的会话目录。在同一台 Mac 上使用同一个 macOS 账号，就能直接打开格式兼容的历史会话和本地附件。请先退出旧版。如果看不到原来的项目，请将原项目文件夹重新添加为工作区。避免用两个版本同时编辑同一会话。
 
-从 0.5.0 升级后，独立目录中的会话和插件配置会保留在本机。YourBuddy Desktop 0.5.1 不会合并或显示这些会话。如需保留这些记录，请在切换前备份两处[数据目录](troubleshooting.zh.md)。
+从 0.5.0 升级后，独立目录中的会话和插件配置会保留在本机。YourBuddy Desktop 不会合并或显示这些会话。如需保留这些记录，请在切换前备份两处[数据目录](troubleshooting.zh.md)。
 
 ## 更新
 

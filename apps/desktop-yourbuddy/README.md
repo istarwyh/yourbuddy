@@ -18,12 +18,18 @@ Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.22.3 or a supported 
 
 ```sh
 git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
-node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.1 --dmg
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.2 --dmg
 ```
 
 The build applies the ordered patches to the pinned checkout and stages the upstream packages. The product assembler uses tracked snapshots, pinned npm releases and the relocatable Harbor environment from YourBuddy 0.4.19. It binds the bundle roots to the packaged CLI before DSH records its runtime file inventory. Keep the generated runtime intact. Use a full build after changing upstream code, or `--refresh-product` for product-only changes.
 
 The build compiles [the swap helper](update/Swap.swift) into `Contents/Resources/yourbuddy-swap`. Use `--reuse-prepared` only when the upstream source, patches, plugins and runtime are unchanged. The separate `--manual` option disables updates. Use `--dmg` for public releases.
+
+## Default plugins
+
+[The official bundle list](product/official-bundles.mjs) supplies both the desktop profile defaults and the component diagnostics. The [Better Sidebar adapter](product/sidebar.mjs) queries the pinned plugin manager with the side conversation package name. The [plugin list patch](patches/99d-sidechat-plugin-list.patch) adds a switch for side conversations on the Plugins page. The adapter reuses the bundled copy when available and retains the install target for missing packages. Check [plugin prerequisites](../../docs/user/product/plugins/index.md) and [profile upgrade behavior](../../docs/tech/202612/local-validation.md) when changing this list or the DSH version.
+
+For Computer use, [the build script](build.mjs) replaces the local package with the matching official `@deepseek-ai/dsh-cua-macos` npm release before DSH inventories its runtime. This preserves the signature of `DSH Computer Use.app` and its identity for macOS permissions. The DMG includes the helper, so users only need to grant permissions in macOS.
 
 ## Verify a clean install
 
@@ -31,11 +37,11 @@ Run the [installed-app smoke test](smoke-install.mjs) with the DMG and a Playwri
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \
-  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64.dmg \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.2/yourbuddy-desktop-0.5.2-mac-arm64.dmg \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
 ```
 
-The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.5.0` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
+The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.5.1` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
 
 Check the menu bar and Codex separately on the extracted app. The menu test intercepts quit and restart requests. The Codex test uses local fixtures for authorization and model responses.
 
@@ -57,25 +63,25 @@ const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 writeFileSync(process.argv[2] + '/private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
 writeFileSync(process.argv[2] + '/public.pem', publicKey.export({ type: 'spki', format: 'pem' }))
 JS
-for version in 0.5.0 0.5.1
+for version in 0.5.1 0.5.2
 do
   node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg --reuse-prepared \
     --feed http://127.0.0.1:4177/latest --test-public-key "$keys/public.pem"
 done
 testdir=/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-test-artifacts
 node apps/desktop-yourbuddy/smoke-auto-update.mjs \
-  "$testdir/0.5.0/mac-arm64/YourBuddy Desktop.app" \
-  "$testdir/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64-local.dmg" \
+  "$testdir/0.5.1/mac-arm64/YourBuddy Desktop.app" \
+  "$testdir/0.5.2/yourbuddy-desktop-0.5.2-mac-arm64-local.dmg" \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright "$keys/private.pem"
 node --test apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
 ```
 
 ## Sign and publish the next DMG
 
-Choose a stable version higher than GitHub Latest. Prepare the bilingual archive under `docs/releases/yourbuddy-electron-vX.Y.Z/` and user-facing notes in `notes.md`. The repository contains only [the public key](update/public.pem). Keep the matching Ed25519 private key outside the checkout and supply its path with `--key`. This example uses 0.5.1.
+Choose a stable version higher than GitHub Latest. Prepare the bilingual archive under `docs/releases/yourbuddy-electron-vX.Y.Z/` and user-facing notes in `notes.md`. The repository contains only [the public key](update/public.pem). Keep the matching Ed25519 private key outside the checkout and supply its path with `--key`. This example uses 0.5.2.
 
 ```sh
-version=0.5.1
+version=0.5.2
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg
 dmg="/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/$version/yourbuddy-desktop-$version-mac-arm64.dmg"
 node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key /path/to/private.pem

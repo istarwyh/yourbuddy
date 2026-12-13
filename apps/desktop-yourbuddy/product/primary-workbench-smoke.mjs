@@ -61,6 +61,8 @@ export async function verifyPrimaryWorkbench(page, home) {
   await page.mouse.up()
   await page.waitForFunction(width => document.querySelector('[data-rightbar-col]').clientWidth < width - 20, panel.width)
   const resized = await column.evaluate(element => element.clientWidth)
+  await action(/^Side Chat |^侧边对话/).click()
+  await dock.locator('[data-better-sidechat-fork-notice]').waitFor({ timeout: 10000 })
   await action(/^Files Browse|^文件 浏览/).click()
   await dock.getByText(name, { exact: true }).first().dblclick()
   const editor = dock.locator('.cm-content:visible').first()

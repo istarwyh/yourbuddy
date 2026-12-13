@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/plugins/harbor-evolution.md
 /harbor-evolution:
-  en: 12c0cb91d2f27744
-  zh: 94507f44bd1c05a2
+  en: 1a2ab6828a08125f
+  zh: d6e5d68ea2db0350
 /harbor-evolution/problem-addressed:
   en: fc914479b8f6a646
   zh: 2b8c57517aed35d2

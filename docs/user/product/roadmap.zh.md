@@ -16,7 +16,7 @@
 
 ## 已有基础
 
-Apple Silicon 版 YourBuddy Desktop 在[一个 DMG](download.zh.md) 中提供运行时和默认插件。应用在后台下载更新，任务空闲时正常退出即可安装。宽屏下，[工作台](plugins/better-sidebar.zh.md)居中显示，右侧保留对话。收起工作台后即可全宽聊天。
+Apple Silicon 版 YourBuddy Desktop 在[一个 DMG](download.zh.md) 中提供运行时和[默认插件](plugins/index.zh.md)。应用在后台下载更新，任务空闲时正常退出即可安装。宽屏下，[工作台](plugins/better-sidebar.zh.md)居中显示，右侧保留对话。收起工作台后即可全宽聊天。
 
 从 0.5.1 起，打开原项目即可访问格式兼容的 Tauri 历史会话和本地附件。0.5.0 独立目录中的文件保留在本机，其中的会话不会出现在列表中。详见[数据目录与恢复](troubleshooting.zh.md)和[发行验证记录](releases.zh.md)。
 

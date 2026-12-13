@@ -9,6 +9,7 @@ import { prepareCodexAuth } from './codex-auth.mjs'
 import { prepareCreator } from './creator.mjs'
 import { prepareDesign } from './design.mjs'
 import { prepareMarketplace } from './marketplace.mjs'
+import { officialBundles } from './official-bundles.mjs'
 import { prepareSidebar } from './sidebar.mjs'
 import { buildWorkbench } from './workbench.mjs'
 import { prepareMediaDesk } from './media-desk.mjs'
@@ -201,7 +202,7 @@ try {
   packPackage(client)
   packPackage(pomodoro)
   packPackage(mediaDesk)
-  const roots = [workbenchName, codexBundle]
+  const roots = [workbenchName, codexBundle, ...officialBundles]
   for (const directory of extensions) {
     packPackage(directory)
     roots.push(readJson(join(directory, 'package.json')).name)
