@@ -158,6 +158,24 @@ async function publishRelease(candidate) {
   }
 }
 
+/** Point the human download at this release only after assets and the feed are verified. */
+async function promoteLatest() {
+  const latest = await api('releases/latest', { missing: true })
+  if (latest?.tag_name !== tag) {
+    if (latest !== undefined) {
+      const prior = /^yourbuddy-(?:electron-)?v(.+)$/u.exec(latest.tag_name ?? '')?.[1]
+      if (!format.test(prior ?? '') || !newerThan(version, prior)) {
+        throw new Error('Refusing to replace the latest download with an older or ambiguous release')
+      }
+    }
+    gh(['release', 'edit', tag, '--latest'])
+  }
+  if ((await api('releases/latest')).tag_name !== tag
+    || !(await publicResponse(`${releaseBase.replace(/\/download$/u, '')}/latest/download/${dmg}`, 'HEAD')).ok) {
+    throw new Error('Latest download does not serve the accepted Electron DMG yet')
+  }
+}
+
 async function promote(yaml, candidate, runId) {
   await verifyRun(runId)
   const feed = await verifyCandidate(candidate)
@@ -199,7 +217,8 @@ async function promote(yaml, candidate, runId) {
   }
   const served = await publicResponse(url)
   if (!served.ok || createHash('sha256').update(await served.text()).digest('hex') !== feed.sha256) throw new Error('Public update metadata does not match this release yet')
-  console.log(`Published ${tag} and verified its stable updater feed`)
+  await promoteLatest()
+  console.log(`Published ${tag}, verified its stable updater feed and switched the latest download`)
 }
 
 if (action === 'stage' && output) {
