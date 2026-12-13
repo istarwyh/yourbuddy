@@ -8,11 +8,19 @@ description: "YourBuddy Electron Apple Silicon 本地安装、插件验证及自
 
 ## 交付范围
 
-YourBuddy Desktop 0.5.0 使用 DSH `dsh-v0.3.0-rc.1` 和独立的桌面配置档。Apple Silicon DMG 同时交付应用和[产品插件](../../user/product/plugins/index.zh.md)。托管 CLI 与桌面 Host 使用同一套内置包。手动安装版不配置更新源。[构建命令](../../../apps/desktop-yourbuddy/README.zh.md)
+YourBuddy Desktop 0.5.0 基于 DSH `dsh-v0.3.0-rc.1`，使用独立桌面配置档。Apple Silicon DMG 内置[产品插件](../../user/product/plugins/index.zh.md)，托管 CLI 和 Desktop Host 能解析相同的产品包。`--dmg` 构建启用单 DMG 自动升级。此前的 `--manual` 版关闭了应用内更新。
 
-GitHub Actions 每天检查官方 DSH Release，分别报告可跟进的稳定版和预发行版及提交。生产打包入口使用独立 HTTPS 更新源以及上游 Developer ID 签名与公证流程。自动建候选 PR、发布存储和批次放量仍待接入。[更新方案](release-updates.zh.md)
+## 单 DMG 自动升级验收
 
-## 本地结果
+按[本地升级测试](../../../apps/desktop-yourbuddy/README.zh.md)用临时密钥和回环更新源生成 0.4.99 与 0.5.0。0.4.99 仅用作测试起点。下表列出通过条件。实际发行验收见[版本归档](../../releases/yourbuddy-electron-v0.5.0/README.zh.md)。
+
+| 检查 | 通过条件 |
+|---|---|
+| [应用升级](../../../apps/desktop-yourbuddy/smoke-auto-update.mjs) | 在临时主目录启动 0.4.99。应用自行检查并下载一次 0.5.0 DMG，就绪时仍运行旧版。正常退出后，应用包版本变更且签名有效，应用保持关闭。再次启动时工作台确认就绪，沿用原配置档和品牌设置，无重复下载。 |
+| [替换与恢复](../../../apps/desktop-yourbuddy/update/swap.test.mjs) | 用测试应用检查等待父进程退出、保留旧包和首次启动失败时恢复。单独评估[应用回滚的限制](release-updates.zh.md)。 |
+| [发布脚本](../../../apps/desktop-yourbuddy/update/release.test.mjs) | 离线检查发行说明签名、草稿核验和发布顺序。真实 GitHub 发布、匿名下载和正式客户端接收更新需要另行验证。 |
+
+## ZIP 原型的本地结果
 
 | 验证 | 2026-12-13 本机结果 |
 |---|---|
@@ -22,7 +30,7 @@ GitHub Actions 每天检查官方 DSH Release，分别报告可跟进的稳定�
 | 插件移植 | 0.1.3 已通过 Media Desk 的本地素材上传、显示日程草稿和冷重启后重新打开。组件测试另覆盖视频素材分段读取。0.1.3 内置的 Codex CLI 0.153.4 从应用资源启动并响应本地 app-server 初始化请求。 |
 | 文档和代码 | 仓库文档检查通过 44 项。配置档聚焦测试通过 37 项。更新协调器、调度及 Host 任务保护通过 78 项，覆盖后台下载、退出交接、撤回和重启后的准备状态。 |
 
-新版 0.5.0 DMG 的验收范围见[安装验证与限制](../../releases/yourbuddy-electron-v0.5.0/README.zh.md)。下文原型验证仅适用于所列构建。[扩展方案](extensions.zh.md)
+这些结果仅适用于对应的原型构建。[扩展方案](extensions.zh.md)
 
 ## 0.1.4 优化
 

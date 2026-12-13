@@ -2,11 +2,11 @@
 
 [English](releases.md) | 中文
 
-YourBuddy 通过 GitHub Releases 发布不可变的桌面版本。当前版本入口与下载产物由 GitHub 管理，因此本官网不再重复维护版本列表。
+YourBuddy 通过 GitHub Releases 发布桌面版本。当前版本入口与下载产物由 GitHub 管理，因此本官网不再重复维护版本列表。
 
 ## 当前版本
 
-[YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest)提供一个适用于 Apple Silicon Mac 的完整 DMG 及其发布说明。安装与手动升级步骤见[下载与更新说明](download.zh.md)。
+[YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest)提供一个适用于 Apple Silicon Mac 的完整 DMG 及其发布说明。安装与自动升级说明见[下载与更新说明](download.zh.md)。
 
 ## 历史版本与证据
 

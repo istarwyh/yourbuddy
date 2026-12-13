@@ -24,7 +24,7 @@ Test the desktop draft route and running Host route separately. Save and restart
 
 ## Application lifecycle
 
-In YourBuddy Desktop, open Settings → General → Application lifecycle to manage the bundled `dsh` command or restart after a plugin change. The 0.5.0 DMG includes Harbor. Install updates by replacing the app with a new DMG.
+In YourBuddy Desktop, open Settings → General → Application lifecycle to manage the bundled `dsh` command or restart after a plugin change. Harbor is included. YourBuddy prepares updates in the background. Check manually from the macOS YourBuddy Desktop menu.
 
 Use the YourBuddy icon in the macOS menu bar to see the version, show the window, restart or quit. Under **When closing the window**, select **Ask every time**, **Hide window** or **Quit YourBuddy**. Tasks continue while the window is hidden.
 

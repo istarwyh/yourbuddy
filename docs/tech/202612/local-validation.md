@@ -8,11 +8,19 @@ English | [中文](local-validation.zh.md)
 
 ## Delivery scope
 
-YourBuddy Desktop 0.5.0 uses DSH `dsh-v0.3.0-rc.1` and a separate Desktop profile. The Apple Silicon DMG bundles the [product plugins](../../user/product/plugins/index.md) with the application. The managed CLI resolves the same product packages as the Desktop Host. The manual build omits the update feed. [Build commands](../../../apps/desktop-yourbuddy/README.md)
+YourBuddy Desktop 0.5.0 uses DSH `dsh-v0.3.0-rc.1` and a separate Desktop profile. The Apple Silicon DMG bundles the [product plugins](../../user/product/plugins/index.md). The managed CLI resolves the same product packages as the Desktop Host. The `--dmg` build enables single-DMG updates. The earlier `--manual` build disables in-app updates.
 
-GitHub Actions checks official DSH releases daily and reports eligible stable and prerelease tags with their commits. The production build entry uses a separate HTTPS feed and the upstream Developer ID signing and notarization steps. Candidate PR creation, artifact publication and gradual rollout remain to be connected. [Update design](release-updates.md)
+## Single-DMG update acceptance
 
-## Local results
+Follow the [local update test](../../../apps/desktop-yourbuddy/README.md) to build 0.4.99 and 0.5.0 with a disposable key pair and a loopback feed. Version 0.4.99 is a test fixture. The table lists acceptance criteria. See the [release archive](../../releases/yourbuddy-electron-v0.5.0/README.md) for actual release checks.
+
+| Check | Passing result |
+|---|---|
+| [Application upgrade](../../../apps/desktop-yourbuddy/smoke-auto-update.mjs) | Launch 0.4.99 in a temporary home. The app checks automatically, downloads the 0.5.0 DMG once and stays on the prior version until quit. After normal quit, the bundle has the new version and a valid signature. The app stays closed. On reopening, the workbench acknowledges startup with the same profile and branding and no duplicate download. |
+| [Exchange and recovery](../../../apps/desktop-yourbuddy/update/swap.test.mjs) | Use test applications to check waiting for the parent process, retaining the previous bundle and restoring it after a failed first launch. Evaluate the [recovery limits](release-updates.md) separately. |
+| [Release script](../../../apps/desktop-yourbuddy/update/release.test.mjs) | Check release note signing, draft verification and publication order offline. Verify live GitHub publication, anonymous download and receipt by a production client separately. |
+
+## Local ZIP prototype results
 
 | Check | Local result on 2026-12-13 |
 |---|---|
@@ -22,7 +30,7 @@ GitHub Actions checks official DSH releases daily and reports eligible stable an
 | Plugin ports | In 0.1.3, Media Desk uploaded a local asset, displayed a scheduled draft and reopened it after a cold restart. The component test also covers video ranges. The bundled Codex CLI 0.153.4 starts from the 0.1.3 app resources and responds to local app-server initialization. |
 | Docs and code | Forty-four documentation checks and 37 focused profile checks passed. Another 78 coordinator, scheduler and Host task protection tests passed, covering background download, quit handoff, withdrawal and prepared updates across app restarts. |
 
-For the refreshed 0.5.0 DMG, see the [installation checks and limitations](../../releases/yourbuddy-electron-v0.5.0/README.md). Earlier prototype results below only apply to their named builds. [Extension plan](extensions.md)
+These results apply only to the named prototypes. [Extension plan](extensions.md)
 
 ## 0.1.4 refinements
 

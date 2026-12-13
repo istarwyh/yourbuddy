@@ -16,6 +16,8 @@ const { values } = parseArgs({
     version: { type: 'string' },
     feed: { type: 'string' },
     release: { type: 'boolean', default: false },
+    dmg: { type: 'boolean', default: false },
+    'test-public-key': { type: 'string' },
     manual: { type: 'boolean', default: false },
     'refresh-product': { type: 'boolean', default: false },
     'reuse-prepared': { type: 'boolean', default: false },
@@ -26,14 +28,22 @@ if (process.platform !== 'darwin' || process.arch !== 'arm64') {
   throw new Error('YourBuddy Desktop packaging requires an Apple Silicon Mac')
 }
 if (!values.upstream || !values.version) {
-  throw new Error('Usage: node build.mjs --upstream <pinned checkout> --version <semver> [--release | --manual] [--feed <URL>] [--refresh-product | --reuse-prepared]')
+  throw new Error('Usage: node build.mjs --upstream <pinned checkout> --version <semver> [--release | --manual | --dmg] [--feed <URL>] [--refresh-product | --reuse-prepared]')
 }
 if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.test(values.version)) {
   throw new Error('YourBuddy Desktop requires a SemVer without build metadata')
 }
 const reuse = values['reuse-prepared']
 const refresh = values['refresh-product']
-const { release, manual } = values
+const { release, manual, dmg } = values
+const testKey = values['test-public-key']
+const single = manual || dmg
+if (dmg && (release || manual || values.version.includes('-'))) throw new Error('Use --dmg alone with a stable version')
+if (testKey && !dmg) throw new Error('--test-public-key requires --dmg')
+if (dmg && Boolean(values.feed) !== Boolean(testKey)) throw new Error('A test DMG needs both --feed and --test-public-key')
+if (dmg && values.feed && values.feed !== 'http://127.0.0.1:4177/latest') {
+  throw new Error('Use the local DMG test feed at http://127.0.0.1:4177/latest')
+}
 if (reuse && refresh) throw new Error('Choose one local rebuild mode')
 if (manual && (release || values.feed !== undefined)) {
   throw new Error('Manual DMG builds do not accept --release or --feed')
@@ -42,7 +52,7 @@ if (release && (!values.feed || reuse || refresh)) {
   throw new Error('Release builds require --feed and a fresh runtime build')
 }
 let feed
-if (!manual) {
+if (!single) {
   feed = new URL(values.feed ?? 'http://127.0.0.1:4177/')
   const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(feed.hostname)
   if (feed.username || feed.password || feed.search || feed.hash) {
@@ -94,7 +104,7 @@ const fromDesktop = file => import(pathToFileURL(join(desktop, file)).href)
 const { desktopTargetBuildPaths } = await fromDesktop('scripts/desktop-build-paths.mjs')
 const paths = desktopTargetBuildPaths(assembly.target)
 const packedProduct = join(paths.root, 'packed', 'yourbuddy')
-const artifactRoot = manual ? join(paths.root, 'manual-artifacts') : release ? paths.artifacts : paths.unsignedArtifacts
+const artifactRoot = dmg ? join(paths.root, testKey ? 'dmg-test-artifacts' : 'dmg-artifacts') : manual ? join(paths.root, 'manual-artifacts') : release ? paths.artifacts : paths.unsignedArtifacts
 const output = join(artifactRoot, values.version)
 const env = {
   ...process.env,
@@ -105,6 +115,8 @@ const env = {
   DSH_DESKTOP_UPDATE_CHANNEL: assembly.channel,
   ...(release ? {} : { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }),
   YOURBUDDY_BUILD_RELEASE: release ? '1' : '0',
+  YOURBUDDY_BUILD_DMG: dmg ? '1' : '0',
+  YOURBUDDY_TEST_PUBLIC_KEY: testKey ? resolve(testKey) : undefined,
   YOURBUDDY_BUILD_MANUAL: manual ? '1' : '0',
   YOURBUDDY_BUILD_UPSTREAM: upstream,
   YOURBUDDY_BUILD_VERSION: values.version,
@@ -114,7 +126,7 @@ const env = {
 }
 delete env.DSH_DESKTOP_BUILD_VERSION
 delete env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION
-if (manual) {
+if (single) {
   delete env.CSC_LINK
   delete env.CSC_KEY_PASSWORD
   delete env.MAC_CSC_LINK
@@ -167,6 +179,12 @@ if (!reuse) {
 
 env.YOURBUDDY_HARBOR_RUNTIME = prepareHarborRuntime(paths.root)
 
+if (dmg) {
+  env.YOURBUDDY_SWAP = join(paths.root, 'yourbuddy-swap')
+  run('/usr/bin/xcrun', ['swiftc', '-O', '-target', 'arm64-apple-macos13.0',
+    join(root, 'update/Swap.swift'), '-o', env.YOURBUDDY_SWAP], root)
+}
+
 function packageApp(buildEnv) {
   if (!reuse) run('pnpm', ['run', 'prepare:dsh'], desktop, buildEnv)
   run('pnpm', ['exec', 'electron-builder', '--config', join(root, 'electron-builder.mjs'),
@@ -181,12 +199,12 @@ if (release) {
 const app = join(output, 'mac-arm64', `${assembly.productName}.app`)
 run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], desktop)
 const artifacts = readdirSync(output)
-const dmg = artifacts.some(file => file.endsWith('.dmg'))
-if (manual) {
-  if (!dmg) throw new Error(`Expected a DMG under ${output}`)
+const hasImage = artifacts.some(file => file.endsWith('.dmg'))
+if (single) {
+  if (!hasImage) throw new Error(`Expected a DMG under ${output}`)
   console.log(`YourBuddy Desktop ${values.version}: ${basename(app)} and DMG in ${output}`)
 } else {
-  if (!dmg || !artifacts.includes(`${assembly.channel}-mac.yml`) || !artifacts.some(file => file.endsWith('.zip'))) {
+  if (!hasImage || !artifacts.includes(`${assembly.channel}-mac.yml`) || !artifacts.some(file => file.endsWith('.zip'))) {
     throw new Error(`Expected DMG, ZIP, and ${assembly.channel}-mac.yml under ${output}`)
   }
   console.log(`YourBuddy Desktop ${values.version}: ${basename(app)} and update assets in ${output}`)

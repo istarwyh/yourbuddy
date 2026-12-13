@@ -9,23 +9,23 @@
   en: 8e57d37f138402c5
   zh: 05377b35512a01da
 /yourbuddy-desktop-packaging/summary:
-  en: 41a0f3413fb9b457
-  zh: 2a3d35f9896ff61e
-/yourbuddy-desktop-packaging/build-a-local-installer:
-  en: 79770e1f623139f9
-  zh: d8ed8a9ea07f6178
+  en: 5fe24506f125b0ae
+  zh: 639adab5226d1dd6
+/yourbuddy-desktop-packaging/build-the-first-dmg-with-automatic-updates:
+  en: adf73e219d46d198
+  zh: a099ff21c5d47af0
 /yourbuddy-desktop-packaging/verify-a-clean-install:
-  en: ec6d15e3d920609f
-  zh: 8533e10e4f1b207d
+  en: 48f9c5a4a5ff9384
+  zh: 7206858ee3ba9e60
 /yourbuddy-desktop-packaging/test-a-local-update:
-  en: da26987496600caa
-  zh: e05d8a341d2f3420
-/yourbuddy-desktop-packaging/build-a-standalone-release-dmg:
-  en: 30e9594d597f820e
-  zh: 6da51f626eaf1cf1
-/yourbuddy-desktop-packaging/build-signed-release-artifacts:
-  en: 908b4ea30fc1938f
-  zh: 6e5ca695ae24779a
-/yourbuddy-desktop-packaging/publish-from-github-actions:
-  en: 212efddd47452591
-  zh: 5238d1b3d1a28a6f
+  en: 78e2546464229097
+  zh: 0cbe674bd5260fc9
+/yourbuddy-desktop-packaging/sign-and-publish-the-next-dmg:
+  en: 0317539be6eeba1a
+  zh: c97623b28cc37eee
+/yourbuddy-desktop-packaging/separate-apple-developer-id-and-notarization-build:
+  en: a8a8b31db9567b05
+  zh: 24f6f5ee806bc9ab
+/yourbuddy-desktop-packaging/separate-apple-developer-id-and-notarization-build/github-actions-for-the-apple-build:
+  en: 9c7ea6dd68e5e85c
+  zh: 56a2fcbe5d7f3f20

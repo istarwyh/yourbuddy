@@ -15,6 +15,10 @@ const {
 } = await fromDesktop('scripts/macos-app-update-config.mjs')
 const release = env.YOURBUDDY_BUILD_RELEASE === '1'
 const manual = env.YOURBUDDY_BUILD_MANUAL === '1'
+const dmg = env.YOURBUDDY_BUILD_DMG === '1'
+const single = manual || dmg
+const testDmg = dmg && Boolean(env.YOURBUDDY_TEST_PUBLIC_KEY)
+const production = release || manual || (dmg && !testDmg)
 const { resolveMacOSSigningEnvironment } = await fromDesktop('scripts/desktop-release-environment.mjs')
 const { notarizeMacOSDiskImageArtifact } = await fromDesktop('scripts/notarize-macos-disk-images.mjs')
 const { verifyMacOSSignatureAfterSign } = await fromDesktop('scripts/verify-macos-signature.mjs')
@@ -22,7 +26,7 @@ const signing = release ? resolveMacOSSigningEnvironment(env) : undefined
 // The shared Electron layout is independent of the upstream release service. Product
 // signing and feed options are set below.
 const base = createElectronBuilderConfig({ ...env, DSH_DESKTOP_UNSIGNED: '1' })
-const publish = manual ? null : [{ provider: 'generic', url: env.YOURBUDDY_BUILD_FEED, channel: assembly.channel }]
+const publish = single ? null : [{ provider: 'generic', url: env.YOURBUDDY_BUILD_FEED, channel: assembly.channel }]
 const feed = publish === null ? undefined : resolveMacOSAppUpdateFeed(publish)
 const updaterCache = `${assembly.appId}-updater`
 const icon = join(root, '../desktop-tauri/src-tauri/icons/icon.icns')
@@ -33,7 +37,7 @@ export default {
   ...base,
   productName: assembly.productName,
   protocols: [{ name: assembly.productName, schemes: [assembly.protocol] }],
-  artifactName: `yourbuddy-desktop-\${version}-mac-\${arch}${release || manual ? '' : '-local'}.\${ext}`,
+  artifactName: `yourbuddy-desktop-\${version}-mac-\${arch}${production ? '' : '-local'}.\${ext}`,
   directories: { ...base.directories, output: env.YOURBUDDY_BUILD_OUTPUT },
   extraMetadata: {
     ...base.extraMetadata,
@@ -41,7 +45,11 @@ export default {
     productName: assembly.productName,
     version: env.YOURBUDDY_BUILD_VERSION,
     yourbuddyAutoUpdate: !manual,
-    ...(release || manual ? {} : { yourbuddyLocalBuild: true }),
+    ...(production ? {} : { yourbuddyLocalBuild: true }),
+    ...(dmg ? { yourbuddyDmgUpdate: {
+      endpoint: testDmg ? 'http://127.0.0.1:4177/latest' : 'https://api.github.com/repos/istarwyh/yourbuddy/releases/latest',
+      publicKey: readFileSync(env.YOURBUDDY_TEST_PUBLIC_KEY || join(root, 'update/public.pem'), 'utf8'),
+    } } : {}),
     yourbuddyProfileBundles: JSON.parse(readFileSync(env.YOURBUDDY_BUILD_ROOTS, 'utf8')),
   },
   asarUnpack: [
@@ -56,6 +64,7 @@ export default {
     '**/node_modules/@openai/codex-darwin-arm64/**/*',
   ],
   extraResources: [
+    ...(dmg ? [{ from: env.YOURBUDDY_SWAP, to: 'yourbuddy-swap' }] : []),
     { from: env.YOURBUDDY_HARBOR_RUNTIME, to: 'yourbuddy-harbor', filter: ['**/*', '!**/__pycache__/**'] },
     ...base.extraResources.filter(resource => resource.to !== 'icon.png'),
     { from: join(root, '../desktop-tauri/app-icon.png'), to: 'icon.png' },
@@ -70,7 +79,7 @@ export default {
       ...base.mac.extendInfo,
       NSMicrophoneUsageDescription: 'YourBuddy Desktop uses your microphone to transcribe speech into message drafts.',
     },
-    target: manual ? ['dmg'] : ['dmg', 'zip'],
+    target: single ? ['dmg'] : ['dmg', 'zip'],
     ...(signing === undefined ? {} : { identity: signing.signingIdentity, forceCodeSigning: true, notarize: true }),
   },
   dmg: { ...base.dmg, sign: release },

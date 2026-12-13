@@ -24,7 +24,7 @@ YourBuddy Desktop 侧栏的 **YourBuddy 帮助**可打开本地指引。升级�
 
 ## 应用生命周期
 
-YourBuddy Desktop 的设置 → 通用设置 → 应用生命周期可以管理随包的 `dsh` 命令，或在插件变动后重启应用。0.5.0 的 DMG 已内置 Harbor。升级时使用新 DMG 替换应用。
+在 YourBuddy Desktop 的设置 → 通用设置 → 应用生命周期中管理随包的 `dsh` 命令，或在插件变动后重启应用。Harbor 已随包提供。应用会在后台准备更新，手动检查入口在 macOS 的 YourBuddy Desktop 菜单。
 
 在 macOS 菜单栏点 YourBuddy 图标，可以查看版本、显示窗口、重启或退出应用。在**关闭窗口时**选**每次询问**、**隐藏窗口**或**退出 YourBuddy**。隐藏窗口后，任务仍会在后台运行。
 

@@ -2,11 +2,11 @@
 
 English | [中文](releases.zh.md)
 
-YourBuddy publishes immutable desktop versions through GitHub Releases. GitHub owns the current-version pointer and downloadable assets, so this website does not duplicate a manually maintained version list.
+YourBuddy publishes desktop versions through GitHub Releases. GitHub owns the current-version pointer and downloadable assets, so this website does not duplicate a manually maintained version list.
 
 ## Current release
 
-The [latest YourBuddy Release](https://github.com/istarwyh/yourbuddy/releases/latest) provides one complete DMG for Apple Silicon Macs and its release notes. See [download and update instructions](download.md) for installation and manual upgrades.
+The [latest YourBuddy Release](https://github.com/istarwyh/yourbuddy/releases/latest) provides one complete DMG for Apple Silicon Macs and its release notes. See [download and update instructions](download.md) for installation and automatic updates.
 
 ## Release history and evidence
 
