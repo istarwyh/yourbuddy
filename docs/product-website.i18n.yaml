@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/product-website.md
 /maintaining-the-yourbuddy-website:
-  en: d461ff20622323de
-  zh: e5f7201793b42284
+  en: 10f73d51910a467d
+  zh: 2ae6efa8d975952d
 /maintaining-the-yourbuddy-website/run-locally:
-  en: 1e1ab463af9c1d96
-  zh: 87541647736dd474
+  en: bba80a047a6858e7
+  zh: fa3ac4714869e6de
 /maintaining-the-yourbuddy-website/edit-content:
-  en: 18b53f2da1d6605f
-  zh: 277eb6f1b8225b72
+  en: e77c3ff35662c93e
+  zh: 163588a472d81396
 /maintaining-the-yourbuddy-website/build-and-verify:
   en: 1ce5d359639d64d1
   zh: 7c91c479f304ab3f

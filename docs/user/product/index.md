@@ -6,6 +6,7 @@ Start with a working task. Add specialized capabilities as your needs become cle
 
 ## Start using
 
+- [Install or update YourBuddy Desktop](download.md) and check which sessions are available after upgrading.
 - [Complete your first task](start.md): connect a model, select a folder, and inspect the generated file.
 - [Models](models.md): choose an account or API connection.
 - [Workspace](workspace.md): work with files, terminals, and changes.
@@ -24,4 +25,4 @@ Start with a working task. Add specialized capabilities as your needs become cle
 - [Your first plugin](../develop/basic/index.md): load a small plugin from a prepared source checkout.
 - [Harbor as an example](plugins/harbor-evolution.md#development-example): see how a specialized extension combines several components.
 
-The sidebar's Help and guides menu links to these guides while you work. See [Why YourBuddy](about.md) for the product philosophy and the [roadmap](roadmap.md) for possible next steps.
+Open **YourBuddy Help** in the YourBuddy Desktop sidebar for local first-use guidance. See [Why YourBuddy](about.md) for the product philosophy and the [roadmap](roadmap.md) for possible next steps.

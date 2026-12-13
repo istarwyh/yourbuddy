@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/plugins/better-sidebar.md
 /better-sidebar:
-  en: 715865588ef4f980
-  zh: 7933dd7ceab2d0a6
+  en: 084ae07aa9b66038
+  zh: 4344af4d5e6eec55
 /better-sidebar/problem-addressed:
   en: 7eea62dff27e152f
   zh: 5ad838b250737bfd
 /better-sidebar/usage:
-  en: 3f191ac3f97530c3
-  zh: 2c490e660c7cd4ef
+  en: 723fec71c3c56f5c
+  zh: 413a2d0fd1d554ee
 /better-sidebar/reason-for-default-inclusion:
   en: e2f0f2ed0833de91
   zh: d49155827742bfe7

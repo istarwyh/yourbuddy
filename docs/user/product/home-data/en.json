@@ -29,42 +29,42 @@
       "Everyone should have",
       "an AI workbench of their own."
     ],
-    "lead": "General AI tools solve common problems. YourBuddy brings your preferred models, Skills, Plugins, files, and professional workflows into one desktop workbench that grows around the way you work.",
-    "note": "Latest release · macOS · Apple Silicon",
-    "status_label": "Download latest",
+    "lead": "Edit files and preview your work in the center. Chat with AI on the right. Open a project to pick up where you left off.",
+    "note": "Apple Silicon Mac · One DMG · Automatic updates",
+    "status_label": "Upgrade notes",
     "actions": [
       {
-        "label": "Start building yours",
-        "url": "docs/start/",
+        "label": "Download YourBuddy",
+        "url": "download/",
         "style": "primary"
       },
       {
-        "label": "See how it extends",
-        "url": "docs/develop/"
+        "label": "Try your first task",
+        "url": "docs/start/"
       }
     ]
   },
   "proof": {
-    "title": "Work does not stop at the chat box.",
-    "desc": "Your project, task breakdown, and agent execution history stay in one workbench. You see more than an answer: you see the work moving forward.",
+    "title": "Give your work more room",
+    "desc": "For example, keep a shot list open while you ask how to connect two scenes with ambient sound.",
     "image": {
-      "src": "media/product/yourbuddy-task-workbench.png",
-      "alt": "The YourBuddy workbench showing the project workspace, task management, and Session trajectory together"
+      "src": "media/product/yourbuddy-workbench-en.png",
+      "alt": "YourBuddy with a shot list in the central editor and a draft question about sound in the chat pane"
     },
     "url": "docs/workspace/",
-    "link_label": "Explore the complete workspace",
+    "link_label": "Explore the workspace",
     "items": [
       {
-        "title": "Keep the project present",
-        "desc": "The workspace, conversations, and active task stay together without moving context between tools."
+        "title": "Focus on the file",
+        "desc": "Drag the divider to resize the editor or switch to full screen."
       },
       {
-        "title": "Make complex work legible",
-        "desc": "Task management shows the steps, running state, and pending queue."
+        "title": "Switch to full-width chat",
+        "desc": "Press ⌥⌘B to collapse the workbench. Press it again to restore your tabs."
       },
       {
-        "title": "Trace the execution",
-        "desc": "Move between conversation, trajectory, and plugin views to inspect agent calls and results."
+        "title": "Pick up an earlier project",
+        "desc": "Open a folder from the original YourBuddy app to see compatible conversations and local attachments."
       }
     ]
   },
@@ -104,10 +104,10 @@
     ]
   },
   "plugins": {
-    "title": "Do more than install plugins. Shape the workbench.",
-    "desc": "Skills teach the workbench your workflows. Plugins add tools, services, and workbench interfaces. YourBuddy provides a useful foundation that each person can extend around their profession and habits.",
+    "title": "Plugins included in the app",
+    "desc": "Edit files, inspect context and organize creative projects in the workbench. Open the marketplace to find more tools.",
     "url": "plugins/",
-    "link_label": "Check the plugins for each edition",
+    "link_label": "Explore bundled plugins",
     "items": [
       {
         "title": "Codex Auth",

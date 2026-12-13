@@ -2,11 +2,17 @@
 
 [English](releases.md) | 中文
 
-YourBuddy 通过 GitHub Releases 发布桌面版本。当前版本入口与下载产物由 GitHub 管理，因此本官网不再重复维护版本列表。
+首次安装只需一个 DMG。带有「检查更新」菜单的版本会自动下载后续更新。
 
 ## 当前版本
 
-[YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest)提供一个适用于 Apple Silicon Mac 的完整 DMG 及其发布说明。安装与自动升级说明见[下载与更新说明](download.zh.md)。
+[打开最新发行版](https://github.com/istarwyh/yourbuddy/releases/latest)，下载适用于 Apple Silicon Mac 的完整安装包。已安装且更新就绪时，等任务结束，按 **⌘Q** 正常退出后重新打开。菜单里没有「检查更新」时，请[手动替换一次](download.zh.md)。
+
+## 升级后，历史会话在哪里？
+
+从 0.5.1 起，桌面应用与随包命令行都使用原 YourBuddy 的数据目录。请先退出旧版，再打开原项目文件夹，查看兼容的会话和本地附件。
+
+**在 0.5.0 新建的会话会从列表里消失。** 文件和插件配置保留在独立目录，不会自动合并。工作台名称和首页标题也属于该配置，如需沿用，请在「通用设置」中重新填写。切换前请备份[两处数据目录](troubleshooting.zh.md)。
 
 ## 历史版本与证据
 

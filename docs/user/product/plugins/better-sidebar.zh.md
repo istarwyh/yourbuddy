@@ -2,7 +2,7 @@
 
 [English](better-sidebar.md) | 中文
 
-YourBuddy Desktop 0.5.0 内置 `0.34.0`。[Tauri 版来源清单](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json)记录的版本为 `0.32.1`。两者均来自 [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)。
+YourBuddy Desktop 0.5.1 内置 `0.34.0`。[Tauri 版来源清单](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json)记录的版本为 `0.32.1`。两者均来自 [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)。
 
 ## 解决的问题
 
@@ -14,7 +14,7 @@ YourBuddy Desktop 0.5.0 内置 `0.34.0`。[Tauri 版来源清单](../../../../ap
 
 只想聊天时，点工作台右上角的**收起工作台**。对话会占满导航栏以外的空间。点**打开工作台**可恢复原来的宽度和标签页。也可以按 **⌥⌘B** 切换。应用记住宽屏下的展开偏好。窄窗口下，工作台可以全屏打开，收起后返回对话。
 
-YourBuddy 0.3.10 在[验证记录](../../../releases/yourbuddy-v0.3.10/README.zh.md)中记录文件与浏览器检查。
+[0.5.1 验证记录](../../../releases/yourbuddy-electron-v0.5.1/README.zh.md)涵盖安装包中的工作台和随包插件。
 
 ## 默认集成的理由
 

@@ -23,8 +23,7 @@ function parseManifest(input: unknown): ProductPage[] {
 }
 const repository = 'https://github.com/istarwyh/yourbuddy'
 const root = resolve(import.meta.dirname, '..')
-const HUGO_VERSION = '0.165.0'
-const HUGO_VERSION_PATTERN = /v0\.165\.0(?:-[\da-f]+)?\+extended\b/
+const HUGO_VERSION = '0.172.1'
 
 interface HugoCommand { executable: string; prefix: string[] }
 
@@ -41,9 +40,9 @@ function resolveHugoCommand(): HugoCommand {
     : [{ executable: configured, prefix: [] }]
   for (const candidate of candidates) {
     const version = spawnSync(candidate.executable, [...candidate.prefix, 'version'], { encoding: 'utf8' })
-    if (version.status === 0 && HUGO_VERSION_PATTERN.test(version.stdout)) return candidate
+    if (version.status === 0 && version.stdout.split(/[\s+-]/u)[1] === `v${HUGO_VERSION}`) return candidate
   }
-  throw new Error(`Product site requires Hugo Extended ${HUGO_VERSION}; HUGO_BIN may select the executable.`)
+  throw new Error(`Product site requires Hugo ${HUGO_VERSION}; HUGO_BIN may select the executable.`)
 }
 
 /**

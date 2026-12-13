@@ -48,4 +48,4 @@ If a documented step fails, report the step, version, and error through [trouble
 
 ## Contribute to Y8
 
-Desktop builds and site maintenance are separate contributor tasks. Their GitHub references are the [desktop source guide](../../../apps/desktop-tauri/README.md), [website maintenance guide](../../product-website.md), and [product notices](../../../YOURBUDDY_NOTICES.md).
+Desktop builds and site maintenance are separate contributor tasks. Their GitHub references are the [desktop source guide](../../../apps/desktop-yourbuddy/README.md), [website maintenance guide](../../product-website.md), and [product notices](../../../YOURBUDDY_NOTICES.md).

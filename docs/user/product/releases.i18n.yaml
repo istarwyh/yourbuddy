@@ -3,11 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/releases.md
 /release-status:
-  en: 2d2d7a9a2ee57691
-  zh: 29a604fb6c17f3ab
+  en: dd1d3e15c45f603a
+  zh: 760b172525b6efd5
 /release-status/current-release:
-  en: ac651d39f8b811dd
-  zh: e8e235b5e78d4975
+  en: 994cdfacbd49ee71
+  zh: b1ecacb942ae70f0
+/release-status/where-are-my-conversations-after-upgrading:
+  en: 405fff8f6715a4c2
+  zh: 90ca723fb1957e11
 /release-status/release-history-and-evidence:
   en: a82a29bf6aa884a3
   zh: e749236d54fdf893
