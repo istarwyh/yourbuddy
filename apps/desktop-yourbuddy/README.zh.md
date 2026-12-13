@@ -10,13 +10,15 @@ description: "在 Apple Silicon 上构建和测试 YourBuddy Electron 应用及�
 
 YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内含 DeepSeek Harness 桌面端、Host、托管运行时及 `product/pack.mjs` 选定的插件。`--dmg` 构建采用临时代码签名，未经 Apple 公证。YourBuddy 用 Ed25519 单独签署更新元数据。[升级行为](../../docs/tech/202612/release-updates.zh.md)
 
-## 构建支持自动升级的首个 DMG
+从 0.5.1 起，随包 Host 和 `dsh` 命令与 Tauri 共用 `~/Library/Application Support/YourBuddy/dsh-home`。0.5.0 的独立目录及其会话和设置保留在本机。详见[数据目录](../../docs/tech/202612/README.zh.md)。
+
+## 构建支持自动升级的 DMG
 
 使用装有 Xcode、Rust、pnpm 及带 Node-API 头文件的 Node 24.22.3 或受支持更新版本的 Apple Silicon Mac。将[装配清单](assembly.json)固定的标签检出到独立目录。
 
 ```sh
 git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
-node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.0 --dmg
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.1 --dmg
 ```
 
 构建将补丁依次应用到固定版本的源码，准备上游软件包。产品装配使用仓库快照、锁定版本的 npm 包和 YourBuddy 0.4.19 的可迁移 Harbor 运行环境。在 DSH 记录运行时文件清单前，构建会将插件组合包写入随包 CLI 的依赖。不要直接改生成的运行时。修改上游源码后完整构建，仅修改产品插件时可使用 `--refresh-product`。
@@ -29,11 +31,11 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \
-  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64.dmg \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64.dmg \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
 ```
 
-测试保留 Chromium 沙箱，并通过本地代理拒绝外部 HTTP 请求。加上 `--media-desk`，可验证带有本地图片的日程草稿和重启后重新打开。加上 `--sign-in`，可用回环平台验收浏览器授权回跳和重启后的登录状态。加上 `--after-update 0.4.99`，可在隔离环境预置上一版的安装交接记录，并验证工作台首启确认。
+测试保留 Chromium 沙箱，并通过本地代理拒绝外部 HTTP 请求。加上 `--media-desk`，可验证带有本地图片的日程草稿和重启后重新打开。加上 `--sign-in`，可用回环平台验收浏览器授权回跳和重启后的登录状态。加上 `--after-update 0.5.0`，可在隔离环境预置上一版的安装交接记录，并验证工作台首启确认。
 
 对解包后的应用单独检查菜单栏和 Codex。菜单栏测试拦截退出与重启请求。Codex 测试用本地服务模拟授权和模型响应。
 
@@ -44,7 +46,7 @@ node apps/desktop-yourbuddy/product/codex-auth-smoke.mjs "/Applications/YourBudd
 
 ## 测试本地更新
 
-首次完整构建后，为两个测试版本使用同一组临时密钥和回环更新源。[冒烟测试](smoke-auto-update.mjs)在端口 4177 提供签名发行信息，在临时主目录内运行旧版，检查下载次数和退出时替换，再打开同一配置档。测试镜像单独存放在 `dmg-test-artifacts`。
+首次完整构建后，为两个测试版本使用同一组临时密钥和回环更新源。[冒烟测试](smoke-auto-update.mjs)在端口 4177 提供签名发行信息，在临时主目录内运行旧版，检查下载次数和退出时替换，再打开同一配置档。测试镜像单独存放在 `dmg-test-artifacts`。两个包使用同一份源码。请另用两个不同的数据目录完成[会话目录验收](../../docs/tech/202612/local-validation.zh.md)。
 
 ```sh
 keys=$(mktemp -d)
@@ -55,15 +57,15 @@ const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 writeFileSync(process.argv[2] + '/private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
 writeFileSync(process.argv[2] + '/public.pem', publicKey.export({ type: 'spki', format: 'pem' }))
 JS
-for version in 0.4.99 0.5.0
+for version in 0.5.0 0.5.1
 do
   node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg --reuse-prepared \
     --feed http://127.0.0.1:4177/latest --test-public-key "$keys/public.pem"
 done
 testdir=/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-test-artifacts
 node apps/desktop-yourbuddy/smoke-auto-update.mjs \
-  "$testdir/0.4.99/mac-arm64/YourBuddy Desktop.app" \
-  "$testdir/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64-local.dmg" \
+  "$testdir/0.5.0/mac-arm64/YourBuddy Desktop.app" \
+  "$testdir/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64-local.dmg" \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright "$keys/private.pem"
 node --test apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
 ```

@@ -1,0 +1,39 @@
+diff --git a/apps/desktop/cli/dsh b/apps/desktop/cli/dsh
+index 5d8e9de7f2..cf2f0ddcfa 100644
+--- a/apps/desktop/cli/dsh
++++ b/apps/desktop/cli/dsh
+@@ -15,9 +15,9 @@ case "$(uname -s)" in
+   Linux) executable="$resources/../deepseek-harness" ;;
+   Darwin)
+     executable="$resources/../MacOS/YourBuddy Desktop"
+-    root="$HOME/Library/Application Support/YourBuddy Desktop"
+     if [ "${YOURBUDDY_DESKTOP:-}" != 1 ]; then
+-      export DSH_HOME="$root/dsh-home" DSH_AGENTS_HOME="$root/agents-home"
++      support="$HOME/Library/Application Support"
++      export DSH_HOME="$support/YourBuddy/dsh-home" DSH_AGENTS_HOME="$support/YourBuddy Desktop/agents-home"
+     fi
+     ;;
+   *) executable="$resources/../MacOS/DeepSeek Harness" ;;
+diff --git a/apps/desktop/src/paths.ts b/apps/desktop/src/paths.ts
+index 0578be0f69..e8b65b5e98 100644
+--- a/apps/desktop/src/paths.ts
++++ b/apps/desktop/src/paths.ts
+@@ -33,13 +33,14 @@ export function resolveDesktopPaths(dshHome: string = resolveDshHome()): Desktop
+ export function configureYourBuddyPaths(app: App, localBuild: boolean, desktopProtocol: string): Record<string, string> {
+   const testRoot = localBuild ? process.env.YOURBUDDY_DATA_DIR : undefined
+   if (testRoot !== undefined && !isAbsolute(testRoot)) throw new Error('YOURBUDDY_DATA_DIR must be absolute')
+-  const root = testRoot ?? join(app.getPath('appData'), 'YourBuddy Desktop')
+-  const userData = join(root, 'electron-user-data')
++  const desktopRoot = testRoot ?? join(app.getPath('appData'), 'YourBuddy Desktop')
++  const sharedRoot = testRoot ?? join(app.getPath('appData'), 'YourBuddy')
++  const userData = join(desktopRoot, 'electron-user-data')
+   mkdirSync(userData, { recursive: true, mode: 0o700 })
+   app.setPath('userData', userData)
+   const environment = {
+-    DSH_HOME: join(root, 'dsh-home'),
+-    DSH_AGENTS_HOME: join(root, 'agents-home'),
++    DSH_HOME: join(sharedRoot, 'dsh-home'),
++    DSH_AGENTS_HOME: join(desktopRoot, 'agents-home'),
+     YOURBUDDY_DESKTOP: '1',
+     YOURBUDDY_DESKTOP_PROTOCOL: desktopProtocol,
+   }

@@ -48,6 +48,7 @@ export async function verifyExtensions(page, home, app = join(home, 'YourBuddy D
   await browser.waitFor()
   await button(/^(Account menu|账号菜单)$/).click()
   await page.getByText(/^(Settings|设置)$/).first().click()
+  await button(/^(General|通用设置)$/).click()
   await page.locator('#dpw-environment-title').waitFor()
   await page.locator('#dpw-network-proxy-title').waitFor()
   await page.getByText('GPT Auth', { exact: true }).first().click()
