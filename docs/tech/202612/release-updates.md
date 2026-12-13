@@ -8,7 +8,7 @@ English | [中文](release-updates.zh.md)
 
 ## Product behavior
 
-Install the first YourBuddy Electron release on a clean machine from its complete DMG. It requires no previous YourBuddy installation or data. From that release onward, YourBuddy owns routine upgrades. The app checks its own release channel, downloads a complete qualified update in the background and applies it at the next safe quit or launch. The user can restart now or defer. On reopening, the same workbench, sessions and plugin choices are available. Each update carries a single YourBuddy product version covering the desktop, Host, runtimes, presets and bundled plugins. [Product packaging](README.md)
+Install YourBuddy Desktop 0.5.0 from its complete DMG. It opens a fresh profile and uses manual upgrades. Install the first Developer ID-signed edition by DMG to enter the automatic update track. The app checks its own release channel, downloads a complete qualified update in the background and applies it at the next safe quit or launch. The user can restart now or defer. On reopening, the same workbench, sessions and plugin choices are available. Each update carries a single YourBuddy product version covering the desktop, Host, runtimes, presets and bundled plugins. [Product packaging](README.md)
 
 This design starts with the Apple Silicon channel. A newly published DSH version triggers work for the YourBuddy release system. Users see it only after the assembled product passes compatibility checks and is promoted. The release workflow and automatic installation policy below are proposed deliverables.
 

@@ -6,7 +6,7 @@ Personalize the interface and manage the desktop from one place.
 
 Open the sidebar's **Account menu**, then choose **Settings**.
 
-In YourBuddy Desktop, use the application menu's **Check for Updates…** to check the Electron update channel. **YourBuddy Help** in the sidebar opens local guidance.
+**YourBuddy Help** in the YourBuddy Desktop sidebar opens local guidance. See [download and update instructions](download.md) for the upgrade steps.
 
 The following controls apply to the Tauri edition.
 

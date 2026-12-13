@@ -2,7 +2,7 @@
 
 [English](installer.md) | 中文
 
-本指南适用于包含 `install-yourbuddy.sh` 的 YourBuddy 版本。`YourBuddy Desktop.app` 使用[完整的 Electron DMG](download.zh.md)及应用内更新通道。安装前请查看下载页的系统要求。
+本指南适用于包含 `install-yourbuddy.sh` 的 YourBuddy 版本。`YourBuddy Desktop.app` 的安装与升级见 [DMG 下载与更新说明](download.zh.md)。安装前请查看下载页的系统要求。
 
 ## 选择入口
 

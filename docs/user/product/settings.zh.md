@@ -6,7 +6,7 @@
 
 打开侧栏的**账号菜单**，再选择**设置**。
 
-在 YourBuddy Desktop 中，使用应用菜单中的**检查更新…**检查 Electron 版更新，侧栏的**YourBuddy 帮助**可打开本地指引。
+YourBuddy Desktop 侧栏的 **YourBuddy 帮助**可打开本地指引。升级步骤见[下载与更新说明](download.zh.md)。
 
 以下设置项适用于 Tauri 版。
 

@@ -3,14 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/releases/yourbuddy-electron-v0.5.0/README.md
 /yourbuddy-desktop-0-5-0:
-  en: a12a7e0f99313818
-  zh: d04da54d32746232
+  en: db6c69321ed9456f
+  zh: b6cb58f21ea8b441
 /yourbuddy-desktop-0-5-0/user-release-notes:
-  en: 56844ecdf86793d9
-  zh: b36e5aac5948d2c3
+  en: 5de8e0954b065e51
+  zh: c219a0b564b7dd8d
 /yourbuddy-desktop-0-5-0/verification-summary:
-  en: 82a2569310cda244
-  zh: 40e6cd11b095e94e
-/yourbuddy-desktop-0-5-0/delivery-status:
-  en: 6617c5e91124d4c6
-  zh: bb4567c0ccd2ac19
+  en: 0911bffbfd2dc08c
+  zh: 15c20dbcb7ccf956

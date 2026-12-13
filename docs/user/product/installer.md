@@ -2,7 +2,7 @@
 
 English | [中文](installer.zh.md)
 
-Use these instructions for YourBuddy releases that include `install-yourbuddy.sh`. For `YourBuddy Desktop.app`, use the [complete Electron DMG](download.md) and the application’s update channel. Check the system requirements on the download page before installing.
+Use these instructions for YourBuddy releases that include `install-yourbuddy.sh`. For `YourBuddy Desktop.app`, follow the [DMG installation and update steps](download.md). Check the system requirements on the download page before installing.
 
 ## Choose an entry
 

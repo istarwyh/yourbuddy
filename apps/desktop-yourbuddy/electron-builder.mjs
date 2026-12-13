@@ -14,6 +14,7 @@ const {
   resolveMacOSAppUpdateFeed, verifyMacOSAppUpdateConfig, writeMacOSAppUpdateConfig,
 } = await fromDesktop('scripts/macos-app-update-config.mjs')
 const release = env.YOURBUDDY_BUILD_RELEASE === '1'
+const manual = env.YOURBUDDY_BUILD_MANUAL === '1'
 const { resolveMacOSSigningEnvironment } = await fromDesktop('scripts/desktop-release-environment.mjs')
 const { notarizeMacOSDiskImageArtifact } = await fromDesktop('scripts/notarize-macos-disk-images.mjs')
 const { verifyMacOSSignatureAfterSign } = await fromDesktop('scripts/verify-macos-signature.mjs')
@@ -21,8 +22,8 @@ const signing = release ? resolveMacOSSigningEnvironment(env) : undefined
 // The shared Electron layout is independent of the upstream release service. Product
 // signing and feed options are set below.
 const base = createElectronBuilderConfig({ ...env, DSH_DESKTOP_UNSIGNED: '1' })
-const publish = [{ provider: 'generic', url: env.YOURBUDDY_BUILD_FEED, channel: assembly.channel }]
-const feed = resolveMacOSAppUpdateFeed(publish)
+const publish = manual ? null : [{ provider: 'generic', url: env.YOURBUDDY_BUILD_FEED, channel: assembly.channel }]
+const feed = publish === null ? undefined : resolveMacOSAppUpdateFeed(publish)
 const updaterCache = `${assembly.appId}-updater`
 const icon = join(root, '../desktop-tauri/src-tauri/icons/icon.icns')
 // Retain Chromium's regional variants for each language the native app declares.
@@ -32,13 +33,13 @@ export default {
   ...base,
   productName: assembly.productName,
   protocols: [{ name: assembly.productName, schemes: [assembly.protocol] }],
-  artifactName: `yourbuddy-desktop-\${version}-mac-\${arch}${release ? '' : '-local'}.\${ext}`,
+  artifactName: `yourbuddy-desktop-\${version}-mac-\${arch}${release || manual ? '' : '-local'}.\${ext}`,
   directories: { ...base.directories, output: env.YOURBUDDY_BUILD_OUTPUT },
   extraMetadata: {
     ...base.extraMetadata,
     version: env.YOURBUDDY_BUILD_VERSION,
-    yourbuddyAutoUpdate: true,
-    ...(release ? {} : { yourbuddyLocalBuild: true }),
+    yourbuddyAutoUpdate: !manual,
+    ...(release || manual ? {} : { yourbuddyLocalBuild: true }),
     yourbuddyProfileBundles: JSON.parse(readFileSync(env.YOURBUDDY_BUILD_ROOTS, 'utf8')),
   },
   asarUnpack: [
@@ -60,18 +61,22 @@ export default {
       ...base.mac.extendInfo,
       NSMicrophoneUsageDescription: 'YourBuddy Desktop uses your microphone to transcribe speech into message drafts.',
     },
-    target: ['dmg', 'zip'],
+    target: manual ? ['dmg'] : ['dmg', 'zip'],
     ...(signing === undefined ? {} : { identity: signing.signingIdentity, forceCodeSigning: true, notarize: true }),
   },
   dmg: { ...base.dmg, sign: release },
   afterPack: async context => {
     await base.afterPack(context)
-    const resources = context.packager.getResourcesDir(context.appOutDir)
-    await writeMacOSAppUpdateConfig(resources, feed, updaterCache)
+    if (feed !== undefined) {
+      const resources = context.packager.getResourcesDir(context.appOutDir)
+      await writeMacOSAppUpdateConfig(resources, feed, updaterCache)
+    }
   },
   afterSign: async context => {
-    const app = join(context.appOutDir, `${assembly.productName}.app`)
-    await verifyMacOSAppUpdateConfig(app, feed, updaterCache)
+    if (feed !== undefined) {
+      const app = join(context.appOutDir, `${assembly.productName}.app`)
+      await verifyMacOSAppUpdateConfig(app, feed, updaterCache)
+    }
     if (signing !== undefined) verifyMacOSSignatureAfterSign(context, signing)
   },
   artifactBuildCompleted: async artifact => {

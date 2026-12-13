@@ -8,7 +8,7 @@ description: "在 Apple Silicon 上构建和测试 YourBuddy Electron 应用及�
 
 ## 摘要
 
-YourBuddy 从固定的 DeepSeek Harness Desktop 源码构建 Apple Silicon DMG 和配套更新 ZIP。安装包带上 Desktop Host、托管运行时及 `product/pack.mjs` 选定的产品插件。YourBuddy 使用自己的应用标识、更新源和发行版本号。
+YourBuddy 从固定的 DeepSeek Harness Desktop 源码构建 Apple Silicon DMG。配置更新源的构建还会生成配套的更新 ZIP。安装包带上 Desktop Host、托管运行时及 `product/pack.mjs` 选定的产品插件。YourBuddy 使用自己的应用标识、更新源和发行版本号。
 
 ## 构建本地安装包
 
@@ -45,6 +45,14 @@ python3 -m http.server 4177 --bind 127.0.0.1 --directory /tmp/yourbuddy-dsh/apps
 本地服务器供应第二个构建的 `stable-mac.yml`、ZIP 和 blockmap。应用默认检查 `http://127.0.0.1:4177/`。若使用其他回环更新源，为两次构建传入相同的 `--feed`。临时签名的构建用于验证打包和更新下载。发行前用同一签名身份验证应用替换。
 
 测试时可在启动本地构建时设置绝对路径 `YOURBUDDY_DATA_DIR`，将数据写入一次性目录。`--reuse-prepared` 用于只为同一份应用与运行时生成编号更高的产品版本。只修改产品插件源码时，可用 `--refresh-product` 沿用上游构建并重新生成包集合与运行时。改动上游补丁或修订后，从源码重新构建。
+
+## 构建独立发行 DMG
+
+```sh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.0 --manual
+```
+
+构建会将 DMG 写入 `apps/desktop/.desktop-build/targets/mac-arm64/manual-artifacts/` 下按版本存放的目录。应用采用临时签名，跳过公证，使用 YourBuddy 标准配置档并关闭应用内更新。发行时仅上传 DMG，在发行说明中提供安装和手动更新指引。
 
 ## 构建签名发行产物
 

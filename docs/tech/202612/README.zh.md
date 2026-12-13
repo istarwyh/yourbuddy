@@ -8,9 +8,9 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 
 ## 摘要
 
-**用户只需安装一次 YourBuddy。** 新用户下载一个完整 DMG。此后应用自动检查 YourBuddy 更新通道，在后台下载通过验收的版本，待正常退出或下次启动且没有活跃任务时完成升级。用户可以推迟，也可以在工作告一段落时选择「立即重启」。桌面、Host、运行时、工作台、预设和内置插件随同一个产品版本交付。
+**用户下载一个完整 DMG。** 桌面、Host、运行时、工作台、预设和内置插件随同一个产品版本交付。安装带签名且支持自动更新的版本后，应用会检查 YourBuddy 更新通道，在后台下载通过验收的版本，待正常退出或下次启动且没有活跃任务时完成升级。用户可以推迟，也可以在工作告一段落时选择「立即重启」。
 
-本次方案按**全新发行**设计。Apple Silicon 用户从一个完整 DMG 安装，首次启动时创建空白工作区和新版专属配置档。当前使用 Tauri 版的用户也走相同的新装流程。自动升级的起点是这条 Electron 发行线的首版。[持续发版与自动升级](release-updates.zh.md) · [首发扩展清单](extensions.zh.md) · [实现与本地验证](local-validation.zh.md)
+本次方案按**全新发行**设计。Apple Silicon 用户从一个完整 DMG 安装，首次启动时创建空白工作区和新版专属配置档。当前使用 Tauri 版的用户也走相同的新装流程。0.5.0 提供独立 DMG，采用手动更新。签名更新通道完成验收后启用。[持续发版与自动升级](release-updates.zh.md) · [首发扩展清单](extensions.zh.md) · [实现与本地验证](local-validation.zh.md)
 
 ## 首发构建基线
 
@@ -28,7 +28,7 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 | 可选能力 | 同样带齐可分发的组件及平台依赖。例如 Harbor 保留按需启用，匹配的 JS 包、Python 适配器、wheel 和命令随包交付，点启用时从本地取用。特定任务需用外部服务账号或容器引擎的，在该功能内标明。未完成兼容验收或分发许可待确认的组件列入发行差距。[现有离线组件](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/README.md) |
 | 首次使用与后续扩展 | 本地首用说明随包交付。允许跳过账号设置，离线也能进入工作台使用本地功能。用户日后可在插件管理器添加其他扩展。标准安装的验收指标为手工安装插件 0 次、补下载依赖 0 次。 |
 
-产品下载页只提供一个完整 DMG，用于全新安装、离线安装及恢复。构建时先写入 YourBuddy 的更新源配置 `Contents/Resources/app-update.yml` 并签名，再从同一份应用生成 DMG 和供更新器后台使用的 ZIP。用户只需手动下载 DMG 一次。逐版记录安装包与更新的下载体积、安装后占用和冷启动时间。[上游 macOS 打包说明](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/packaging/README.md)
+产品下载页只提供一个完整 DMG，用于全新安装、离线安装及恢复。0.5.0 安装包不配置更新源。发布签名更新时，先写入 YourBuddy 更新源配置 `Contents/Resources/app-update.yml` 并签名，再从同一份应用生成 DMG 和供更新器后台使用的 ZIP。逐版记录安装包与更新的下载体积、安装后占用和冷启动时间。[上游 macOS 打包说明](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/packaging/README.md)
 
 ## 如何沿用上游构建
 
@@ -39,9 +39,9 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 
 ## 应用身份、更新与数据
 
-先构建并签署 `YourBuddy Desktop.app`，再生成 DMG。Electron 版使用自己的应用标识、图标、显示名称及链接入口。命令注册只作用于 YourBuddy 自有入口；登录等需要唤回应用的功能要实测完整往返。公开发行使用 YourBuddy 自己的签名和公证。[上游应用打包配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/electron-builder-config.mjs)
+先构建并签署 `YourBuddy Desktop.app`，再生成 DMG。Electron 版使用自己的应用标识、图标、显示名称及链接入口。命令注册只作用于 YourBuddy 自有入口；登录等需要唤回应用的功能要实测完整往返。签名更新通道使用 Developer ID 签名和 Apple 公证。0.5.0 独立 DMG 采用临时签名。[上游应用打包配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/electron-builder-config.mjs)
 
-准备运行时时，保持上游桌面源码版本与 `@deepseek-ai/dsh` 精确匹配。外层安装包和 Electron 更新器采用单调递增的 **YourBuddy 发行版本**，只修内置插件也能独立发版。新发行线使用自己的更新源与更新策略；首版从产品下载页发布，后续版本由已安装的新客户端自动取得。[上游版本处理](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-build-version.mjs) · [更新策略配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-policy-environment.mjs)
+准备运行时时，保持上游桌面源码版本与 `@deepseek-ai/dsh` 精确匹配。外层安装包和 Electron 更新器采用单调递增的 **YourBuddy 发行版本**，只修内置插件也能独立发版。新发行线使用自己的更新源与更新策略；首版 DMG 通过 GitHub Releases 发布。签名更新通道的客户端会自动取得后续通过验收的版本。[上游版本处理](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-build-version.mjs) · [更新策略配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-policy-environment.mjs)
 
 首次启动时，在获取单实例锁和启动 Host 前选定新版专属目录。建议在 `~/Library/Application Support/YourBuddy Desktop/` 下用 `dsh-home` 存放会话和 `profiles/desktop`，用 `electron-user-data` 存放原生设置和浏览器数据。直接在这里初始化新配置；后续同线更新沿用这些目录，保留本版创建的会话及用户设置。
 
@@ -51,8 +51,8 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 |---|---|---|
 | 1 · 单包原型 | 从固定源码构建内部 arm64 DMG，带 YourBuddy 身份、工作台、编码及创作预设，以及一个公共插件。 | 在包缓存为空、未装系统 Node 或 pnpm 的测试环境，只拷入 DMG，断开外网后安装、启动。在空工作区新建会话，操作预装插件，退出再冷启动。 |
 | 2 · 完整装配 | 固定本版的默认插件与按需启用组件，登记各自的许可、完整依赖和启用状态。 | 在无官方桌面、空包缓存的环境重跑断网安装。逐一检查随包插件的本地功能，验证停用后重启仍生效。恢复联网后验证真实登录及模型任务。 |
-| 3 · 首次发行 | 从同一候选构建生成签名 DMG、匹配的更新资产及发行归档，配置下载页和新版更新源。 | 在试点通道用两个连续编号的签名构建验证后台下载、推迟、安全安装及升级后可继续本版创建的会话。核对公开下载的首版 DMG、签名及更新元数据。 |
-| 4 · 后续发版 | 对插件单独修复和跟进 DSH 上游两种变更分别生成新线候选。 | 从当前已发行的 Electron 版验证整套升级、设置保留和故障恢复后逐步放量。受阻时继续供应最近的合格构建。 |
+| 3 · 首次发行 | 发布临时签名的 0.5.0 DMG 及发行归档。 | 从 DMG 安装，启动工作台，沿用同一配置档重启并核对公开下载。 |
+| 4 · 签名更新通道 | 从同一候选生成签名 DMG 和更新资产，再分别为插件修复和 DSH 升级生成候选。 | 通过 DMG 安装首个签名版。用两个连续签名版检验后台下载、推迟安装、安全切换、设置保留和故障恢复，再逐步放量。 |
 
 放行依据是新版承诺的功能。随包组件缺少运行文件、必需插件无法合法分发、干净安装无法启动，均阻断本版发布。工作台布局及各项插件的取舍按本版任务验收。[扩展的交付与验收](extensions.zh.md)
 

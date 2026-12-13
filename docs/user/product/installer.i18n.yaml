@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/installer.md
 /install-and-upgrade-the-tauri-edition-from-the-terminal:
-  en: b6e22eb5187cf43d
-  zh: e42675369880b720
+  en: e2c515548f89b082
+  zh: a004e7e61bee1e4f
 /install-and-upgrade-the-tauri-edition-from-the-terminal/choose-an-entry:
   en: a54754d8763724dc
   zh: 101710d869578f3b

@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/settings.md
 /workbench-settings:
-  en: b6b5d3bb3eea33d3
-  zh: 43947618cd68aceb
+  en: d63ba13ee03aadeb
+  zh: 43a22026a7293f9d
 /workbench-settings/workbench-identity:
   en: 1e9dcc196629c240
   zh: 38bb16d3dfc9b619

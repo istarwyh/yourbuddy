@@ -10,7 +10,7 @@
 
 | 发布版本 | 渠道 | 用户说明 | 验证资料 | 产品状态 |
 |---|---|---|---|---|
-| [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.zh.md) | YourBuddy Electron 桌面端 | 已包含草稿 | 本地原型已验收 | 签名候选待生成 |
+| [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 本地 0.5.0 DMG 与安装版应用 | 独立 DMG 发行 |
 | [yourbuddy-v0.4.19](yourbuddy-v0.4.19/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 源码、GUI 及公开源码 ZIP 已检查；首次原生验收失败 | 未发布；待完成原生恢复 |
 | [yourbuddy-v0.4.18](yourbuddy-v0.4.18/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 已验证预打包与原生启动、公开附件和线上网站 | 已发布 |
 | [yourbuddy-v0.4.17](yourbuddy-v0.4.17/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 预备／原生验收、全部公开下载／签名、源码 ZIP 与在线网站已核验 | 已发布；限制已记录 |
@@ -65,7 +65,7 @@
 
 | 渠道 | 发布标识 | 现有流程 | 需要核验的发布结果 |
 |---|---|---|---|
-| YourBuddy Electron 桌面应用 | `yourbuddy-electron-vX.Y.Z` | [Electron 发布指南](../../apps/desktop-yourbuddy/README.zh.md)与[发布工作流](../../.github/workflows/yourbuddy-electron-release.yml) | 已公证 DMG、有签名的更新 ZIP、blockmap、校验和及已验证的 Electron 更新源 |
+| YourBuddy Electron 桌面应用 | `yourbuddy-electron-vX.Y.Z` | [Electron 发布指南](../../apps/desktop-yourbuddy/README.zh.md)与[发布工作流](../../.github/workflows/yourbuddy-electron-release.yml) | 独立 DMG，或已公证 DMG、签名更新产物及已验证的 Electron 更新源 |
 | YourBuddy Tauri 桌面应用 | `yourbuddy-vX.Y.Z` | [桌面发布指南](../../apps/desktop-tauri/README.zh.md)与 [macOS 工作流](../../.github/workflows/desktop-release.yml) | GitHub Release 中的 DMG、带签名的更新归档及签名、`SHA256SUMS.txt` 和稳定更新 Manifest |
 | DSH 包与文档 | `dsh-vX.Y.Z` | [npm 打包工作流](../../.github/workflows/release.yml)、[手动 npm 发布](../../.github/workflows/release-publish.yml)和[文档部署](../../.github/workflows/docs-pages.yml) | npm 上已发布的版本与文件、安装后 Smoke，以及可以访问的文档站点 |
 | Vendored Cordis 包 | `vendor-<package>-vX.Y.Z` | [Vendor 打包工作流](../../.github/workflows/release-vendor.yml)和[手动 npm 发布](../../.github/workflows/release-vendor-publish.yml) | npm 上每个计划发布的包版本及其注册表完整性 |

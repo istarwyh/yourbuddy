@@ -1,4 +1,4 @@
-/** Build the pinned YourBuddy Desktop application and local update assets. */
+/** Build the pinned YourBuddy Desktop application and distribution assets. */
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
@@ -15,6 +15,7 @@ const { values } = parseArgs({
     version: { type: 'string' },
     feed: { type: 'string' },
     release: { type: 'boolean', default: false },
+    manual: { type: 'boolean', default: false },
     'refresh-product': { type: 'boolean', default: false },
     'reuse-prepared': { type: 'boolean', default: false },
   },
@@ -24,26 +25,33 @@ if (process.platform !== 'darwin' || process.arch !== 'arm64') {
   throw new Error('YourBuddy Desktop packaging requires an Apple Silicon Mac')
 }
 if (!values.upstream || !values.version) {
-  throw new Error('Usage: node build.mjs --upstream <pinned checkout> --version <semver> [--feed <URL>] [--release | --refresh-product | --reuse-prepared]')
+  throw new Error('Usage: node build.mjs --upstream <pinned checkout> --version <semver> [--release | --manual] [--feed <URL>] [--refresh-product | --reuse-prepared]')
 }
 if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.test(values.version)) {
   throw new Error('YourBuddy Desktop requires a SemVer without build metadata')
 }
 const reuse = values['reuse-prepared']
 const refresh = values['refresh-product']
+const { release, manual } = values
 if (reuse && refresh) throw new Error('Choose one local rebuild mode')
-if (values.release && (!values.feed || reuse || refresh)) {
+if (manual && (release || values.feed !== undefined)) {
+  throw new Error('Manual DMG builds do not accept --release or --feed')
+}
+if (release && (!values.feed || reuse || refresh)) {
   throw new Error('Release builds require --feed and a fresh runtime build')
 }
-const feed = new URL(values.feed ?? 'http://127.0.0.1:4177/')
-const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(feed.hostname)
-if (feed.username || feed.password || feed.search || feed.hash) {
-  throw new Error('The update feed must be a directory URL without credentials, query or fragment')
+let feed
+if (!manual) {
+  feed = new URL(values.feed ?? 'http://127.0.0.1:4177/')
+  const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(feed.hostname)
+  if (feed.username || feed.password || feed.search || feed.hash) {
+    throw new Error('The update feed must be a directory URL without credentials, query or fragment')
+  }
+  if (release ? feed.protocol !== 'https:' || loopback : !['http:', 'https:'].includes(feed.protocol) || !loopback) {
+    throw new Error(release ? 'Release builds require an HTTPS update feed' : 'Local builds require a loopback update feed')
+  }
+  if (!feed.pathname.endsWith('/')) feed.pathname += '/'
 }
-if (values.release ? feed.protocol !== 'https:' || loopback : !['http:', 'https:'].includes(feed.protocol) || !loopback) {
-  throw new Error(values.release ? 'Release builds require an HTTPS update feed' : 'Local builds require a loopback update feed')
-}
-if (!feed.pathname.endsWith('/')) feed.pathname += '/'
 
 const upstream = resolve(values.upstream)
 const git = args => execFileSync('git', ['-C', upstream, ...args], { encoding: 'utf8' }).trim()
@@ -85,25 +93,33 @@ const fromDesktop = file => import(pathToFileURL(join(desktop, file)).href)
 const { desktopTargetBuildPaths } = await fromDesktop('scripts/desktop-build-paths.mjs')
 const paths = desktopTargetBuildPaths(assembly.target)
 const packedProduct = join(paths.root, 'packed', 'yourbuddy')
-const output = join(values.release ? paths.artifacts : paths.unsignedArtifacts, values.version)
+const artifactRoot = manual ? join(paths.root, 'manual-artifacts') : release ? paths.artifacts : paths.unsignedArtifacts
+const output = join(artifactRoot, values.version)
 const env = {
   ...process.env,
   DSH_DESKTOP_TARGET_PLATFORM: 'darwin',
   DSH_DESKTOP_TARGET_ARCH: 'arm64',
   DSH_DESKTOP_APP_ID: assembly.appId,
-  DSH_DESKTOP_UNSIGNED: values.release ? '0' : '1',
+  DSH_DESKTOP_UNSIGNED: release ? '0' : '1',
   DSH_DESKTOP_UPDATE_CHANNEL: assembly.channel,
-  ...(values.release ? {} : { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }),
-  YOURBUDDY_BUILD_RELEASE: values.release ? '1' : '0',
+  ...(release ? {} : { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }),
+  YOURBUDDY_BUILD_RELEASE: release ? '1' : '0',
+  YOURBUDDY_BUILD_MANUAL: manual ? '1' : '0',
   YOURBUDDY_BUILD_UPSTREAM: upstream,
   YOURBUDDY_BUILD_VERSION: values.version,
-  YOURBUDDY_BUILD_FEED: feed.href,
+  YOURBUDDY_BUILD_FEED: feed?.href,
   YOURBUDDY_BUILD_OUTPUT: output,
   YOURBUDDY_BUILD_ROOTS: join(packedProduct, 'roots.json'),
 }
 delete env.DSH_DESKTOP_BUILD_VERSION
 delete env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION
-if (values.release) {
+if (manual) {
+  delete env.CSC_LINK
+  delete env.CSC_KEY_PASSWORD
+  delete env.MAC_CSC_LINK
+  delete env.MAC_CSC_KEY_PASSWORD
+}
+if (release) {
   const { resolveMacOSNotarizationEnvironment, resolveMacOSSigningEnvironment } = await fromDesktop('scripts/desktop-release-environment.mjs')
   resolveMacOSSigningEnvironment(env)
   resolveMacOSNotarizationEnvironment(env)
@@ -153,7 +169,7 @@ function packageApp(buildEnv) {
   run('pnpm', ['exec', 'electron-builder', '--config', join(root, 'electron-builder.mjs'),
     '--mac', '--arm64', '--publish', 'never'], desktop, buildEnv)
 }
-if (values.release) {
+if (release) {
   const { withMacOSSigningKeychain } = await fromDesktop('scripts/macos-signing-keychain.mjs')
   await withMacOSSigningKeychain(env, packageApp)
 } else {
@@ -162,7 +178,13 @@ if (values.release) {
 const app = join(output, 'mac-arm64', `${assembly.productName}.app`)
 run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], desktop)
 const artifacts = readdirSync(output)
-if (!artifacts.includes(`${assembly.channel}-mac.yml`) || !artifacts.some(file => file.endsWith('.zip')) || !artifacts.some(file => file.endsWith('.dmg'))) {
-  throw new Error(`Expected DMG, ZIP, and ${assembly.channel}-mac.yml under ${output}`)
+const dmg = artifacts.some(file => file.endsWith('.dmg'))
+if (manual) {
+  if (!dmg) throw new Error(`Expected a DMG under ${output}`)
+  console.log(`YourBuddy Desktop ${values.version}: ${basename(app)} and DMG in ${output}`)
+} else {
+  if (!dmg || !artifacts.includes(`${assembly.channel}-mac.yml`) || !artifacts.some(file => file.endsWith('.zip'))) {
+    throw new Error(`Expected DMG, ZIP, and ${assembly.channel}-mac.yml under ${output}`)
+  }
+  console.log(`YourBuddy Desktop ${values.version}: ${basename(app)} and update assets in ${output}`)
 }
-console.log(`YourBuddy Desktop ${values.version}: ${basename(app)} and update assets in ${output}`)

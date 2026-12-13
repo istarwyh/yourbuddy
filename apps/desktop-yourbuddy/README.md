@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-YourBuddy builds an Apple Silicon DMG and the matching updater ZIP from the pinned DeepSeek Harness Desktop source. The installer includes the Desktop Host, managed runtimes and the product plugins selected by `product/pack.mjs`. YourBuddy uses its own application identifier, update feed and release version.
+YourBuddy builds an Apple Silicon DMG from the pinned DeepSeek Harness Desktop source. Builds with an update feed also produce the matching updater ZIP. The installer includes the Desktop Host, managed runtimes and the product plugins selected by `product/pack.mjs`. YourBuddy uses its own application identifier, update feed and release version.
 
 ## Build a local installer
 
@@ -45,6 +45,14 @@ python3 -m http.server 4177 --bind 127.0.0.1 --directory /tmp/yourbuddy-dsh/apps
 The server exposes the second build's `stable-mac.yml`, ZIP and blockmap. The app checks `http://127.0.0.1:4177/` by default. To use a different loopback feed, pass the same `--feed` value to both builds. An ad-hoc build exercises packaging and update download. Qualify replacement with a shared signing identity before release.
 
 Keep the app data in a disposable directory during testing by setting an absolute `YOURBUDDY_DATA_DIR` when launching a local build. The scope of `--reuse-prepared` is a higher product version of the same built application and runtime. Use `--refresh-product` after editing only the product plugin sources to rebuild the package set and runtime from the existing upstream build. Build from source after changing an upstream patch or revision.
+
+## Build a standalone release DMG
+
+```sh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.0 --manual
+```
+
+The build writes the DMG to the versioned directory under `apps/desktop/.desktop-build/targets/mac-arm64/manual-artifacts/`. It uses ad-hoc signing, skips notarization and configures the standard YourBuddy profile with in-app updates disabled. Publish the DMG as the only installer asset, with installation and manual upgrade guidance in the release notes.
 
 ## Build signed release artifacts
 

@@ -1,0 +1,192 @@
+diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
+index dcab2d2fc324b8d6c1b12bb74a1ad0197aa09228..287a57aec5cb2aed0df4d810778d51562632a8f7 100644
+--- a/apps/desktop/src/ipc.ts
++++ b/apps/desktop/src/ipc.ts
+@@ -113,14 +113,18 @@ export interface DshDesktopProductApi {
+    * forwarding consumes it for the document's whole life, so plugins use frame forwarding instead.
+    */
+   readonly textures: SharedTextureClientExport
++  /** In-app updates for packages with an update feed. */
+   readonly updates: {
+     readonly channels: DesktopChannelBridge
+     status(): Promise<DesktopUpdatePresentation>
+     open(): Promise<void>
+     subscribe(listener: (state: DesktopUpdatePresentation) => void): () => void
+-  }
++  } | undefined
+ }
+ 
++/** Main-window preload argument for a package distributed through manual DMG installs. */
++export const NO_UPDATES_ARGUMENT = '--yourbuddy-no-updates'
++
+ /** Scheme of Desktop-owned application documents. */
+ export const SCHEME = 'dsh-app'
+ 
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 2b3df9e92e8790d78e6ddddf0e01807b73fa50ed..00aa61a330c474a5e987bfc7ecae93de428d493c 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -37,7 +37,7 @@ import { installDesktopFileDrag } from './file-drag.ts'
+ import { installDesktopDirectoryPicker } from './directory-picker.ts'
+ import { installMicrophonePermissions } from './microphone-permissions.ts'
+ import { DesktopBackendController } from './backend-controller.ts'
+-import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
++import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+ import { readDeviceInfo } from './device-info.ts'
+ import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
+ import type { DesktopMessages } from './locale.ts'
+@@ -83,6 +83,7 @@ const manifest = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'),
+   readonly yourbuddyAutoUpdate?: boolean
+ }
+ const yourbuddy = manifest.yourbuddyProfileBundles !== undefined
++const updatesEnabled = !yourbuddy || manifest.yourbuddyAutoUpdate !== false
+ const desktopProtocol = yourbuddy ? 'yourbuddy-desktop' : 'dsh'
+ const yourbuddyEnvironment = yourbuddy ? configureYourBuddyPaths(app, manifest.yourbuddyLocalBuild === true, desktopProtocol) : {}
+ const updateIntent = app.isPackaged && manifest.yourbuddyAutoUpdate === true
+@@ -313,6 +314,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+     } : {}),
+     webPreferences: {
+       preload,
++      ...(!updatesEnabled && primary ? { additionalArguments: [NO_UPDATES_ARGUMENT] } : {}),
+       nodeIntegration: false,
+       contextIsolation: true,
+       sandbox: true,
+@@ -1028,6 +1030,7 @@ async function main(): Promise<void> {
+   })
+   let channelRequests = 0
+   const changeChannel = async (channel: unknown, unlock: boolean): Promise<DesktopChannelChangeResult> => {
++    if (!updatesEnabled) throw new Error('desktop update: this package uses manual updates')
+     if (!isDesktopUpdateChannel(channel)) throw new Error('desktop update: unsupported channel')
+     if (channelState === undefined) throw new Error('desktop update: settings are not initialized')
+     if (channel === 'nightly' && !channelState.unlocked && !unlock) {
+@@ -1167,6 +1170,7 @@ async function main(): Promise<void> {
+   let policyAuthenticationQueued = false
+   /** Present check results only while their captured channel revision remains current. */
+   const openUpdatePrompt = (manual = false): Promise<void> => {
++    if (!updatesEnabled) return Promise.resolve()
+     if (channelState?.error !== undefined) {
+       return showConfigurationError()
+     }
+@@ -1306,8 +1310,9 @@ async function main(): Promise<void> {
+   }
+ 
+   const automaticCheck = (): void => {
+-    if (!quitting) void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
+-    if (!quitting) void updateSchedule.check().catch((error: unknown) => { console.error(error) })
++    if (!updatesEnabled || quitting) return
++    void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
++    void updateSchedule.check().catch((error: unknown) => { console.error(error) })
+   }
+   powerMonitor.on('resume', automaticCheck)
+   app.on('will-quit', () => {
+@@ -1371,8 +1376,8 @@ async function main(): Promise<void> {
+     { type: 'separator' },
+     shortcuts.settingsMenuItem(currentDesktopLocale().messages.settingsMenu,
+       enteredWorkspace && !isMandatory(), () => { focusPrimaryWindow() }),
+-    { type: 'separator' },
+-    { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
++    ...updatesEnabled ? [{ type: 'separator' as const },
++      { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } }] : [],
+     ...(!yourbuddy && (process.platform === 'darwin' || process.platform === 'win32'))
+       ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
+     { type: 'separator' },
+@@ -1741,7 +1746,7 @@ async function main(): Promise<void> {
+   const policyInput: unknown = app.isPackaged
+     ? manifest.dshMandatoryUpdatePolicy
+     : developmentPolicy === undefined ? undefined : JSON.parse(developmentPolicy) as unknown
+-  const policyConfig = resolveDesktopPolicyConfig(policyInput, !app.isPackaged)
++  const policyConfig = updatesEnabled ? resolveDesktopPolicyConfig(policyInput, !app.isPackaged) : undefined
+   if (policyConfig !== undefined) {
+     if (policyConfig.authentication === 'feishu-test') {
+       policyAuth = new DesktopPolicyTestAuth(policyConfig.origin, policyConfig.allowedAuthOrigins, locale,
+diff --git a/apps/desktop/src/preload-app.ts b/apps/desktop/src/preload-app.ts
+index bda27ba374860a8c19b65d543716ab824e5ccfaa..21691c76995ffc1de524496855998fec81116fca 100644
+--- a/apps/desktop/src/preload-app.ts
++++ b/apps/desktop/src/preload-app.ts
+@@ -4,7 +4,7 @@ import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/typ
+ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+ import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
+ import { contextBridge, ipcRenderer, webUtils } from 'electron'
+-import { DESKTOP_IPC, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
++import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
+ import { PLATFORM_IPC } from './platform-ipc.ts'
+ import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
+ import { syncNativeTheme } from './preload-theme.ts'
+@@ -67,7 +67,7 @@ function createProductApi(): DshDesktopProductApi {
+       },
+     },
+     textures: createSharedTextureClientExport(ipcRenderer),
+-    updates: {
++    updates: process.argv.includes(NO_UPDATES_ARGUMENT) ? undefined : {
+       channels: {
+         get: () => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelGet) as Promise<DesktopChannelState>,
+         set: channel => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelSet, channel) as Promise<DesktopChannelChangeResult>,
+diff --git a/apps/desktop/tests/preload-app.spec.ts b/apps/desktop/tests/preload-app.spec.ts
+index e216554b568e3d96224f84894dfdd4076bd8b141..f89d8a5355da6981e73950d246d3584f783e822c 100644
+--- a/apps/desktop/tests/preload-app.spec.ts
++++ b/apps/desktop/tests/preload-app.spec.ts
+@@ -1,10 +1,11 @@
+ // @vitest-environment jsdom
+ import type { DesktopFileDrag, FileDragHandle, FileDragRequestId } from '@deepseek-ai/dsh-util-file-drag'
+ import { JSDOM } from 'jsdom'
++import assert from 'node:assert/strict'
+ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+ import { installMandatoryUpdateOverlay } from '../src/preload-mandatory-overlay.ts'
+ import { syncWindowsAppearance } from '../src/preload-windows.ts'
+-import { DESKTOP_IPC, type DshDesktopProductApi } from '../src/ipc.ts'
++import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, type DshDesktopProductApi } from '../src/ipc.ts'
+ 
+ const electron = vi.hoisted(() => ({
+   contextBridge: { exposeInMainWorld: vi.fn() },
+@@ -59,6 +60,7 @@ it('limits product documents to update status and a native confirmation action',
+   vi.stubGlobal('location', new URL('dsh-app://app/index.html'))
+   await import('../src/preload-app.ts')
+   const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1] as DshDesktopProductApi
++  assert(api.updates !== undefined)
+   await api.updates.status()
+   await api.updates.open()
+   expect(electron.ipcRenderer.invoke.mock.calls).toEqual([[DESKTOP_IPC.updatesStatus], [DESKTOP_IPC.updatesOpen]])
+@@ -75,6 +77,15 @@ it('limits product documents to update status and a native confirmation action',
+   expect(electron.ipcRenderer.off).toHaveBeenCalledWith(DESKTOP_IPC.updatesPresentation, handler)
+ })
+ 
++it('omits the update bridge for a manual DMG while exposing the desktop API', async () => {
++  vi.stubGlobal('process', { ...process, argv: [...process.argv, NO_UPDATES_ARGUMENT], isMainFrame: true })
++  vi.stubGlobal('location', new URL('dsh-app://app/'))
++  await import('../src/preload-app.ts')
++  const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1] as DshDesktopProductApi
++  expect(api.updates).toBeUndefined()
++  expect(api.deviceInfo).toBeTypeOf('function')
++})
++
+ it.each(['dsh-app://shell/plugin-manager.html', 'dsh-app://other/index.html', 'https://shell/startup.html', 'http://example.com/'])('exposes only the carrier marker to %s', async (url) => {
+   vi.stubGlobal('location', new URL(url))
+   await import('../src/preload-app.ts')
+@@ -318,6 +329,7 @@ it('exposes channel choices and scoped subscriptions without exposing updater ob
+   vi.stubGlobal('location', new URL('dsh-app://app/index.html'))
+   await import('../src/preload-app.ts')
+   const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1] as DshDesktopProductApi
++  assert(api.updates !== undefined)
+   await api.updates.channels.get()
+   await api.updates.channels.set('stable')
+   expect(electron.ipcRenderer.invoke.mock.calls).toEqual([[DESKTOP_IPC.updatesChannelGet], [DESKTOP_IPC.updatesChannelSet, 'stable']])
+@@ -337,6 +349,7 @@ it('exposes nightly confirmation separately from public channel selection', asyn
+   vi.stubGlobal('location', new URL('dsh-app://app/'))
+   await import('../src/preload-app.ts')
+   const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1] as DshDesktopProductApi
++  assert(api.updates !== undefined)
+   await api.updates.channels.set('develop')
+   await api.updates.channels.unlockNightly()
+   expect(electron.ipcRenderer.invoke.mock.calls).toEqual([
+diff --git a/apps/desktop/tests/update-presentation.spec.ts b/apps/desktop/tests/update-presentation.spec.ts
+index a9ad2501d32166dffb015129458411446686b8bd..92436576e8c552bb6b7a6ce7e4d5ca28a4aaea70 100644
+--- a/apps/desktop/tests/update-presentation.spec.ts
++++ b/apps/desktop/tests/update-presentation.spec.ts
+@@ -5,6 +5,6 @@ import type { DesktopUpdateState, DshDesktopProductApi } from '../src/ipc.ts'
+ import type { DesktopUpdateBridge } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+ 
+ it('keeps the Electron preload assignable to the product consumer', () => {
+-  const assign = (bridge: DshDesktopProductApi['updates']): DesktopUpdateBridge => bridge
++  const assign = (bridge: DshDesktopProductApi['updates']): DesktopUpdateBridge | undefined => bridge
+   expect(assign).toBeTypeOf('function')
+ })

@@ -10,7 +10,7 @@ Add the newest release first after its archive exists in the tagged commit. Link
 
 | Release | Channel | User notes | Verification archive | Product status |
 |---|---|---|---|---|
-| [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.md) | YourBuddy Electron Desktop | Draft included | Local prototype verified | Signed candidate pending |
+| [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.md) | YourBuddy Electron Desktop | Included | Local 0.5.0 DMG and installed app | Standalone DMG release |
 | [yourbuddy-v0.4.19](yourbuddy-v0.4.19/README.md) | YourBuddy desktop | Included | Source/GUI and public source ZIP checked; first native acceptance failed | Unpublished; native recovery pending |
 | [yourbuddy-v0.4.18](yourbuddy-v0.4.18/README.md) | YourBuddy desktop | Included | Prepared and native acceptance, public assets and live website verified | Published |
 | [yourbuddy-v0.4.17](yourbuddy-v0.4.17/README.md) | YourBuddy desktop | Included | Prepared/native acceptance, all public downloads/signatures, source ZIP and live website checked | Published; limits documented |
@@ -65,7 +65,7 @@ The channel owners remain authoritative for versions, commands, and publication.
 
 | Channel | Release identifier | Existing procedure | Publication to verify |
 |---|---|---|---|
-| YourBuddy Electron desktop | `yourbuddy-electron-vX.Y.Z` | [Electron release guide](../../apps/desktop-yourbuddy/README.md) and [release workflow](../../.github/workflows/yourbuddy-electron-release.yml) | Notarized DMG, signed updater ZIP, blockmap, checksums and verified Electron update feed |
+| YourBuddy Electron desktop | `yourbuddy-electron-vX.Y.Z` | [Electron release guide](../../apps/desktop-yourbuddy/README.md) and [release workflow](../../.github/workflows/yourbuddy-electron-release.yml) | Standalone DMG, or notarized DMG plus signed artifacts and a verified Electron update feed |
 | YourBuddy Tauri desktop | `yourbuddy-vX.Y.Z` | [Desktop release guide](../../apps/desktop-tauri/README.md) and [macOS workflow](../../.github/workflows/desktop-release.yml) | GitHub Release DMG, signed updater archive and signature, `SHA256SUMS.txt`, and the stable updater manifest |
 | DSH packages and documentation | `dsh-vX.Y.Z` | [npm pack workflow](../../.github/workflows/release.yml), [manual npm publication](../../.github/workflows/release-publish.yml), and [documentation deployment](../../.github/workflows/docs-pages.yml) | Published npm versions and files, an installed-package smoke, and the reachable documentation site |
 | Vendored Cordis packages | `vendor-<package>-vX.Y.Z` | [Vendor pack workflow](../../.github/workflows/release-vendor.yml) and [manual npm publication](../../.github/workflows/release-vendor-publish.yml) | Each intended npm package version and its registry integrity |
