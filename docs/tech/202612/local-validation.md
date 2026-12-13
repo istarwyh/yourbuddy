@@ -8,21 +8,27 @@ English | [中文](local-validation.zh.md)
 
 ## Delivery scope
 
-YourBuddy Desktop 0.5.1 uses DSH `dsh-v0.3.0-rc.1`. The Apple Silicon DMG bundles the [product plugins](../../user/product/plugins/index.md). The managed CLI resolves the same product packages as the Desktop Host. The `--dmg` build enables single-DMG updates. The earlier `--manual` build disables in-app updates.
+YourBuddy Desktop 0.5.2 uses DSH `dsh-v0.3.0-rc.1`. The Apple Silicon DMG bundles the [product plugins](../../user/product/plugins/index.md). The managed CLI resolves the same product packages as the Desktop Host. The `--dmg` build enables single-DMG updates. The earlier `--manual` build disables in-app updates.
+
+## Default plugin checks
+
+Use a fresh test profile with external networking blocked. Check the six [official bundles](../../../apps/desktop-yourbuddy/product/official-bundles.mjs) in the running Host and component diagnostics. Start a main conversation with a loopback model, open a side conversation and check that a new tab inherits the context. Disable the plugin, restart and use **Install and enable** to restore it without downloading or duplicating it.
+
+On a copy of a 0.5.1 test profile, check that upgrading adds the defaults once and preserves existing choices. Disable one default, restart and verify it stays off. Test a task tree and history search using two distinct project directories. Only sessions from the calling directory may appear in the results. Record live microphone, cloud speech, model reports and macOS control tests separately from checks of their UI and permission prompts.
 
 ## Session storage checks
 
 Run the installed app and bundled CLI in a temporary macOS home. Check that both use `YourBuddy/dsh-home` and that Electron keeps its native settings in `YourBuddy Desktop/electron-user-data`. Confirm that the Desktop profile uses `profiles/desktop` and leaves the Tauri `profiles/web` intact.
 
-Separately, place a compatible Tauri test session with a local attachment in the shared directory and a different test session in `YourBuddy Desktop/dsh-home`. Open the original project in 0.5.1. Check that the Tauri conversation and attachment open, that the other session stays out of the list and that the 0.5.0 files remain unchanged.
+Separately, place a compatible Tauri test session with a local attachment in the shared directory and a different test session in `YourBuddy Desktop/dsh-home`. Open the original project in 0.5.2. Check that the Tauri conversation and attachment open, that the other session stays out of the list and that the 0.5.0 files remain unchanged.
 
 ## Single-DMG update acceptance
 
-Follow the [local update test](../../../apps/desktop-yourbuddy/README.md) to build 0.5.0 and 0.5.1 with a disposable key pair and a loopback feed. Both test builds use the same source, so verify the directory change separately. The table lists acceptance criteria. See the [release archives](../../releases/README.md) for actual release checks.
+Follow the [local update test](../../../apps/desktop-yourbuddy/README.md) to build 0.5.1 and 0.5.2 with a disposable key pair and a loopback feed. Both test builds use the same source, so verify the directory change separately. The table lists acceptance criteria. See the [release archives](../../releases/README.md) for actual release checks.
 
 | Check | Passing result |
 |---|---|
-| [Application upgrade](../../../apps/desktop-yourbuddy/smoke-auto-update.mjs) | Launch the 0.5.0 test build in a temporary home. The app checks automatically, downloads the 0.5.1 DMG once and stays on the prior version until quit. After normal quit, the bundle has the new version and a valid signature. The app stays closed. On reopening, the workbench acknowledges startup with the same test profile and branding and no duplicate download. |
+| [Application upgrade](../../../apps/desktop-yourbuddy/smoke-auto-update.mjs) | Launch the 0.5.1 test build in a temporary home. The app checks automatically, downloads the 0.5.2 DMG once and stays on the prior version until quit. After normal quit, the bundle has the new version and a valid signature. The app stays closed. On reopening, the workbench acknowledges startup with the same test profile and branding and no duplicate download. |
 | [Exchange and recovery](../../../apps/desktop-yourbuddy/update/swap.test.mjs) | Use test applications to check waiting for the parent process, retaining the previous bundle and restoring it after a failed first launch. Evaluate the [recovery limits](release-updates.md) separately. |
 | [Release script](../../../apps/desktop-yourbuddy/update/release.test.mjs) | Check release note signing, draft verification and publication order offline. Verify live GitHub publication, anonymous download and receipt by a production client separately. |
 

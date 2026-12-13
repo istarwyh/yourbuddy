@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { unpackRelease } from './release-package.mjs'
 
 /**
- * Use the same React renderer as the Desktop client for every sidebar tab.
+ * Bind Better Sidebar to the Desktop renderer and the pinned plugin manager API.
  * @param {string} directory - Destination for the upstream package.
  * @param {string} upstream - Pinned DSH checkout.
  */
@@ -19,11 +19,23 @@ export function prepareSidebar(directory, upstream) {
     '@deepseek-ai/dsh-client-ui-primitives/client',
   ]
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
-  // The conversation header now ends at the window edge. The old anchor
-  // would cover the macOS navigation controls when the workbench is open.
   const entry = join(directory, 'lib/client.js')
-  const source = readFileSync(entry, 'utf8')
-  const anchor = 'left: rect.left - GAP - BUTTON_SIZE'
-  if (source.split(anchor).length !== 2) throw new Error('Better Sidebar bottom toggle anchor changed')
-  writeFileSync(entry, source.replace(anchor, 'left: window.innerWidth - 12 - BUTTON_SIZE'))
+  let source = readFileSync(entry, 'utf8')
+  const replacements = [
+    // Keep the bottom toggle clear of macOS navigation when the workbench is open.
+    ['left: rect.left - GAP - BUTTON_SIZE', 'left: window.innerWidth - 12 - BUTTON_SIZE'],
+    ['await manager.listBundles()', 'await manager.listBundles({ names: [OFFICIAL_SIDECHAT_PLUGIN_ID] })'],
+    // A missing catalog entry can carry both an install target and an enabled preference.
+    [
+      'const installed = bundles.find((bundle) => bundle.name === OFFICIAL_SIDECHAT_PLUGIN_ID);',
+      'const listing = bundles.find((bundle) => bundle.name === OFFICIAL_SIDECHAT_PLUGIN_ID);\n' +
+      'const installed = listing?.availability === "missing" ? void 0 : listing;',
+    ],
+    ['const target = installed === void 0 ? void 0 : installed.installTarget;', 'const target = listing?.installTarget;'],
+  ]
+  for (const [anchor, replacement] of replacements) {
+    if (source.split(anchor).length !== 2) throw new Error(`Better Sidebar anchor changed: ${anchor}`)
+    source = source.replace(anchor, replacement)
+  }
+  writeFileSync(entry, source)
 }

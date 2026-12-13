@@ -1,5 +1,6 @@
 /** Read the running profile when the user opens component diagnostics. */
 import { useEffect, useState } from 'react'
+import { officialBundles } from './official-bundles.mjs'
 
 const counter = 'yourbuddy.pomodoro.starts'
 const harbor = 'dsh-harbor-evolution'
@@ -41,7 +42,7 @@ async function inspect(remote, only) {
   const entries = new Map(inventory.value.entries.map(entry => [entry.entryId, entry]))
   const report = []
   for (const pkg of bundles.value) {
-    if (only ? pkg.name !== only : !pkg.name.startsWith('dsh-')) continue
+    if (only ? pkg.name !== only : !pkg.name.startsWith('dsh-') && !officialBundles.includes(pkg.name)) continue
     const states = {}
     for (const row of pkg.rows) {
       const entry = entries.get(row.entryId)

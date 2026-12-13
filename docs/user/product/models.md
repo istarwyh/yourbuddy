@@ -12,6 +12,8 @@ In YourBuddy Desktop, open Settings → GPT Auth, check the login state and use 
 
 Open Settings → Model, select Add provider, or enter DeepSeek credentials in its card. Select the provider and model, then send a simple text request. Credentials configured in another DSH environment are not automatically YourBuddy credentials.
 
+Your chat model and [speech services](plugins/index.md) use separate settings. With a DeepSeek login or API key, automatic voice input can send recordings to DeepSeek even when you use a different chat provider. Select local recognition in **Voice input** to keep recordings on this Mac. Read aloud always uses DeepSeek cloud synthesis.
+
 ## Custom endpoints
 
 Choose Add custom provider for a company gateway or compatible local service. Supply its provider ID, base URL, protocol, credentials, and model. Declared image and tool capabilities must match the actual endpoint. The [detailed provider reference](../guide/providers.md) explains modality declarations and protocol settings.

@@ -2,7 +2,7 @@
 
 [English](harbor-evolution.md) | 中文
 
-YourBuddy Desktop 0.5.1 内置 [Harbor Evolution](https://github.com/istarwyh/harbor-self-evolving) 和配套的 Python 适配器，两者的版本均为 `0.10.3`。
+YourBuddy Desktop 内置 [Harbor Evolution](https://github.com/istarwyh/harbor-self-evolving) 和配套的 Python 适配器，两者的版本均为 `0.10.3`。
 
 [0.5.1 验证记录](../../../releases/yourbuddy-electron-v0.5.1/README.zh.md)涵盖随包运行时和插件的本地检查。真实模型评分需要另行评测。不支持页面附件的旧宿主仍需使用“问 AI”或 `@harbor` 显式引用。仅更新插件不能增加缺失的宿主能力。
 

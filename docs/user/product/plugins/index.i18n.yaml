@@ -6,11 +6,14 @@
   en: 115bb68a53cccb7c
   zh: 67218800fd6302f7
 /the-default-plugin-composition/yourbuddy-desktop:
-  en: f581c6fbf1635894
-  zh: f483fc8578a2c7b0
-/the-default-plugin-composition/bundled-plugins:
-  en: 2d3bea35f1eb8270
-  zh: d8ce43b11a232034
+  en: e5e6400215fb1b73
+  zh: e90733212973bdcf
+/the-default-plugin-composition/official-deepseek-harness-plugins:
+  en: dfe811f4616bdbbd
+  zh: 2671a56a6988a317
+/the-default-plugin-composition/community-plugins:
+  en: c6bac4e29a3b105e
+  zh: 3c0ab0ace5032d46
 /the-default-plugin-composition/workbench-and-runtime:
   en: d7c7ba000a1c49a6
   zh: ec5843c2c876288f

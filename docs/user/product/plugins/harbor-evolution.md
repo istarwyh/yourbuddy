@@ -2,7 +2,7 @@
 
 English | [中文](harbor-evolution.zh.md)
 
-YourBuddy Desktop 0.5.1 bundles [Harbor Evolution](https://github.com/istarwyh/harbor-self-evolving) and its Python adapter, both at version `0.10.3`.
+YourBuddy Desktop bundles [Harbor Evolution](https://github.com/istarwyh/harbor-self-evolving) and its Python adapter, both at version `0.10.3`.
 
 The [0.5.1 verification record](../../../releases/yourbuddy-electron-v0.5.1/README.md) covers the bundled runtime and local plugin checks. Real-model scoring requires a separate evaluation. Older Hosts without page attachments still require explicit **Ask AI** or `@harbor` references. Updating only the plugin cannot add missing Host capabilities.
 

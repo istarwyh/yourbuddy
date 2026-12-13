@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { officialBundles } from './product/official-bundles.mjs'
 import { verifyPrimaryWorkbench } from './product/primary-workbench-smoke.mjs'
 import { verifyWorkbench } from './product/workbench-smoke.mjs'
 import { verifyExtensions } from './product/extensions-smoke.mjs'
@@ -133,8 +134,9 @@ try {
   }
   const profile = join(shared, 'dsh-home', 'profiles', 'desktop', 'package.json')
   const profileManifest = JSON.parse(await readFile(profile, 'utf8'))
-  assert.ok(profileManifest.dsh.profile.bundles.includes(bundle))
-  assert.ok(profileManifest.dsh.profile.bundles.includes(codex))
+  for (const name of [bundle, codex, ...officialBundles]) {
+    assert.equal(profileManifest.dsh.profile.bundles.filter(entry => entry === name).length, 1, name)
+  }
   const helpButton = button(page, /YourBuddy Help|YourBuddy 帮助/)
   assert.ok(await helpButton.evaluate(element => {
     const bounds = element.getBoundingClientRect()
@@ -145,7 +147,11 @@ try {
   const help = page.getByRole('dialog', { name: /YourBuddy Help|YourBuddy 帮助/ })
   await help.waitFor()
   await button(help, /Close|关闭/).click()
-  await verifyWorkbench(page, root)
+  await verifyWorkbench(page, root, false, [
+    'ui-sidechat', 'timeline-experimental', 'ui-voice-input', 'api-speech-to-text',
+    'read-aloud', 'ui-read-aloud', 'optional-tool-session-query', 'cua-macos', 'ui-cua',
+  ])
+  console.log('PASS: all six official defaults and the native macOS Computer Use provider are active')
 
   await button(page, /^(New session|新建会话)$/i).click()
   await button(page, /^(Coding|编码)$/).click()

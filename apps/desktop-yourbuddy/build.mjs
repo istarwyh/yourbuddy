@@ -173,6 +173,10 @@ if (!reuse) {
   mkdirSync(packedProduct, { recursive: true })
   run(process.execPath, [join(root, 'product/pack.mjs'), upstream, packedProduct], root)
   const roots = JSON.parse(readFileSync(env.YOURBUDDY_BUILD_ROOTS, 'utf8'))
+  // Replace the source-only provider before DSH inventories the runtime. The matching release
+  // contains the signed Computer Use app that macOS associates with user permissions.
+  const cua = JSON.parse(readFileSync(join(upstream, 'packages/experimental/cua-macos/package.json'), 'utf8'))
+  run('npm', ['pack', `${cua.name}@${cua.version}`, '--prefer-offline', '--silent', '--ignore-scripts'], paths.packedDsh)
   const inputs = [paths.packedDsh, paths.packedVendor, paths.packedLandlock, packedProduct]
   pnpm(desktop, 'run', 'prepare:packages', ...inputs.flatMap(input => ['--from', input]), ...roots.flatMap(name => ['--root', name]))
 }
@@ -187,6 +191,9 @@ if (dmg) {
 
 function packageApp(buildEnv) {
   if (!reuse) run('pnpm', ['run', 'prepare:dsh'], desktop, buildEnv)
+  if (!existsSync(join(paths.dsh, 'node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-arm64/current.json'))) {
+    throw new Error('Computer Use helper missing from Desktop runtime. Rebuild with --refresh-product.')
+  }
   run('pnpm', ['exec', 'electron-builder', '--config', join(root, 'electron-builder.mjs'),
     '--mac', '--arm64', '--publish', 'never'], desktop, buildEnv)
 }

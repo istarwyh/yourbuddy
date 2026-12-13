@@ -6,9 +6,24 @@ YourBuddy Desktop and Tauri use separate plugin profiles. The [download page](..
 
 ## YourBuddy Desktop
 
-The DMG includes the plugins below, Coding and Content creation presets, Pomodoro, and the Codex subagent. Check Settings for GPT Auth and Plugin Marketplace. If you used 0.5.0, check your plugin selections again in the 0.5.1 profile.
+The DMG includes the plugins below, Coding and Content creation presets, Pomodoro, and the Codex subagent. Check Settings for GPT Auth and Plugin Marketplace. If you used 0.5.0, review your selections in the [current profile](../troubleshooting.md).
 
-## Bundled plugins
+## Official DeepSeek Harness plugins
+
+Starting with 0.5.2, YourBuddy enables these six plugins by default. Open **Plugins** and turn off any you do not need. Restart if prompted. Plugins you disable in this desktop profile stay off after updates.
+
+| Plugin | How to use it | Data, permissions and costs |
+|---|---|---|
+| [Side conversations](better-sidebar.md) | Send a message in the main conversation, then choose **Side Chat → New thread** in the workbench. | The new tab inherits the main conversation’s context. Follow-up replies stay in the branch. |
+| Timeline | Click the progress bar above the input to see the task tree. It replaces Todo by default. | During active tasks, timed reports can make extra calls to the selected model and consume tokens. |
+| Voice input | Allow microphone access. Click the microphone to record and click again to insert the transcript as a draft. | In Auto mode, the app sends recordings to DeepSeek for paid recognition if you have a DeepSeek login or API key. To process audio on this Mac, select local recognition and download SenseVoice in the plugin settings. |
+| Read aloud | Sign in to DeepSeek or configure its API key. Click the speaker under a completed reply. | DeepSeek receives the reply in segments and charges for characters submitted, including segments requested before you stop playback. |
+| Session search | Ask what you decided in an earlier conversation. The sidebar search stays the same. | **All agents** can search and read earlier sessions with the exact same working directory. Results can reach the selected model. Disable this plugin before working with sensitive history. |
+| Computer use | To control real apps, grant Accessibility and Screen Recording to `DSH Computer Use.app` in macOS Privacy & Security. | Enabling the plugin grants no system permissions. Window text and screenshots may reach the model. You can revoke both permissions in macOS. |
+
+When the window is wider than 768 pixels, the first task tree in each conversation automatically opens the sidebar. To keep it collapsed, open **Plugins → Timeline → Task tracking** and turn off **Auto-open sidebar**. To stop new reports while keeping the task tree, turn off **Timed reports → Generate timed reports** on the same page.
+
+## Community plugins
 
 | Plugin | Why it is included |
 |---|---|

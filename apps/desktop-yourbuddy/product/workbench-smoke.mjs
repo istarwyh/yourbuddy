@@ -11,8 +11,9 @@ const headline = 'Start my next project'
  * @param {import('playwright').Page} page - Ready Desktop renderer.
  * @param {string} home - Temporary installation home used by the packaged-app test.
  * @param {boolean} reopening - Check the previously saved customization.
+ * @param {string[]} activeRows - Required runtime entries for a fresh installation of this version.
  */
-export async function verifyWorkbench(page, home, reopening = false) {
+export async function verifyWorkbench(page, home, reopening = false, activeRows = []) {
   const button = label => page.getByRole('button', { name: label }).first()
   await button(/^(New session|新建会话)$/i).click()
   if (!reopening) {
@@ -52,6 +53,7 @@ export async function verifyWorkbench(page, home, reopening = false) {
     await button(/^(Manage dsh command|管理 dsh 命令)$/).waitFor()
     const components = page.locator('[data-yourbuddy-components]')
     await components.locator('summary').click()
+    for (const row of activeRows) await components.getByText(`${row} · active`, { exact: true }).waitFor()
     await components.getByText('harbor-evolution · active', { exact: true }).waitFor()
     await components.getByText('harbor-dsh · ok', { exact: true }).waitFor()
     await components.getByText('evolve-agent-with-harbor · registered', { exact: true }).waitFor()

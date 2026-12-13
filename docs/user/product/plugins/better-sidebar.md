@@ -2,7 +2,7 @@
 
 English | [中文](better-sidebar.zh.md)
 
-YourBuddy Desktop 0.5.1 bundles `0.34.0`. The [Tauri source manifest](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json) lists `0.32.1`. Both come from [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar).
+YourBuddy Desktop bundles `0.34.0`. The [Tauri source manifest](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json) lists `0.32.1`. Both come from [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar).
 
 ## Problem addressed
 
@@ -14,7 +14,11 @@ On wide screens YourBuddy Desktop opens the workbench in the center with the con
 
 Choose **Collapse workbench** in the upper right of the workbench to give the conversation all space beside navigation. Choose **Open workbench** to restore the width and tabs. Press **⌥⌘B** to toggle the workbench. The app remembers your wide-screen preference. On narrow screens the workbench can open fullscreen. Collapse it to return to chat.
 
-The [0.5.1 verification record](../../../releases/yourbuddy-electron-v0.5.1/README.md) covers the packaged workbench and bundled plugins.
+## Start a side conversation
+
+Send a message in the main conversation first. Choose **Side Chat → New thread** in the workbench or enter `/side` in the main conversation. A separate tab opens with the context available at that point. Side conversations and subagent sessions cannot start another branch this way.
+
+Starting with 0.5.2, YourBuddy includes the official **Side conversations** plugin by default. If you disabled it, choose **Install and enable** in Side Chat and follow any reload or restart prompt. See [troubleshooting](../troubleshooting.md) for installation errors.
 
 ## Reason for default inclusion
 
