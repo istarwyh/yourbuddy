@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/download.md
 /get-yourbuddy:
-  en: 9d7ffad94f3ad699
-  zh: dea6f05e65dc26d8
+  en: 0ee4687cc9bde2f1
+  zh: bbab7e9c6028bd80
 /get-yourbuddy/download-the-latest-release:
-  en: 4a3858a982c04d29
-  zh: a04ecbc49e58e44c
+  en: a61990d5e96508b5
+  zh: 55fc3f4560d3e995
 /get-yourbuddy/updates:
-  en: 1b70a0b27e267007
-  zh: db3943df1034bf50
+  en: 3a344f622686d6fe
+  zh: 7e7611c6baf7b036
