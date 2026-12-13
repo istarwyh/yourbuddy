@@ -31,7 +31,9 @@ if (positionals.length !== 2) {
 const { _electron } = createRequire(import.meta.url)(resolve(playwrightModule))
 const root = await mkdtemp(join(tmpdir(), 'yourbuddy-install-'))
 const mount = join(root, 'volume')
-const data = join(root, 'Library', 'Application Support', 'YourBuddy Desktop')
+const support = join(root, 'Library', 'Application Support')
+const data = join(support, 'YourBuddy Desktop')
+const shared = join(support, 'YourBuddy')
 const appName = 'YourBuddy Desktop'
 const app = join(root, `${appName}.app`)
 const bundle = 'dsh-yourbuddy-workbench'
@@ -66,7 +68,6 @@ const env = {
   LANG: 'en_US.UTF-8',
   HOME: root,
   CFFIXED_USER_HOME: root,
-  YOURBUDDY_DATA_DIR: data,
   DSH_DESKTOP_DIAGNOSTIC_FILE: join(root, 'startup-error.log'),
   NODE_USE_ENV_PROXY: '1',
   HTTPS_PROXY: proxy,
@@ -106,9 +107,12 @@ const launch = () => _electron.launch({
 let electron
 let signIn
 try {
-  if (values['sign-in']) signIn = await startSignInFixture(data)
+  if (values['sign-in']) signIn = await startSignInFixture(shared)
   electron = await launch()
-  const activeData = await electron.evaluate(({ app }) => app.getPath('userData'))
+  const { activeData, dshHome } = await electron.evaluate(({ app }) => ({
+    activeData: app.getPath('userData'), dshHome: process.env.DSH_HOME,
+  }))
+  assert.equal(dshHome, join(dirname(dirname(activeData)), 'YourBuddy', 'dsh-home'))
   assert.equal(await realpath(activeData), await realpath(join(data, 'electron-user-data')))
   await signIn?.authorize(electron)
   const page = await workbench(electron)
@@ -127,7 +131,7 @@ try {
     assert.ok(confirmed, 'The packaged workspace did not acknowledge its first mount after update')
     console.log('PASS: simulated replacement reaches the packaged workspace boot acknowledgement')
   }
-  const profile = join(data, 'dsh-home', 'profiles', 'desktop', 'package.json')
+  const profile = join(shared, 'dsh-home', 'profiles', 'desktop', 'package.json')
   const profileManifest = JSON.parse(await readFile(profile, 'utf8'))
   assert.ok(profileManifest.dsh.profile.bundles.includes(bundle))
   assert.ok(profileManifest.dsh.profile.bundles.includes(codex))
@@ -165,7 +169,7 @@ try {
   await verifyExtensions(page, root, app)
   await verifyPrimaryWorkbench(page, root)
   await verifyCreator(page, root)
-  await verifyDesign(page, root, data)
+  await verifyDesign(page, root, shared)
   console.log('PASS: desktop settings, Codex, context tools, sidebar, browser, marketplace, Harbor, Library and Design')
   await electron.close()
   electron = await launch()
@@ -185,6 +189,12 @@ try {
   await electron.close()
   electron = undefined
   const resources = join(app, 'Contents', 'Resources')
+  execFileSync(join(resources, 'runtime/cli/bin/dsh'), ['--profile', 'headless', '--dump-config'], {
+    env, cwd: root, timeout: 30000, stdio: 'ignore',
+  })
+  await readFile(join(shared, 'dsh-home', 'profiles', 'headless', 'package.json'))
+  await assert.rejects(realpath(join(data, 'dsh-home')), { code: 'ENOENT' })
+  console.log('PASS: desktop and terminal share the Tauri data directory and retain separate Electron settings')
   for (const [file, flag] of [
     ['runtime/cli/bin/dsh', '--version'],
     ['runtime/cli/host/pnpm', '--version'],

@@ -10,6 +10,7 @@ Add the newest release first after its archive exists in the tagged commit. Link
 
 | Release | Channel | User notes | Verification archive | Product status |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.1](yourbuddy-electron-v0.5.1/README.md) | YourBuddy Electron Desktop | Included | Shared session home, installed DMG and update offer | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.md) | YourBuddy Electron Desktop | Included | Refreshed DMG, plugin checks and cold restart | Single Apple Silicon DMG |
 | [yourbuddy-v0.4.19](yourbuddy-v0.4.19/README.md) | YourBuddy desktop | Included | Source/GUI and public source ZIP checked; first native acceptance failed | Unpublished; native recovery pending |
 | [yourbuddy-v0.4.18](yourbuddy-v0.4.18/README.md) | YourBuddy desktop | Included | Prepared and native acceptance, public assets and live website verified | Published |

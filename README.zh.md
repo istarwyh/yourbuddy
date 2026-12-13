@@ -14,7 +14,7 @@ YourBuddy 把 [DeepSeek Harness 桌面端](https://github.com/deepseek-ai/deepse
 2. 从「应用程序」打开应用。离线时也可以打开本地工作区。使用在线模型前需连接相应账号。
 3. 应用会检查更高的稳定版并在后台下载完整更新包。更新就绪后，等任务完成，按 **⌘Q** 正常退出即可安装。也可以在菜单中选择 **YourBuddy Desktop → 检查更新**。
 
-如果已安装的 0.5.0 没有「检查更新」菜单，请用最新版 DMG 手动覆盖一次。旧版 Tauri 使用独立的配置档，如需查看旧会话请保留原配置档。
+如果已安装的 0.5.0 没有「检查更新」菜单，请用最新版 DMG 手动覆盖一次。从 0.5.1 起，YourBuddy Desktop 直接读取兼容的 Tauri 历史会话。0.5.0 独立目录中的会话仍保留在本机，不会出现在新版中。详见[会话存储位置](docs/user/product/troubleshooting.zh.md)。
 
 ## 仓库导航
 

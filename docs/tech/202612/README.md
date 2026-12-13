@@ -10,13 +10,13 @@ English | [中文](README.zh.md)
 
 **Download one DMG once.** Install the `--dmg` edition of YourBuddy Desktop on an Apple Silicon Mac. It checks for new releases and downloads the complete DMG in the background. When the Host is idle, normal quit installs the update and leaves the app closed. Users can also choose to restart immediately.
 
-The Electron edition creates its own profile and does not import Tauri data. An existing `--manual` installation has no updater. Install the `--dmg` edition over that copy once to enable updates and keep its Electron profile. [Release and update design](release-updates.md) · [Launch extensions](extensions.md) · [Local verification](local-validation.md)
+Starting with 0.5.1, the Electron app and bundled CLI use the original Tauri session directory. An existing `--manual` installation has no updater. Install the `--dmg` edition over that copy once to enable updates. [Release and update design](release-updates.md) · [Launch extensions](extensions.md) · [Local verification](local-validation.md)
 
 ## First-release build inputs
 
 | Source | Use in the first release |
 |---|---|
-| YourBuddy product code | Select the workbench, personal presets and public plugins needed for this edition. Identify the build inputs and licenses for each. The previous release provides source and feature references. The first release omits a legacy update bridge and imports of old sessions, plugin settings or credentials. [Existing plugin inventory](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/plugin-update-policy.json) |
+| YourBuddy product code | Select the workbench, personal presets and public plugins from the previous release. Identify the build inputs and licenses for each. Tauri and Electron use separate plugin profiles and update channels. [Existing plugin inventory](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/plugin-update-policy.json) |
 | DSH desktop source | Pin the first candidate to `dsh-v0.3.0-rc.1` from `deepseek-ai/deepseek-harness`. Target macOS arm64. The `upstream` remote in this checkout points to Sakana’s Tauri repository. Fetch the official DSH tag specified in the assembly manifest. [Official release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) · [Desktop source](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1/apps/desktop) |
 
 ## What ships in the DMG
@@ -43,7 +43,9 @@ Publish one Apple Silicon DMG for installation, background updates and recovery.
 
 Keep Desktop and `@deepseek-ai/dsh` versions matched. Increase the YourBuddy release version with every change, including plugin fixes. GitHub Latest in `istarwyh/yourbuddy` points to the qualified DMG and the release notes carry its signed version, size and SHA-256. [Update protocol](release-updates.md)
 
-The default data root is `~/Library/Application Support/YourBuddy Desktop/`. The `dsh-home` directory holds sessions and `profiles/desktop`, and `electron-user-data` holds native settings and browser data. Updates exchange only the application bundle. A rollback leaves these directories in their latest state.
+On macOS, 0.5.1 sets `DSH_HOME` to `~/Library/Application Support/YourBuddy/dsh-home` for both the desktop Host and bundled CLI. Tauri and Electron read compatible sessions and local attachments in place from `sessions` and `attachments`. Each edition uses its own plugin profile under that root, `profiles/web` for Tauri and `profiles/desktop` for Electron.
+
+Under `~/Library/Application Support/YourBuddy Desktop/`, `electron-user-data` retains native settings, browser data and update state. `DSH_AGENTS_HOME` still points to `agents-home` there. The separate 0.5.0 `dsh-home` stays on disk. Version 0.5.1 neither merges its data nor lists its sessions. App rollback restores only the bundle and leaves both directories in their latest state.
 
 ## Implementation sequence and release criteria
 

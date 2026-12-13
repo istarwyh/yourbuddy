@@ -3,11 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/troubleshooting.md
 /troubleshooting:
-  en: 8767fc5e6aa9d5d5
-  zh: c6a35e9c35c562a6
+  en: c84f2bb9b0ad12bd
+  zh: e61b2bfce79813e1
 /troubleshooting/startup-and-system-prompts:
   en: b41b97da6e10b2ff
   zh: c1912ce27d87e0c9
+/troubleshooting/data-directories:
+  en: 93fc16565cfbe99c
+  zh: 0cfcc158aa4abb08
 /troubleshooting/share-useful-evidence:
-  en: 91172231066b39cf
-  zh: 8de61b2ac7bbe5eb
+  en: 91272a9fd4448660
+  zh: 6af247bd343a998a

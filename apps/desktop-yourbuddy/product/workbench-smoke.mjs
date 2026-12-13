@@ -42,6 +42,7 @@ export async function verifyWorkbench(page, home, reopening = false) {
 
     await button(/^(Account menu|账号菜单)$/).click()
     await page.getByText(/^(Settings|设置)$/).first().click()
+    await button(/^(General|通用设置)$/).click()
     const brand = page.locator('[aria-labelledby="dpw-title"]')
     await brand.waitFor()
     await page.getByText('YourBuddy Desktop ' + result.version + ' · DSH ', { exact: false }).first().waitFor()

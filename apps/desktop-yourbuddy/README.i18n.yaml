@@ -9,17 +9,17 @@
   en: 8e57d37f138402c5
   zh: 05377b35512a01da
 /yourbuddy-desktop-packaging/summary:
-  en: 5fe24506f125b0ae
-  zh: 639adab5226d1dd6
-/yourbuddy-desktop-packaging/build-the-first-dmg-with-automatic-updates:
-  en: adf73e219d46d198
-  zh: a099ff21c5d47af0
+  en: 365950b7ba1c300e
+  zh: a45fec086dc5fc63
+/yourbuddy-desktop-packaging/build-the-dmg-with-automatic-updates:
+  en: 669ff272de015321
+  zh: 390fcd370d03cdc6
 /yourbuddy-desktop-packaging/verify-a-clean-install:
-  en: 48f9c5a4a5ff9384
-  zh: 7206858ee3ba9e60
+  en: fc799e1dc5fee92c
+  zh: dfbd1c1015c79c98
 /yourbuddy-desktop-packaging/test-a-local-update:
-  en: 78e2546464229097
-  zh: 0cbe674bd5260fc9
+  en: b27f265a25604e85
+  zh: 0048480003708c38
 /yourbuddy-desktop-packaging/sign-and-publish-the-next-dmg:
   en: 0317539be6eeba1a
   zh: c97623b28cc37eee

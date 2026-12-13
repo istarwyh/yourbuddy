@@ -7,10 +7,11 @@
 | 现象 | 下一步检查 |
 |---|---|
 | 输入框不可用 | 先选择工作区再开始会话 |
+| 找不到历史会话 | 核对应用版本、macOS 账号和原项目文件夹。参见[历史会话](download.zh.md) |
 | 模型请求失败 | 检查当前模型、登录或密钥、额度与网络状态 |
 | 找不到生成的文件 | 检查会话目录与真实工具结果，不只看助手概述 |
 | 没有 Context Doctor | 先建立已有会话；尚无标识的新会话不显示会话级审计控件 |
-| 插件安装后没有界面 | 确认目标是 YourBuddy Web Profile，再通过应用生命周期重启 |
+| 插件安装后没有界面 | 核对目标配置档。YourBuddy Desktop 使用 `profiles/desktop`，Tauri 版使用 `profiles/web`。再通过应用生命周期重启 |
 | 插件市场无法安装 | npm 包可能缺少明确的 Bundle 元数据，GitHub Topic 本身不足以证明可安装 |
 | 代理测试成功但请求失败 | 同时查看桌面与 Host 结果；修改后保存、重启并重新测试 |
 | Harbor 找不到历史 | 使用有已完成业务会话的精确目录，或提供明确任务 |
@@ -22,8 +23,20 @@
 
 运行时准备失败时保留启动诊断，不要首先删除应用数据目录。macOS 若弹出打开提示，按所选版本的发布说明处理。YourBuddy Desktop 的启动恢复窗口提供停用第三方插件后重启的选项。
 
+## 数据目录
+
+在「访达」中选择「前往 → 前往文件夹」，输入 `~/Library/Application Support/`。切换版本前请备份两个文件夹，避免将它们互相覆盖。
+
+| 目录 | 内容 |
+|---|---|
+| `YourBuddy/dsh-home` | Tauri 版和 YourBuddy Desktop 0.5.1 共用 `sessions` 和 `attachments`。两款应用各自使用独立的插件配置档。 |
+| `YourBuddy Desktop/dsh-home` | YourBuddy Desktop 0.5.0 的会话和插件设置，可用原来的 0.5.0 打开。 |
+| `YourBuddy Desktop/electron-user-data` | 原生窗口偏好、浏览器数据和升级状态。 |
+
+项目产物保存在选定工作区。
+
 ## 提供有用的问题信息
 
-附上应用版本、系统与架构、失败操作和可见错误。去掉凭据、私有任务内容与敏感文件路径。YourBuddy Desktop 将数据保存在 `~/Library/Application Support/YourBuddy Desktop`。Tauri 版使用 `~/Library/Application Support/YourBuddy`。项目产物保存在选定工作区。
+附上应用版本、系统与架构、失败操作和可见错误。去掉凭据、私有任务内容与敏感文件路径。
 
 详细前提见[模型配置](models.zh.md)、[设置](settings.zh.md)或对应[插件页](plugins/index.zh.md)。[反馈问题](https://github.com/istarwyh/yourbuddy/issues)。

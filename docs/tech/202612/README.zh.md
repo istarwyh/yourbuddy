@@ -10,13 +10,13 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 
 **只需手动下载一次 DMG。** 在 Apple Silicon Mac 上安装用 `--dmg` 构建的 YourBuddy Desktop，应用会自动检查新版，后台下载完整 DMG。Host 空闲时，正常退出会安装更新并保持应用关闭。用户也可以选择立即重启。
 
-Electron 版使用独立配置档，不导入 Tauri 数据。已安装的 `--manual` 版本没有更新能力，需要手动覆盖安装一次 `--dmg` 版，继续使用已有的 Electron 配置档。[发行与升级](release-updates.zh.md) · [首发扩展](extensions.zh.md) · [本地验证](local-validation.zh.md)
+从 0.5.1 起，Electron 应用和随包 CLI 统一使用原 Tauri 版的会话目录。已安装的 `--manual` 版本没有更新能力，需要手动覆盖安装一次 `--dmg` 版才能启用自动升级。[发行与升级](release-updates.zh.md) · [首发扩展](extensions.zh.md) · [本地验证](local-validation.zh.md)
 
 ## 首发构建基线
 
 | 来源 | 首发怎样使用 |
 |---|---|
-| YourBuddy 产品代码 | 从现有工作台、个人预设及公共插件清单选取新版所需组件，逐项确认打包输入与许可。旧版本仅作为源码和功能参考。首发没有旧应用的升级桥接，也不导入旧会话、插件配置或凭据。[现有插件清单](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/plugin-update-policy.json) |
+| YourBuddy 产品代码 | 从原版工作台、个人预设及公共插件清单选取新版所需组件，逐项确认打包输入与许可。Tauri 和 Electron 各自使用独立的插件配置档和更新渠道。[现有插件清单](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/plugin-update-policy.json) |
 | DSH 桌面源码 | 首个构建候选固定为 `deepseek-ai/deepseek-harness` 的 `dsh-v0.3.0-rc.1`，目标平台为 macOS arm64。现有检出的 `upstream` 指向 Sakana 的 Tauri 仓库，构建应按装配清单从 DSH 官方仓库取指定标签。[官方标签](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) · [桌面源码](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1/apps/desktop) |
 
 ## 一个 DMG 里装什么
@@ -43,7 +43,9 @@ Electron 版使用独立配置档，不导入 Tauri 数据。已安装的 `--man
 
 保持桌面源码与 `@deepseek-ai/dsh` 版本匹配。每次发行都递增 YourBuddy 版本号，包括单独修复插件时。`istarwyh/yourbuddy` 的 GitHub Latest 指向验收后的 DMG，发行说明附带已签名的版本号、大小和 SHA-256。[更新协议](release-updates.zh.md)
 
-默认数据目录为 `~/Library/Application Support/YourBuddy Desktop/`。`dsh-home` 存放会话和 `profiles/desktop`，`electron-user-data` 存放原生设置和浏览器数据。升级只替换应用包。回滚后这些目录仍保留最新状态。
+在 macOS 上，0.5.1 为桌面 Host 和随包 CLI 设置相同的 `DSH_HOME`，路径为 `~/Library/Application Support/YourBuddy/dsh-home`。Tauri 和 Electron 从 `sessions` 与 `attachments` 直接读取兼容的会话和本地附件。两个版本分别使用该目录下的独立插件配置档，Tauri 使用 `profiles/web`，Electron 使用 `profiles/desktop`。
+
+在 `~/Library/Application Support/YourBuddy Desktop/` 下，`electron-user-data` 继续存放原生设置、浏览器数据和升级状态。`DSH_AGENTS_HOME` 仍指向这里的 `agents-home`。0.5.0 的独立 `dsh-home` 保留在原处。0.5.1 不合并其中的数据，也不列出其中的会话。回滚只恢复应用包，两个目录都保留最新状态。
 
 ## 实施顺序与发行条件
 

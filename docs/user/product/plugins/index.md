@@ -2,11 +2,11 @@
 
 English | [中文](index.zh.md)
 
-The [download page](../download.md) identifies the two desktop apps and their separate profiles.
+YourBuddy Desktop and Tauri use separate plugin profiles. The [download page](../download.md) explains which sessions they share.
 
 ## YourBuddy Desktop
 
-The refreshed 0.5.0 DMG includes the plugins below, Coding and Content creation presets, Pomodoro, and the Codex subagent. If you installed the first 0.5.0 DMG, quit the app and replace it with the current copy. Check Settings for GPT Auth and Plugin Marketplace.
+The DMG includes the plugins below, Coding and Content creation presets, Pomodoro, and the Codex subagent. Check Settings for GPT Auth and Plugin Marketplace. If you used 0.5.0, check your plugin selections again in the 0.5.1 profile.
 
 ## Bundled plugins
 

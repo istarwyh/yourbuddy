@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.5/yourbuddy-session-home/guide.md
+/:
+  en: ca02a9a8a9a9cceb
+  zh: 4bd738b2cf42dda8
+/yourbuddy-desktop-session-storage-on-macos:
+  en: b5031f19a518c3d7
+  zh: b45e4de629819a88
+/yourbuddy-desktop-session-storage-on-macos/change:
+  en: d511a12b67bb9c44
+  zh: 8452af1c5ec448ea
+/yourbuddy-desktop-session-storage-on-macos/migration:
+  en: 1633d3a0e5241f4b
+  zh: 37acfd470ebdf825

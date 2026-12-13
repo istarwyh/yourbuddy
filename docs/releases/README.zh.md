@@ -10,6 +10,7 @@
 
 | 发布版本 | 渠道 | 用户说明 | 验证资料 | 产品状态 |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.1](yourbuddy-electron-v0.5.1/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 共用会话目录、安装包与更新签名 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 更新后的 DMG、插件验收与冷重启 | 单个 Apple Silicon DMG |
 | [yourbuddy-v0.4.19](yourbuddy-v0.4.19/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 源码、GUI 及公开源码 ZIP 已检查；首次原生验收失败 | 未发布；待完成原生恢复 |
 | [yourbuddy-v0.4.18](yourbuddy-v0.4.18/README.zh.md) | YourBuddy 桌面应用 | 已包含 | 已验证预打包与原生启动、公开附件和线上网站 | 已发布 |

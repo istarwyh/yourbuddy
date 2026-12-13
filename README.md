@@ -14,7 +14,7 @@ YourBuddy packages [DeepSeek Harness Desktop](https://github.com/deepseek-ai/dee
 2. Launch the app from **Applications**. You can open a local workspace offline. Connect a model account before making online requests.
 3. YourBuddy checks for newer stable releases and downloads the full update in the background. Once it is ready, let tasks finish and quit with **⌘Q** to install. You can also choose **YourBuddy Desktop → Check for Updates**.
 
-If an earlier 0.5.0 build has no update command, replace it from the current DMG once. The Tauri edition uses a separate profile. Keep that profile if you need its history.
+If your 0.5.0 build has no update command, replace it from the current DMG once. Starting with 0.5.1, YourBuddy Desktop opens compatible Tauri sessions in place. Sessions from the separate 0.5.0 directory stay on disk and do not appear in the new app. See [session storage](docs/user/product/troubleshooting.md).
 
 ## Repository guide
 

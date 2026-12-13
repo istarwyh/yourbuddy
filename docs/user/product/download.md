@@ -8,15 +8,19 @@ The current desktop installer is for Apple Silicon Macs. See the release notes f
 
 Download `yourbuddy-desktop-<version>-mac-arm64.dmg` from the [latest YourBuddy release](https://github.com/istarwyh/yourbuddy/releases/latest). The complete installer includes the runtime and bundled plugins, so the workbench can open offline.
 
-Open the DMG and copy the app to Applications. Open `YourBuddy Desktop.app` from Applications. On first launch it creates a separate profile. Follow the release's system-opening instructions if macOS prompts you. Connect your model account or credentials before making an online request.
+Open the DMG and copy the app to Applications. Open `YourBuddy Desktop.app` from Applications. Follow the release's system-opening instructions if macOS prompts you. Connect your model account or credentials before making an online request.
 
-If you used the Tauri edition, add your existing project folder as a workspace in YourBuddy Desktop. The new app uses a separate profile; selecting the folder does not establish that your conversation history has transferred. Keep the old profile if you still need its history.
+## Session history
+
+Starting with 0.5.1, YourBuddy Desktop uses the Tauri session directory for everyone. On the same Mac under the same macOS account, you can open compatible conversations and their local attachments directly. Quit the previous app first. If a project is missing, add its original folder as a workspace. Avoid editing the same conversation in both apps at once.
+
+Upgrading from 0.5.0 leaves its separate session and plugin profile files on disk. YourBuddy Desktop 0.5.1 does not merge or display those sessions. Back up both [data directories](troubleshooting.md) before switching if you need those records.
 
 ## Updates
 
 YourBuddy checks the stable release at startup and downloads a complete update in the background. When the update is ready, let tasks finish, quit with **⌘Q** and reopen the app to use the new version. Hiding the window keeps the app running. You can also choose **Check for Updates** from the macOS **YourBuddy Desktop** menu and follow the prompts to install and restart.
 
-Already installed 0.5.0? If the application menu has no **Check for Updates** command, replace the app once. Quit, download the current DMG above and drag the app into Applications to replace the existing copy. Later updates use higher version numbers and keep the existing profile.
+If the application menu in 0.5.0 has no **Check for Updates** command, replace the app once. Quit, download the current DMG above and drag the app into Applications to replace the existing copy. Later updates require a higher version number.
 
 Launch from a writable Applications folder. Keep working locally while offline. The app retries checks after connectivity returns. If a download fails, check the network and available disk space. Updates require room for both the disk image and a new copy of the app.
 

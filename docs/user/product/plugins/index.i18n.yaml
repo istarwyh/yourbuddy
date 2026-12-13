@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/plugins/index.md
 /the-default-plugin-composition:
-  en: db4702742743402a
-  zh: 919ce825c44cd5bc
+  en: 115bb68a53cccb7c
+  zh: 67218800fd6302f7
 /the-default-plugin-composition/yourbuddy-desktop:
-  en: c503a727529720be
-  zh: bdb1e7425dac0ac3
+  en: f581c6fbf1635894
+  zh: f483fc8578a2c7b0
 /the-default-plugin-composition/bundled-plugins:
   en: 2d3bea35f1eb8270
   zh: d8ce43b11a232034

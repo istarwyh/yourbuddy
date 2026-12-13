@@ -10,13 +10,15 @@ English | [中文](README.zh.md)
 
 YourBuddy ships one Apple Silicon DMG for installation and background updates. It contains DeepSeek Harness Desktop, the Host, managed runtimes and the plugins selected by `product/pack.mjs`. The `--dmg` build uses ad-hoc code signing without Apple notarization. YourBuddy signs the update metadata separately with Ed25519. [Update behavior](../../docs/tech/202612/release-updates.md)
 
-## Build the first DMG with automatic updates
+Starting with 0.5.1, the packaged Host and `dsh` command share `~/Library/Application Support/YourBuddy/dsh-home` with Tauri. The separate 0.5.0 directory stays on disk with its own sessions and settings. See [data directories](../../docs/tech/202612/README.md).
+
+## Build the DMG with automatic updates
 
 Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.22.3 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.
 
 ```sh
 git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
-node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.0 --dmg
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.1 --dmg
 ```
 
 The build applies the ordered patches to the pinned checkout and stages the upstream packages. The product assembler uses tracked snapshots, pinned npm releases and the relocatable Harbor environment from YourBuddy 0.4.19. It binds the bundle roots to the packaged CLI before DSH records its runtime file inventory. Keep the generated runtime intact. Use a full build after changing upstream code, or `--refresh-product` for product-only changes.
@@ -29,11 +31,11 @@ Run the [installed-app smoke test](smoke-install.mjs) with the DMG and a Playwri
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \
-  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64.dmg \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64.dmg \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
 ```
 
-The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.4.99` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
+The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.5.0` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
 
 Check the menu bar and Codex separately on the extracted app. The menu test intercepts quit and restart requests. The Codex test uses local fixtures for authorization and model responses.
 
@@ -44,7 +46,7 @@ node apps/desktop-yourbuddy/product/codex-auth-smoke.mjs "/Applications/YourBudd
 
 ## Test a local update
 
-After the first full build, use a disposable key pair and the loopback feed for both test versions. The [smoke test](smoke-auto-update.mjs) serves a signed release on port 4177, runs the older app in a temporary home, checks one download and replacement on quit, then reopens the same profile. Test images stay in `dmg-test-artifacts`.
+After the first full build, use a disposable key pair and the loopback feed for both test versions. The [smoke test](smoke-auto-update.mjs) serves a signed release on port 4177, runs the older app in a temporary home, checks one download and replacement on quit, then reopens the same profile. Test images stay in `dmg-test-artifacts`. Both packages use the same checkout. Run the [session storage checks](../../docs/tech/202612/local-validation.md) separately with distinct data directories.
 
 ```sh
 keys=$(mktemp -d)
@@ -55,15 +57,15 @@ const { privateKey, publicKey } = generateKeyPairSync('ed25519')
 writeFileSync(process.argv[2] + '/private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
 writeFileSync(process.argv[2] + '/public.pem', publicKey.export({ type: 'spki', format: 'pem' }))
 JS
-for version in 0.4.99 0.5.0
+for version in 0.5.0 0.5.1
 do
   node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg --reuse-prepared \
     --feed http://127.0.0.1:4177/latest --test-public-key "$keys/public.pem"
 done
 testdir=/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-test-artifacts
 node apps/desktop-yourbuddy/smoke-auto-update.mjs \
-  "$testdir/0.4.99/mac-arm64/YourBuddy Desktop.app" \
-  "$testdir/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64-local.dmg" \
+  "$testdir/0.5.0/mac-arm64/YourBuddy Desktop.app" \
+  "$testdir/0.5.1/yourbuddy-desktop-0.5.1-mac-arm64-local.dmg" \
   /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright "$keys/private.pem"
 node --test apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
 ```
