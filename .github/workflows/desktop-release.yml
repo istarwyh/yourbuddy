@@ -218,10 +218,14 @@ jobs:
           const isolated = isolatedReleaseEnvironment(sourceEnvironment, realpathSync(tmpdir()))
           const verifierPath = join(desktopRoot, 'scripts', `.yourbuddy-prepared-verifier-${process.pid}.mjs`)
           const documentFixtureDirectory = join(isolated.root, 'document-preview-fixtures')
+          const codexAuthTestPath = join(isolated.root, 'codex-auth-commit-lock.test.mjs')
           try {
             if (!sourceEnvironment.GITHUB_WORKFLOW_SHA) throw new Error('GITHUB_WORKFLOW_SHA is required for prepared acceptance')
             writeFileSync(verifierPath, execFileSync('git', [
               'show', `${sourceEnvironment.GITHUB_WORKFLOW_SHA}:apps/desktop-tauri/scripts/verify-product-release.mjs`,
+            ]), { flag: 'wx' })
+            writeFileSync(codexAuthTestPath, execFileSync('git', [
+              'show', `${sourceEnvironment.GITHUB_WORKFLOW_SHA}:apps/desktop-tauri/scripts/codex-auth-commit-lock.test.mjs`,
             ]), { flag: 'wx' })
             const { verifyPreparedProduct, RELEASE_DOCUMENT_PREVIEWS } = await import(pathToFileURL(verifierPath).href)
             mkdirSync(documentFixtureDirectory)
@@ -250,6 +254,7 @@ jobs:
                 capabilities: readPreparedCapabilities(),
                 desktopOverlayPath,
                 documentFixtureDirectory,
+                codexAuthTestPath,
               })
               rmSync(join(harnessRoot, '.yourbuddy-pnpm-store'), { recursive: true })
             })
@@ -261,6 +266,7 @@ jobs:
             process.exitCode = 1
           } finally {
             rmSync(documentFixtureDirectory, { recursive: true, force: true })
+            rmSync(codexAuthTestPath, { force: true })
             rmSync(verifierPath, { force: true })
             writeFileSync(join(evidence, 'result.json'), `${JSON.stringify(result, null, 2)}\n`)
           }

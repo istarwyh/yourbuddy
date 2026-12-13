@@ -2212,7 +2212,7 @@ export async function verifyMarketplaceHostContract(root, world) {
  * Signed native download/install admission is a separate candidate gate.
  * @param {string} root Prepared and installed Harness.
  * @param {string} productRuntimeRoot Prepared Harbor Python runtime.
- * @param {{capabilities?: object[], desktopOverlayPath?: string, documentFixtureDirectory?: string}} options Prepared packages, the real Rust-rendered desktop overlay, and verifier-owned synthetic fixtures.
+ * @param {{capabilities?: object[], desktopOverlayPath?: string, documentFixtureDirectory?: string, codexAuthTestPath?: string}} options Prepared packages, the Rust-rendered desktop overlay, and optional paths to workflow-owned fixtures and Codex lock smoke.
  * @returns {Promise<void>}
  */
 export async function verifyPreparedProduct(root = harnessRoot, productRuntimeRoot = runtimeRoot, options = {}) {
@@ -2233,7 +2233,8 @@ export async function verifyPreparedProduct(root = harnessRoot, productRuntimeRo
       throw new Error(`product peer verification count changed after install: lock=${lockPeers}, installed=${installedPeers}`)
     }
     if (process.platform === 'darwin' || process.platform === 'linux') {
-      run(process.execPath, ['--test', join(desktopRoot, 'scripts', 'codex-auth-commit-lock.test.mjs')], {
+      const codexAuthTestPath = options.codexAuthTestPath ?? join(desktopRoot, 'scripts', 'codex-auth-commit-lock.test.mjs')
+      run(process.execPath, ['--test', codexAuthTestPath], {
         env: { ...process.env, YOURBUDDY_AUTH_TEST_HARNESS: realpathSync(root) },
         stdio: 'inherit',
         timeout: 30_000,
