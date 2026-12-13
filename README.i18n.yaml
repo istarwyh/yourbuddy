@@ -2,45 +2,21 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
-/deepseek-harness-desktop:
-  en: d7196e74f41af395
-  zh: 4dc28492a86fc619
-/deepseek-harness-desktop/section:
-  en: cefaae3140bb9956
-  zh: cefaae3140bb9956
-/deepseek-harness-desktop/section~2:
-  en: fff99bf1ffedb240
-  zh: fff99bf1ffedb240
-/deepseek-harness-desktop/section~3:
-  en: 4363198b73763e80
-  zh: 4363198b73763e80
-/deepseek-harness-desktop/section/section:
-  en: c08f7e00b60e8c2a
-  zh: c08f7e00b60e8c2a
-/deepseek-harness-desktop/section~4:
-  en: 431f368953d23699
-  zh: 431f368953d23699
-/deepseek-harness-desktop/section~5:
-  en: 37665fe48339b410
-  zh: 37665fe48339b410
-/deepseek-harness-desktop/section/1:
-  en: c3f0fade9f5c723d
-  zh: c3f0fade9f5c723d
-/deepseek-harness-desktop/section/2:
-  en: bef82e489e36723f
-  zh: bef82e489e36723f
-/deepseek-harness-desktop/section~6:
-  en: 0ea9464a968d61b2
-  zh: 0ea9464a968d61b2
-/deepseek-harness-desktop/section/section~2:
-  en: bf5668a2da5d12f8
-  zh: bf5668a2da5d12f8
-/deepseek-harness-desktop/section~7:
-  en: a9e96877773d6351
-  zh: a9e96877773d6351
-/deepseek-harness-desktop/section~8:
-  en: 9c66c7c091241b70
-  zh: 9c66c7c091241b70
-/deepseek-harness-desktop/section~9:
-  en: 7116388a34c85a77
-  zh: 7116388a34c85a77
+/yourbuddy-desktop:
+  en: 115d4d7c0f2f95bc
+  zh: 2394c2de0913ffa6
+/yourbuddy-desktop/quick-start:
+  en: b8307f2b1da69b52
+  zh: 4fa7e526e4cbd78a
+/yourbuddy-desktop/repository-guide:
+  en: b8cf1b945a19529f
+  zh: dc6ccc189093d8d2
+/yourbuddy-desktop/run-the-dsh-web-ui:
+  en: e238a8ea37c07f8f
+  zh: cbd8bcac5c2170f3
+/yourbuddy-desktop/run-the-dsh-web-ui/run-from-source:
+  en: a5fbe7f318ec66d9
+  zh: 8894ce524adf5c98
+/yourbuddy-desktop/contributing-and-licensing:
+  en: 9131d906515a1025
+  zh: a5457ea3e2f4ffb3

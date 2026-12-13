@@ -1,0 +1,63 @@
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -187,5 +187,5 @@
+ 		}
+ 
+-		var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
++		var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives/client");
+ 		var import_react = require("react");
+ 		var import_jsx_runtime = require("react/jsx-runtime");
+@@ -2107,12 +2107,10 @@
+   const preset = agentPreset ?? current?.projectionValues?.agentPreset;
+   // Always create: workspace navigation may otherwise reuse an existing unsent draft.
+-  const sessionId = await ctx.sessions.create({ workspaceId: workspace.workspaceId });
++  const sessionId = await ctx.sessions.create({
++    workspaceId: workspace.workspaceId,
++    ...(typeof preset === 'string' ? { agentPreset: preset } : {}),
++  });
+   if (navigation.aborted) return;
+-  if (typeof preset === 'string') {
+-    const selected = await ctx.remote.agentPresets.select(sessionId, preset);
+-    if (!selected.ok) throw selected.error;
+-  }
+-  if (navigation.aborted) return;
+-  await ctx.sessions.using(sessionId, { source: 'controllerOperation', signal: navigation }, async reference => {
++  await ctx.sessions.using(sessionId, { source: 'controllerOperation', signal: navigation, facets: { conversation: true } }, async reference => {
+     await reference.ready;
+     if (navigation.aborted) return;
+@@ -2504,5 +2502,5 @@
+ 		  ] });
+ 		}
+-		var inject = ["slots", "locale", "uiConversation", "layout", "sessions", "workspaces", "conversation", "uiWorkspace", "remote", "remote.agentPresets"];
++		var inject = ["slots", "locale", "uiConversation", "layout", "sessions", "workspaces", "conversation", "uiWorkspace", "remote"];
+ /** Reopen the managed artifact and reveal a comment in its original conversation. */
+ async function openDesignThread(ctx, sessionId, root, threadId) {
+@@ -2548,10 +2546,10 @@
+     let settled = false;
+     let timer;
+-    let stop = () => {};
++    let frame;
+     const finish = (error, accepted = false) => {
+       if (settled) return;
+       settled = true;
+       clearTimeout(timer);
+-      stop();
++      cancelAnimationFrame(frame);
+       signal.removeEventListener('abort', aborted);
+       if (error) reject(error);
+@@ -2563,8 +2561,13 @@
+       if (signal.aborted) return aborted();
+       try {
+-        if (sidebar.openTabIn(sessionId, 'browser', { params: { url } })) finish(undefined, true);
++        // The mounted session changes before React adopts the destination pane.
++        if (sidebar.commandTarget(null)?.sessionId !== sessionId) {
++          frame = requestAnimationFrame(attempt);
++          return;
++        }
++        sidebar.openTab('browser', { params: { url }, revealIfOpened: false });
++        finish(undefined, true);
+       } catch (error) { finish(error); }
+     };
+-    stop = sidebar.onSessionAdopted(id => { if (id === sessionId) attempt(); });
+     signal.addEventListener('abort', aborted, { once: true });
+     timer = setTimeout(() => finish(new Error('The conversation sidebar is not ready. Reopen the conversation and try View thread again.')), 5000);

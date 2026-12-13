@@ -1,0 +1,224 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index b9e90a121c..570701bd45 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -84,7 +84,7 @@ const manifest: {
+ } = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'))
+ const yourbuddy = manifest.yourbuddyProfileBundles !== undefined
+ const desktopProtocol = yourbuddy ? 'yourbuddy-desktop' : 'dsh'
+-const yourbuddyEnvironment = yourbuddy ? configureYourBuddyPaths(app, manifest.yourbuddyLocalBuild === true) : {}
++const yourbuddyEnvironment = yourbuddy ? configureYourBuddyPaths(app, manifest.yourbuddyLocalBuild === true, desktopProtocol) : {}
+ 
+ let focusPrimaryWindow = (): void => {}
+ let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
+@@ -610,7 +610,12 @@ async function main(): Promise<void> {
+             returnedAttempt = attempt.id
+             focusPrimaryWindow()
+           }
+-          if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
++          if (state.status === 'credential-stored' && attempt?.phase === 'succeeded'
++            && (!yourbuddy || returnedAttempt !== attempt.id)) {
++            if (yourbuddy) returnedAttempt = attempt.id
++            if (welcomeWindow !== undefined) void enterWorkspace({ activate: yourbuddy }).catch(() => undefined)
++            else if (yourbuddy) focusPrimaryWindow()
++          }
+           if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
+             void readWelcomeState().then(async (value) => {
+               if (needsWelcome(value) && !quitting) {
+@@ -1298,7 +1303,7 @@ async function main(): Promise<void> {
+   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+     : join(process.resourcesPath, 'icon.png')
+   app.setAboutPanelOptions({
+-    applicationName: 'DeepSeek Harness',
++    applicationName: yourbuddy ? app.getName() : 'DeepSeek Harness',
+     applicationVersion: app.getVersion(),
+     // The release has no separate build number; omit Electron's bundle version.
+     version: '',
+diff --git a/apps/desktop/src/paths.ts b/apps/desktop/src/paths.ts
+index 7e7b164ab1..0578be0f69 100644
+--- a/apps/desktop/src/paths.ts
++++ b/apps/desktop/src/paths.ts
+@@ -27,9 +27,10 @@ export function resolveDesktopPaths(dshHome: string = resolveDshHome()): Desktop
+  * Select YourBuddy's data roots before Electron takes its single-instance lock.
+  * @param app - Electron application singleton.
+  * @param localBuild - whether this build allows an isolated test data directory.
++ * @param desktopProtocol - URL scheme registered by the packaged app.
+  * @returns product environment to retain after loading the login shell.
+  */
+-export function configureYourBuddyPaths(app: App, localBuild: boolean): Record<string, string> {
++export function configureYourBuddyPaths(app: App, localBuild: boolean, desktopProtocol: string): Record<string, string> {
+   const testRoot = localBuild ? process.env.YOURBUDDY_DATA_DIR : undefined
+   if (testRoot !== undefined && !isAbsolute(testRoot)) throw new Error('YOURBUDDY_DATA_DIR must be absolute')
+   const root = testRoot ?? join(app.getPath('appData'), 'YourBuddy Desktop')
+@@ -40,6 +41,7 @@ export function configureYourBuddyPaths(app: App, localBuild: boolean): Record<s
+     DSH_HOME: join(root, 'dsh-home'),
+     DSH_AGENTS_HOME: join(root, 'agents-home'),
+     YOURBUDDY_DESKTOP: '1',
++    YOURBUDDY_DESKTOP_PROTOCOL: desktopProtocol,
+   }
+   Object.assign(process.env, environment)
+   return environment
+diff --git a/packages/account/deepseek-account/src/index.ts b/packages/account/deepseek-account/src/index.ts
+index 1c26fbffd0..90986d86fb 100644
+--- a/packages/account/deepseek-account/src/index.ts
++++ b/packages/account/deepseek-account/src/index.ts
+@@ -47,6 +47,8 @@ export interface Config {
+   harnessOrigin?: string
+   /** Native desktop identity for account and embedded Platform requests; null identifies the client as web. */
+   desktopPlatform?: 'darwin' | 'win32' | 'linux' | null
++  /** Custom URL scheme for the native completion page. Omit it to use the Platform completion page. */
++  desktopReturnProtocol?: string
+   /** Optional frontend deployment selector for embedded Usage and Top-up pages. */
+   embeddedPageDist?: string
+   /** Exact HTTP(S) origin allowed to receive account tokens for inference and files. */
+@@ -77,6 +79,7 @@ const Config = Schema.object({
+   platformOrigin: Schema.string().default('https://platform.deepseek.com'),
+   harnessOrigin: Schema.string().default('https://harness.deepseek.com'),
+   desktopPlatform: Schema.union([Schema.const('darwin'), Schema.const('win32'), Schema.const('linux'), Schema.const(null)]).default(null),
++  desktopReturnProtocol: Schema.string(),
+   embeddedPageDist: Schema.string().default(''),
+   inferenceOrigin: Schema.string().default('https://api.deepseek.com'),
+   allowLoopbackHttp: Schema.boolean().default(false),
+@@ -115,6 +118,7 @@ export class DeepSeekAccount extends TypertRemoteService {
+   private readonly inferenceOrigin: string
+   private readonly rewriteBrowserOrigin: boolean
+   private readonly allowLoopbackHttp: boolean
++  private readonly desktopReturnProtocol?: string
+   private readonly platform: 'darwin' | 'win32' | 'linux' | null
+   private readonly requestHeaders: Record<string, string>
+   private readonly accountRequestHeaders: Record<string, string>
+@@ -143,6 +147,10 @@ export class DeepSeekAccount extends TypertRemoteService {
+     super(ctx, 'deepseekAccount', { namespace: 'account' })
+     const resolved = Config(config)
+     this.embeddedPageDist = resolved.embeddedPageDist
++    if (resolved.desktopReturnProtocol !== undefined && !/^[a-z][a-z0-9+.-]*$/u.test(resolved.desktopReturnProtocol)) {
++      throw new Error('account: desktopReturnProtocol must be a URL scheme')
++    }
++    if (resolved.desktopReturnProtocol !== undefined) this.desktopReturnProtocol = resolved.desktopReturnProtocol
+     this.origin = platformOrigin(resolved.platformOrigin, resolved.allowLoopbackHttp, 'platformOrigin')
+     this.harnessOrigin = platformOrigin(resolved.harnessOrigin, resolved.allowLoopbackHttp, 'harnessOrigin')
+     this.allowLoopbackHttp = resolved.allowLoopbackHttp
+@@ -581,7 +589,7 @@ export class DeepSeekAccount extends TypertRemoteService {
+     }).then((outcome) => {
+       this.update(attempt, { phase: outcome.status === 'authorized' ? 'succeeded' : 'cancelled' })
+       if (outcome.status === 'authorized' && attempt.completionUrl !== undefined) {
+-        attempt.callback?.writeHead(302, { location: attempt.completionUrl, 'cache-control': 'no-store' }).end()
++        this.finishAuthorizedCallback(attempt, attempt.completionUrl)
+       } else attempt.callback?.writeHead(204, { 'cache-control': 'no-store' }).end()
+     }).catch((error: unknown) => {
+       const code = error instanceof PlatformAuthError ? error.code : 'protocol'
+@@ -899,6 +907,23 @@ export class DeepSeekAccount extends TypertRemoteService {
+       AbortSignal.any([signal, AbortSignal.timeout(this.requestTimeout)]), { ...this.requestHeaders, ...headers })
+   }
+ 
++  private finishAuthorizedCallback(attempt: Attempt, platformCompletionUrl: string): void {
++    const protocol = this.desktopReturnProtocol
++    if (attempt.loginSource !== 'desktop' || protocol === undefined) {
++      attempt.callback?.writeHead(302, { location: platformCompletionUrl, 'cache-control': 'no-store' }).end()
++      return
++    }
++    const chinese = attempt.locale === 'zh_CN'
++    const title = chinese ? '登录成功' : 'Sign-in complete'
++    const action = chinese ? '返回桌面应用' : 'Return to the desktop app'
++    attempt.callback?.writeHead(200, {
++      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
++      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
++      'referrer-policy': 'no-referrer',
++    }).end(`<!doctype html><html lang="${chinese ? 'zh-CN' : 'en'}"><meta charset="utf-8"><title>${title}</title>`
++      + `<body><h1>${title}</h1><a href="${protocol}://open">${action}</a></body></html>`)
++  }
++
+   private finishFailedCallback(attempt: Attempt): void {
+     if (attempt.loginSource === 'web') {
+       const nonce = randomBytes(16).toString('base64url')
+diff --git a/packages/account/deepseek-account/tests/account.spec.ts b/packages/account/deepseek-account/tests/account.spec.ts
+index 43a2141d7d..1188d567e8 100644
+--- a/packages/account/deepseek-account/tests/account.spec.ts
++++ b/packages/account/deepseek-account/tests/account.spec.ts
+@@ -38,6 +38,7 @@ async function fixture(
+   embeddedPageDist = '',
+   desktopPlatform: 'darwin' | 'win32' | 'linux' | null = null,
+   balanceTimeoutMs = 30_000,
++  desktopReturnProtocol?: string,
+ ) {
+   const home = await mkdtemp(join(tmpdir(), 'dsh-account-'))
+   cleanups.push(() => rm(home, { recursive: true, force: true }))
+@@ -162,6 +163,7 @@ async function fixture(
+   await beforeAccount?.(ctx, origin)
+   const accountConfig = {
+     platformOrigin: origin, inferenceOrigin, embeddedPageDist, desktopPlatform,
++    ...(desktopReturnProtocol === undefined ? {} : { desktopReturnProtocol }),
+     allowLoopbackHttp: true, requestHeaders, accountRequestHeaders,
+     rewriteBrowserOrigin, logoutRetryDelayMs: 1, balanceTimeoutMs,
+   }
+@@ -322,6 +324,17 @@ it('does not store an exchange result received after the sign-in deadline', asyn
+   } finally { vi.useRealTimers() }
+ })
+ 
++it('returns a branded desktop through its own scheme after storing the grant', async () => {
++  const f = await fixture(undefined, {}, false, {}, undefined, undefined, '', 'darwin', undefined, 'yourbuddy-desktop')
++  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
++  await f.wait('waiting-browser')
++  const response = await fetch(f.callback(), { redirect: 'manual' })
++  expect(response.status).toBe(200)
++  expect(response.headers.get('location')).toBeNull()
++  expect(await response.text()).toContain('href="yourbuddy-desktop://open"')
++  expect((await f.account.getState()).status).toBe('credential-stored')
++})
++
+ it('stores a grant before redirecting, restores account presence, and signs out without deleting device identity', async () => {
+   const f = await fixture()
+   await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
+diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
+index 11f668adbd..a097e64a8d 100644
+--- a/packages/bundle/base/cordis.patch.yml
++++ b/packages/bundle/base/cordis.patch.yml
+@@ -121,6 +121,7 @@
+       name: '@deepseek-ai/dsh-deepseek-account'
+       config:
+         desktopPlatform: !!js "ctx.get('profileContext')?.name === 'desktop' && ['darwin', 'win32', 'linux'].includes(process.platform) ? process.platform : null"
++        desktopReturnProtocol: !!js "ctx.get('profileContext')?.name === 'desktop' ? process.env.YOURBUDDY_DESKTOP_PROTOCOL : undefined"
+ 
+     # DeepSeek model routes and web providers ask this service for the API key or the account sign-in of each request.
+     - id: deepseek-auth
+diff --git a/packages/account/deepseek-account/README.i18n.yaml b/packages/account/deepseek-account/README.i18n.yaml
+index 492bf43ad5..1bfd1ac275 100644
+--- a/packages/account/deepseek-account/README.i18n.yaml
++++ b/packages/account/deepseek-account/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: af856ba79fe31b8e
+   zh: 15b7d1a5d1856de2
+ /deepseek-ai-dsh-deepseek-account/use-this-package:
+-  en: 0e9126624f4e050d
+-  zh: 060a1e143f8dde85
++  en: 1b39f98bbb14578d
++  zh: 74927778274a6aeb
+ /deepseek-ai-dsh-deepseek-account/understand-the-implementation:
+   en: 76d2da2dab100ac3
+   zh: 2c9404f27915daab
+diff --git a/packages/account/deepseek-account/README.md b/packages/account/deepseek-account/README.md
+index 3a3538aa9a..12129e62de 100644
+--- a/packages/account/deepseek-account/README.md
++++ b/packages/account/deepseek-account/README.md
+@@ -54,6 +54,8 @@ openChatHistoryExport is Host-only: it is not a Remote operation, so a browser c
+ 
+ Balance requests use balanceTimeoutMs (30,000ms by default); timeout returns a failed outcome without clearing the account or manufacturing a zero balance. Configure platformOrigin, allowLoopbackHttp, requestTimeoutMs, balanceTimeoutMs, and attemptTimeoutMs in the plugin row. HTTP is accepted only for explicitly enabled loopback development. The service registers /oauth/callback on the existing Host webServer before auth_init, validates state, exchanges an S256 PKCE code once, and commits a grant before redirecting to auth_exchange.biz_data.authorized_url. Browser destinations default to the configured platform origin and always require the fixed /dsh/authorize or /dsh/authorized path. The completion URL sets `login_source` to the initiating client (`web` or `desktop`) and preserves other Platform-supplied query parameters. Device identity is a separate random UUID record shared by processes using the same credential store; device_model reports OS and architecture.
+ 
++`desktopReturnProtocol` lets a branded desktop handle its own successful browser return. With the field set, the Host serves a local completion page with the configured app link after storing the grant. Web logins and native deployments that omit the field use the Platform completion page.
++
+ platformOrigin defaults to `https://platform.deepseek.com` for login, profile, balance, logout, external navigation, and native embedded pages. harnessOrigin defaults to `https://harness.deepseek.com` for notification list, content, and events and for the chat-history export requests. Private deployments set harnessOrigin explicitly. Both accept HTTPS, or loopback HTTP when allowLoopbackHttp is enabled. Model and file token destinations use inferenceOrigin.
+ 
+ `requestHeaders` adds Host-only headers to Platform and notification API requests. `accountRequestHeaders` overrides them for profile, balance, notifications, and native embedded pages; Cookie pairs merge by name. Header values are secret configuration and are excluded from account UI state. Authorization, X-DSH-Auth-Token, Host, Content-Type and connection/framing headers are reserved. Client identity headers override same-named deployment headers. Redirects fail without forwarding headers. Store deployment cookies in private configuration or environment variables; browser cookies are not collected automatically.
+diff --git a/packages/account/deepseek-account/README.zh.md b/packages/account/deepseek-account/README.zh.md
+index e4d59f4f87..4a76db5201 100644
+--- a/packages/account/deepseek-account/README.zh.md
++++ b/packages/account/deepseek-account/README.zh.md
+@@ -54,6 +54,8 @@ openChatHistoryExport 仅供 Host 使用：它不是 Remote 操作，浏览器
+ 
+ 余额请求使用 balanceTimeoutMs（默认 30,000ms）；超时返回失败结果，不清除账号，也不制造零余额。在插件行配置 platformOrigin、allowLoopbackHttp、requestTimeoutMs、balanceTimeoutMs 和 attemptTimeoutMs。HTTP 仅用于显式启用的本机开发。服务先在现有 Host webServer 注册 /oauth/callback，再调用 auth_init；校验 state、使用 S256 PKCE 授权码兑换一次，并在跳转 auth_exchange.biz_data.authorized_url 前提交授权记录。浏览器地址默认要求匹配配置的平台来源，并始终要求固定的 /dsh/authorize 或 /dsh/authorized 路径。完成页地址将 `login_source` 设为发起登录的客户端类型（`web` 或 `desktop`），并保留平台返回的其他查询参数。设备标识是独立的随机 UUID 记录，由使用同一凭证存储的进程共享；device_model 报告操作系统和架构。
+ 
++桌面发行版可以用 `desktopReturnProtocol` 设置登录后的应用链接。Host 在写入授权记录后返回带有该链接的本地完成页。Web 登录和未配置此字段的桌面发行版沿用平台完成页。
++
+ platformOrigin 默认为 `https://platform.deepseek.com`，用于登录、资料、余额、退出登录、外部导航和原生内嵌页面。harnessOrigin 默认为 `https://harness.deepseek.com`，用于通知 list、content 和 events 接口，以及聊天记录导出请求。私有部署需显式设置 harnessOrigin。二者均接受 HTTPS；启用 allowLoopbackHttp 后也接受回环 HTTP。模型和文件 token 目标使用 inferenceOrigin。
+ 
+ `requestHeaders` 为 Platform 和通知 API 请求添加仅 Host 使用的请求头。`accountRequestHeaders` 为资料、余额、通知和原生内嵌页面覆盖这些请求头；Cookie 按名称合并。请求头值属于敏感配置，不包含在账号 UI 状态中。Authorization、X-DSH-Auth-Token、Host、Content-Type 及连接和消息分帧请求头由服务保留。客户端身份请求头覆盖部署配置中的同名请求头。重定向会失败，不会转发请求头。开发环境 Cookie 应保存在私有配置或环境变量中；不会自动收集浏览器 Cookie。

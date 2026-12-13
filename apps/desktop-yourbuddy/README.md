@@ -1,0 +1,106 @@
+---
+description: "Build and test the YourBuddy Electron application and its updater artifacts on Apple Silicon."
+---
+
+# YourBuddy Desktop packaging
+
+English | [中文](README.zh.md)
+
+## Summary
+
+YourBuddy ships one Apple Silicon DMG for installation and background updates. It contains DeepSeek Harness Desktop, the Host, managed runtimes and the plugins selected by `product/pack.mjs`. The `--dmg` build uses ad-hoc code signing without Apple notarization. YourBuddy signs the update metadata separately with Ed25519. [Update behavior](../../docs/tech/202612/release-updates.md)
+
+## Build the first DMG with automatic updates
+
+Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.22.3 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.
+
+```sh
+git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.0 --dmg
+```
+
+The build applies the ordered patches to the pinned checkout and stages the upstream packages. The product assembler uses tracked snapshots, pinned npm releases and the relocatable Harbor environment from YourBuddy 0.4.19. It binds the bundle roots to the packaged CLI before DSH records its runtime file inventory. Keep the generated runtime intact. Use a full build after changing upstream code, or `--refresh-product` for product-only changes.
+
+The build compiles [the swap helper](update/Swap.swift) into `Contents/Resources/yourbuddy-swap`. Use `--reuse-prepared` only when the upstream source, patches, plugins and runtime are unchanged. The separate `--manual` option disables updates. Use `--dmg` for public releases.
+
+## Verify a clean install
+
+Run the [installed-app smoke test](smoke-install.mjs) with the DMG and a Playwright module directory. It mounts the image, copies and verifies the app and launches it with a temporary home. It checks workbench resizing, collapse and restore, fullscreen, file saves, Git diffs and terminal commands. It also covers Help, both presets, Pomodoro, saved branding, native settings, Codex availability, the marketplace, both context plugins, browser settings and worker, Harbor, library scripts, Design drafts and previews.
+
+```sh
+node apps/desktop-yourbuddy/smoke-install.mjs \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64.dmg \
+  /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+```
+
+The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.4.99` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
+
+Check the menu bar and Codex separately on the extracted app. The menu test intercepts quit and restart requests. The Codex test uses local fixtures for authorization and model responses.
+
+```sh
+node apps/desktop-yourbuddy/product/tray-smoke.mjs "/Applications/YourBuddy Desktop.app" /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+node apps/desktop-yourbuddy/product/codex-auth-smoke.mjs "/Applications/YourBuddy Desktop.app"
+```
+
+## Test a local update
+
+After the first full build, use a disposable key pair and the loopback feed for both test versions. The [smoke test](smoke-auto-update.mjs) serves a signed release on port 4177, runs the older app in a temporary home, checks one download and replacement on quit, then reopens the same profile. Test images stay in `dmg-test-artifacts`.
+
+```sh
+keys=$(mktemp -d)
+node --input-type=module - "$keys" <<'JS'
+import { generateKeyPairSync } from 'node:crypto'
+import { writeFileSync } from 'node:fs'
+const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+writeFileSync(process.argv[2] + '/private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
+writeFileSync(process.argv[2] + '/public.pem', publicKey.export({ type: 'spki', format: 'pem' }))
+JS
+for version in 0.4.99 0.5.0
+do
+  node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg --reuse-prepared \
+    --feed http://127.0.0.1:4177/latest --test-public-key "$keys/public.pem"
+done
+testdir=/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-test-artifacts
+node apps/desktop-yourbuddy/smoke-auto-update.mjs \
+  "$testdir/0.4.99/mac-arm64/YourBuddy Desktop.app" \
+  "$testdir/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64-local.dmg" \
+  /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright "$keys/private.pem"
+node --test apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
+```
+
+## Sign and publish the next DMG
+
+Choose a stable version higher than GitHub Latest. Prepare the bilingual archive under `docs/releases/yourbuddy-electron-vX.Y.Z/` and user-facing notes in `notes.md`. The repository contains only [the public key](update/public.pem). Keep the matching Ed25519 private key outside the checkout and supply its path with `--key`. This example uses 0.5.1.
+
+```sh
+version=0.5.1
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg
+dmg="/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/$version/yourbuddy-desktop-$version-mac-arm64.dmg"
+node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key /path/to/private.pem
+```
+
+By default, [the release script](update/release.mjs) prints the signed notes, replacing optional `@SIZE@` and `@HASH@` placeholders with the byte count and SHA-256. Review the output and test the DMG. To publish, authenticate `gh` with write access and push the tested commit to `istarwyh/yourbuddy`. The command uses `HEAD` unless you pass `--commit` with the full commit SHA.
+
+```sh
+node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key /path/to/private.pem --publish
+```
+
+With `--publish`, the script mounts the image and checks the app, update settings, helper and key. It requires a new tag, uploads only the DMG to a draft, verifies the uploaded digest and release notes, then promotes the draft to Latest. If a draft check fails, inspect the draft before retrying. Verify the public download anonymously and record the result in the release archive.
+
+## Separate Apple Developer ID and notarization build
+
+Provide an Apple Developer ID Application p12 with `CSC_LINK` and `CSC_KEY_PASSWORD` and set `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` and `DSH_DESKTOP_MACOS_TEAM_ID`. Set one Apple notarization credential group from the [upstream configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-release-environment.mjs). The build imports the certificate into a temporary keychain and uses the upstream macOS runtime signing and notarization steps.
+
+```sh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0 --release --feed https://updates.example.com/yourbuddy/mac-arm64/
+```
+
+Set `--feed` to the YourBuddy HTTPS directory that will serve the ZIP and update metadata. The build writes the signed app, DMG and update artifacts to the versioned directory under `apps/desktop/.desktop-build/targets/mac-arm64/artifacts/` and leaves publication to the release workflow.
+
+### GitHub Actions for the Apple build
+
+Prepare the bilingual release archive under `docs/releases/yourbuddy-electron-vX.Y.Z/` before building. The [Electron release workflow](../../.github/workflows/yourbuddy-electron-release.yml) runs from `master`. Set repository Secrets `CSC_LINK` (Base64 Developer ID Application p12) and `CSC_KEY_PASSWORD`. Set repository Variables `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` (the certificate name after the `Developer ID Application:` prefix) and `DSH_DESKTOP_MACOS_TEAM_ID`. For notarization, set Secrets `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD`, or `APPLE_API_KEY` (the `.p8` contents), `APPLE_API_KEY_ID`, and `APPLE_API_ISSUER`.
+
+Run mode `build-candidate` with the target version. Download and install the verified workflow DMG, qualify the signed app and the upgrade path, and record the run ID and source SHA. Run `publish-candidate` with that version, run ID, and accepted source SHA. This publishes the immutable release assets and advances the dedicated `yourbuddy-electron-updater` feed.
+
+The Apple workflow can change GitHub Latest. It publishes ZIP metadata without the Ed25519 release note required by `--dmg` clients. Keep this workflow separate from the single-DMG release channel.

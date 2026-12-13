@@ -1,0 +1,545 @@
+diff --git a/package.json b/package.json
+index aeb9512..4613057 100644
+--- a/package.json
++++ b/package.json
+@@ -16,12 +16,12 @@
+     },
+     "client": {
+       "platform": "web",
+-      "inject": []
++      "inject": ["@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-ui-sidebar"]
+     }
+   },
+   "engines": {
+     "node": ">=20",
+-    "dsh": ">=0.2.1-rc.5 <0.3.0"
++    "dsh": "0.3.0-rc.1"
+   },
+   "keywords": [
+     "dsh",
+diff --git a/src/export.js b/src/export.js
+index 723d72b..077587b 100644
+--- a/src/export.js
++++ b/src/export.js
+@@ -1,4 +1,5 @@
+ // 一键保存：把成稿写成一个普通文件夹，脚本、封面、配图和分镜都在里面。
++import { mediaFileName } from './media-url.js'
+ import { createHash } from 'node:crypto'
+ import { existsSync } from 'node:fs'
+ import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+@@ -78,10 +79,10 @@ export async function saveProduction(production, { filesDir, exportDir, videoCov
+   }
+ 
+   const copy = async (asset, name) => {
+-    const match = /^media-desk\/files\/([\w.-]+)$/.exec(asset?.src ?? '')
+-    if (!match) return null
+-    const file = `${name}${extname(match[1])}`
+-    await copyFile(join(filesDir, match[1]), join(target, file))
++    const fileName = mediaFileName(asset?.src)
++    if (!fileName) return null
++    const file = `${name}${extname(fileName)}`
++    await copyFile(join(filesDir, fileName), join(target, file))
+     files.push(file)
+     return file
+   }
+diff --git a/src/host.js b/src/host.js
+index 8c89da8..28207c3 100644
+--- a/src/host.js
++++ b/src/host.js
+@@ -1,8 +1,9 @@
+-// dsh-media-desk host 半片：/media-desk/* 接口、文件服务和模型调用。
++// dsh-media-desk host 半片：工作台接口、文件服务和模型调用。
+ import { createReadStream } from 'node:fs'
+ import { execFile } from 'node:child_process'
+ import { stat, writeFile } from 'node:fs/promises'
+ import { dirname, extname, join } from 'node:path'
++import { Readable } from 'node:stream'
+ import { fileURLToPath } from 'node:url'
+ import { assistantModelOverride, callModel, chatPrompts, defaultSelection, extractJson, modelInfo, modelStatus, setAssistantModel } from './ai.js'
+ import { defaultExportDir, resolveExportDir, saveProduction } from './export.js'
+@@ -19,7 +20,8 @@ import { normalizeStyle, referenceExcerpt, stylePrompts } from './style.js'
+ import { dshHome, Store } from './store.js'
+ import { currentLang, platformName, tr, withLang } from './i18n.js'
+ import { localizeSamples, samplesNeedLocale } from './seed.js'
+-import { createVersionCheck } from './version.js'
++import { currentVersion } from './version.js'
++import { MEDIA_DESK_API, mediaFileUrl } from './media-url.js'
+ 
+ const ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets')
+ const MAX_JSON = 4_000_000
+@@ -27,22 +29,20 @@ const MAX_UPLOAD = 250_000_000
+ const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime' }
+ const UPLOAD_EXT = Object.fromEntries(Object.entries(MIME).filter(([ext]) => ext !== '.jpeg').map(([ext, type]) => [type, ext]))
+ 
+-function json(res, status, body) {
+-  res.statusCode = status
+-  res.setHeader('content-type', 'application/json; charset=utf-8')
+-  res.setHeader('cache-control', 'no-store')
+-  res.end(JSON.stringify(body))
++function json(status, body) {
++  return Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
+ }
+ 
+ async function readBuffer(req, limit) {
+   const chunks = []
+   let size = 0
+-  for await (const chunk of req) {
+-    size += chunk.length
++  if (req.body === null) return Buffer.alloc(0)
++  for await (const chunk of req.body) {
++    size += chunk.byteLength
+     if (size > limit) throw Object.assign(new Error(tr('内容太大')), { status: 413 })
+     chunks.push(chunk)
+   }
+-  return Buffer.concat(chunks)
++  return Buffer.concat(chunks, size)
+ }
+ 
+ async function readJson(req) {
+@@ -56,37 +56,37 @@ async function readJson(req) {
+ }
+ 
+ /** 支持 Range，视频才能正常拖动和循环。 */
+-async function sendFile(req, res, file) {
++async function sendFile(req, file) {
+   const type = MIME[extname(file).toLowerCase()]
+-  if (!type) return json(res, 404, { error: tr('不支持的文件类型') })
++  if (!type) return json(404, { error: tr('不支持的文件类型') })
+   let info
+   try {
+     info = await stat(file)
+   } catch {
+-    return json(res, 404, { error: tr('文件不存在') })
++    return json(404, { error: tr('文件不存在') })
+   }
+-  res.setHeader('content-type', type)
+-  res.setHeader('accept-ranges', 'bytes')
+-  res.setHeader('cache-control', 'private, max-age=3600')
+-  res.setHeader('x-content-type-options', 'nosniff')
+-  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '')
++  const headers = new Headers({
++    'content-type': type,
++    'accept-ranges': 'bytes',
++    'cache-control': 'private, max-age=3600',
++    'x-content-type-options': 'nosniff',
++  })
++  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '')
+   if (range && (range[1] || range[2])) {
+     const start = range[1] ? Number(range[1]) : Math.max(0, info.size - Number(range[2]))
+     const end = range[1] && range[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1
+     if (start >= info.size || start > end) {
+-      res.statusCode = 416
+-      res.setHeader('content-range', `bytes */${info.size}`)
+-      return res.end()
++      headers.set('content-range', `bytes */${info.size}`)
++      return new Response(null, { status: 416, headers })
+     }
+-    res.statusCode = 206
+-    res.setHeader('content-range', `bytes ${start}-${end}/${info.size}`)
+-    res.setHeader('content-length', end - start + 1)
+-    return createReadStream(file, { start, end }).pipe(res)
++    headers.set('content-range', `bytes ${start}-${end}/${info.size}`)
++    headers.set('content-length', end - start + 1)
++    const body = req.method === 'HEAD' ? null : Readable.toWeb(createReadStream(file, { start, end, signal: req.signal }))
++    return new Response(body, { status: 206, headers })
+   }
+-  res.statusCode = 200
+-  res.setHeader('content-length', info.size)
+-  if (req.method === 'HEAD') return res.end()
+-  return createReadStream(file).pipe(res)
++  headers.set('content-length', info.size)
++  const body = req.method === 'HEAD' ? null : Readable.toWeb(createReadStream(file, { signal: req.signal }))
++  return new Response(body, { headers })
+ }
+ 
+ function engineLabel(ctx) {
+@@ -269,32 +269,32 @@ async function refreshAccount(store, body) {
+   })
+ }
+ 
+-async function handleUpload(req, store, res) {
+-  const type = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase()
++async function handleUpload(req, store) {
++  const type = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+   const ext = UPLOAD_EXT[type]
+-  if (!ext) return json(res, 415, { error: tr('不支持这种文件：{type}', { type: type || tr('未知') }) })
++  if (!ext) return json(415, { error: tr('不支持这种文件：{type}', { type: type || tr('未知') }) })
+   const buffer = await readBuffer(req, MAX_UPLOAD)
+   await store.read()
+   const name = `${newId('f')}${ext}`
+   await writeFile(join(store.filesDir, name), buffer)
+-  return json(res, 200, { src: `media-desk/files/${name}`, kind: type.startsWith('video/') ? 'video' : 'image' })
++  return json(200, { src: mediaFileUrl(name), kind: type.startsWith('video/') ? 'video' : 'image' })
+ }
+ 
+-async function route(ctx, store, desk, req, res) {
+-  const url = new URL(req.url || '/', 'http://local')
+-  const path = url.pathname.replace(/^\/media-desk\/?/, '')
+-  const method = req.method || 'GET'
++async function route(ctx, store, desk, req) {
++  const url = new URL(req.url)
++  const path = url.searchParams.get('resource') ?? ''
++  const method = req.method
+ 
+   if ((method === 'GET' || method === 'HEAD') && path.startsWith('assets/')) {
+     const name = path.slice('assets/'.length)
+-    if (!/^[\w.-]+$/.test(name)) return json(res, 400, { error: tr('路径无效') })
+-    return sendFile(req, res, join(ASSETS_DIR, name))
++    if (!/^[\w.-]+$/.test(name)) return json(400, { error: tr('路径无效') })
++    return sendFile(req, join(ASSETS_DIR, name))
+   }
+   if ((method === 'GET' || method === 'HEAD') && path.startsWith('files/')) {
+     const name = path.slice('files/'.length)
+-    if (!/^[\w.-]+$/.test(name)) return json(res, 400, { error: tr('路径无效') })
++    if (!/^[\w.-]+$/.test(name)) return json(400, { error: tr('路径无效') })
+     await store.read()
+-    return sendFile(req, res, join(store.filesDir, name))
++    return sendFile(req, join(store.filesDir, name))
+   }
+   if (method === 'GET') {
+     if (path === 'state') {
+@@ -302,16 +302,16 @@ async function route(ctx, store, desk, req, res) {
+       let state = await store.read()
+       // 示例数据跟着界面语言走；用户自己的内容不动
+       if (samplesNeedLocale(state, currentLang())) state = await store.mutate('', draft => (localizeSamples(draft, currentLang()), draft), { undoable: false })
+-      return json(res, 200, { state, model: engineLabel(ctx), modelOk: modelStatus.ok, modelError: modelStatus.error, canUndo: store.undo.length > 0 })
++      return json(200, { state, model: engineLabel(ctx), modelOk: modelStatus.ok, modelError: modelStatus.error, canUndo: store.undo.length > 0 })
+     }
+     if (path === 'production') {
+       const id = url.searchParams.get('id') ?? ''
+       await desk.producer.settle(id)
+       const state = await store.read()
+       const item = state.items.find(row => row.id === id)
+-      return json(res, 200, { production: item?.production ?? null, status: item?.status, live: desk.producer.status(id) })
++      return json(200, { production: item?.production ?? null, status: item?.status, live: desk.producer.status(id) })
+     }
+-    if (path === 'settings') return json(res, 200, { ...publicSettings(await desk.settings.read(), Boolean(imageTool(ctx))), defaultExportDir: defaultExportDir() })
++    if (path === 'settings') return json(200, { ...publicSettings(await desk.settings.read(), Boolean(imageTool(ctx))), defaultExportDir: defaultExportDir() })
+     if (path === 'models') {
+       // 列出 Harness 里已接的提供方和它们公布的模型，给工作台的助手模型选择器用
+       const llm = ctx.get('llm')
+@@ -320,24 +320,20 @@ async function route(ctx, store, desk, req, res) {
+         provider: p.id, name: p.name,
+         models: (await llm.listModels(p.id)).map(m => ({ id: m.id, name: m.name || m.id })),
+       })))
+-      return json(res, 200, {
++      return json(200, {
+         providers: settled.filter(r => r.status === 'fulfilled').map(r => r.value).filter(p => p.models.length),
+         default: defaultSelection(ctx),
+         current: assistantModelOverride(),
+       })
+     }
+-    if (path === 'insights') return json(res, 200, computeInsights(await store.read()))
+-    if (path === 'monid/status') return json(res, 200, await monidStatus(desk.monid))
+-    if (path === 'version') return json(res, 200, await desk.versionCheck.read())
+-    return json(res, 404, { error: tr('接口不存在') })
++    if (path === 'insights') return json(200, computeInsights(await store.read()))
++    if (path === 'monid/status') return json(200, await monidStatus(desk.monid))
++    if (path === 'version') return json(200, { current: currentVersion(), updateAvailable: false })
++    return json(404, { error: tr('接口不存在') })
+   }
+-  if (method !== 'POST') return json(res, 405, { error: tr('不支持的方法') })
+-
+-  // 所有写操作都拒绝跨站请求
+-  const site = req.headers['sec-fetch-site']
+-  if (site && site !== 'same-origin' && site !== 'none') return json(res, 403, { error: tr('拒绝跨站请求') })
++  if (method !== 'POST') return json(405, { error: tr('不支持的方法') })
+ 
+-  if (path === 'upload') return handleUpload(req, store, res)
++  if (path === 'upload') return handleUpload(req, store)
+   const body = await readJson(req)
+   switch (path) {
+     case 'ops': {
+@@ -346,37 +342,37 @@ async function route(ctx, store, desk, req, res) {
+         const applied = applyOps(draft, body.ops)
+         return { ...applied, state: draft }
+       }, { undoable: body.undoable !== false })
+-      return json(res, 200, result)
++      return json(200, result)
+     }
+     case 'undo': {
+       const label = await store.undoLast()
+-      return json(res, 200, { label, state: await store.read(), canUndo: store.undo.length > 0 })
++      return json(200, { label, state: await store.read(), canUndo: store.undo.length > 0 })
+     }
+-    case 'chat': return json(res, 200, await chatTurn(ctx, store, desk, body))
++    case 'chat': return json(200, await chatTurn(ctx, store, desk, body))
+     case 'chat/clear': {
+       const state = await store.mutate('清空对话', (draft) => { draft.chat = []; return draft }, { undoable: false })
+-      return json(res, 200, { state })
++      return json(200, { state })
+     }
+     case 'produce': {
+       const started = await desk.producer.start(String(body.id), { withImages: body.withImages })
+-      return json(res, 200, { started, state: await store.read() })
++      return json(200, { started, state: await store.read() })
+     }
+     case 'produce/cancel':
+       await desk.producer.cancel(String(body.id))
+-      return json(res, 200, { ok: true })
++      return json(200, { ok: true })
+     case 'produce/regen':
+       await desk.producer.regenerate(String(body.id), body.target)
+-      return json(res, 200, { state: await store.read() })
++      return json(200, { state: await store.read() })
+     case 'produce/save': {
+       const settings = await desk.settings.read()
+       const state = await store.read()
+       const item = state.items.find(row => row.id === body.id)
+-      if (!item?.production?.article) return json(res, 400, { error: tr('还没有可以保存的成稿') })
++      if (!item?.production?.article) return json(400, { error: tr('还没有可以保存的成稿') })
+       await store.read()
+       // 视频封面由浏览器合成（画面叠大字），这里只接受 JPEG
+       const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(body.videoCover ?? '')
+       const videoCover = match ? Buffer.from(match[1], 'base64') : null
+-      if (videoCover && !(videoCover[0] === 0xff && videoCover[1] === 0xd8)) return json(res, 400, { error: tr('封面不是有效的图片') })
++      if (videoCover && !(videoCover[0] === 0xff && videoCover[1] === 0xd8)) return json(400, { error: tr('封面不是有效的图片') })
+       const saved = await saveProduction(item.production, { filesDir: store.filesDir, exportDir: resolveExportDir(settings.exportDir), videoCover })
+       const next = await store.mutate('保存成稿', (draft) => {
+         const target = draft.items.find(row => row.id === body.id)
+@@ -387,19 +383,19 @@ async function route(ctx, store, desk, req, res) {
+         }
+         return draft
+       }, { undoable: false })
+-      return json(res, 200, { ...saved, state: next })
++      return json(200, { ...saved, state: next })
+     }
+     case 'produce/reveal': {
+       // 路径只取自保存记录，不接受请求里传来的路径
+       const state = await store.read()
+       const path = state.items.find(row => row.id === body.id)?.production?.savedPath
+-      if (!path) return json(res, 400, { error: tr('还没有保存过') })
++      if (!path) return json(400, { error: tr('还没有保存过') })
+       const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open'
+       execFile(command, [path], () => {})
+-      return json(res, 200, { path })
++      return json(200, { path })
+     }
+-    case 'style/extract': return json(res, 200, await extractStyle(ctx, store, body))
+-    case 'monid/import': return json(res, 200, await importAccountRoute(ctx, store, desk, body))
++    case 'style/extract': return json(200, await extractStyle(ctx, store, body))
++    case 'monid/import': return json(200, await importAccountRoute(ctx, store, desk, body))
+     case 'settings': {
+       const before = modelInfo(ctx)
+       const updated = await desk.settings.update(body)
+@@ -407,22 +403,22 @@ async function route(ctx, store, desk, req, res) {
+       const after = modelInfo(ctx)
+       // 换了模型，上一个模型的失败状态不再算数
+       if (before?.provider !== after?.provider || before?.model !== after?.model) Object.assign(modelStatus, { ok: null, error: null })
+-      return json(res, 200, { ...publicSettings(updated, Boolean(imageTool(ctx))), defaultExportDir: defaultExportDir(), assistantEffective: modelInfo(ctx)?.label ?? null })
++      return json(200, { ...publicSettings(updated, Boolean(imageTool(ctx))), defaultExportDir: defaultExportDir(), assistantEffective: modelInfo(ctx)?.label ?? null })
+     }
+     case 'settings/test': {
+       const settings = await desk.settings.read()
+-      if (!desk.producer.ready(settings)) return json(res, 400, { error: tr(settings.image.source === 'tool' ? '未找到订阅生图工具，或默认执行器不支持直接调用；请检查插件和执行器后刷新工作台' : '先填好接口地址、模型和密钥') })
++      if (!desk.producer.ready(settings)) return json(400, { error: tr(settings.image.source === 'tool' ? '未找到订阅生图工具，或默认执行器不支持直接调用；请检查插件和执行器后刷新工作台' : '先填好接口地址、模型和密钥') })
+       await store.read()
+       const { buffer, ext } = await desk.producer.generate(settings.image, 'A single paper boat on calm water, black and white pencil line art sketch, plain white paper background, no text.')
+       const name = `${newId('t')}${ext}`
+       await writeFile(join(store.filesDir, name), buffer)
+-      return json(res, 200, { src: `media-desk/files/${name}` })
++      return json(200, { src: mediaFileUrl(name) })
+     }
+-    case 'capture-url': return json(res, 200, await addFromUrl(ctx, store, body))
+-    case 'account/refresh': return json(res, 200, await refreshAccount(store, body))
++    case 'capture-url': return json(200, await addFromUrl(ctx, store, body))
++    case 'account/refresh': return json(200, await refreshAccount(store, body))
+     case 'skills/learn': {
+       const proposals = proposeRules(await store.read())
+-      if (!proposals.length) return json(res, 200, { added: 0, state: await store.read() })
++      if (!proposals.length) return json(200, { added: 0, state: await store.read() })
+       const state = await store.mutate(tr('从数据中学习'), (draft) => {
+         // 只用示例数据算出来的建议也算示例，清空示例时一起清掉，也不会被导出
+         const fromSamples = !draft.metrics.some(metric => !metric.sample)
+@@ -430,7 +426,7 @@ async function route(ctx, store, desk, req, res) {
+         if (fromSamples) for (const receipt of receipts) { const skill = draft.skills.find(row => row.id === receipt?.target); if (skill) skill.sample = true }
+         return draft
+       })
+-      return json(res, 200, { added: proposals.length, state })
++      return json(200, { added: proposals.length, state })
+     }
+     case 'skills/export': {
+       const state = await store.read()
+@@ -439,29 +435,16 @@ async function route(ctx, store, desk, req, res) {
+         applyOps(draft, draft.skills.filter(s => !s.sample && s.status === 'active').map(s => ({ op: 'update_skill', id: s.id, status: 'exported' })))
+         return draft
+       }, { undoable: false })
+-      return json(res, 200, { ...result, state: next })
++      return json(200, { ...result, state: next })
+     }
+-    default: return json(res, 404, { error: tr('接口不存在') })
++    default: return json(404, { error: tr('接口不存在') })
+   }
+ }
+ 
+-/**
+- * Web 服务不会替插件路由鉴权，所以每个请求都要自己走一遍 Host/Origin 和登录凭证检查。
+- * 拿不到鉴权服务时一律拒绝。
+- * @param {object} ctx - Cordis 上下文。
+- * @param {{headers: object}} req - HTTP 请求。
+- * @returns {number|undefined} 拒绝时的状态码；可以继续时为 undefined。
+- */
+-export function requestRejection(ctx, req) {
+-  const connection = ctx.get('connection')
+-  if (typeof connection?.requestRejection !== 'function') return 403
+-  return connection.requestRejection({ headers: req.headers })
+-}
+-
+ export const name = 'dsh-media-desk'
+ 
+ export default {
+-  inject: ['webServer', 'connection'],
++  inject: ['connection', 'llm', 'agentDefaultModel', 'tools'],
+   apply(ctx) {
+     const store = new Store()
+     const settings = new Settings(store.root)
+@@ -471,28 +454,20 @@ export default {
+       generate: (image, prompt, options) => image.source === 'tool' ? generateToolImage(ctx, image, prompt, options) : generateImage(image, prompt, options),
+     })
+     const monid = createMonidRunner()
+-    const desk = { settings, producer, monid, versionCheck: createVersionCheck() }
++    const desk = { settings, producer, monid }
+     // 启动时恢复用户在工作台里选过的助手模型
+     settings.read().then(saved => setAssistantModel(saved.assistant)).catch(() => {})
+-    ctx.effect(() => ctx.webServer.register({
+-      kind: 'prefix',
+-      path: '/media-desk',
+-      handler: async (req, res) => {
++    ctx.effect(() => ctx.connection.fetch.register({
++      path: MEDIA_DESK_API,
++      methods: ['GET', 'HEAD', 'POST'],
++      requestBody: 'streaming',
++      fetch: async request => await withLang(request.headers.get('x-media-desk-lang'), async () => {
+         try {
+-          const rejection = requestRejection(ctx, req)
+-          if (rejection) {
+-            json(res, rejection, { error: tr('未授权') })
+-            return
+-          }
+-          await withLang(req.headers['x-media-desk-lang'], () => route(ctx, store, desk, req, res))
+-        } catch (err) {
+-          if (res.headersSent) {
+-            res.end()
+-            return
+-          }
+-          json(res, err.status || 500, { error: err.message })
++          return await route(ctx, store, desk, request)
++        } catch (error) {
++          return json(error.status ?? 500, { error: error.message })
+         }
+-      },
+-    }), 'dsh-media-desk: /media-desk routes')
++      }),
++    }), 'dsh-media-desk: authenticated workbench API')
+   },
+ }
+diff --git a/src/media-url.js b/src/media-url.js
+new file mode 100644
+index 0000000..1d6d3fe
+--- /dev/null
++++ b/src/media-url.js
+@@ -0,0 +1,26 @@
++/** Address Media Desk assets through the Desktop Host's authenticated Fetch API. */
++export const MEDIA_DESK_API = '/api/media-desk'
++const RESOURCE = `${MEDIA_DESK_API}?resource=`
++
++/** @param {string} name - Basename of a bundled sample asset. */
++export function mediaAssetUrl(name) {
++  return `${RESOURCE}assets/${name}`
++}
++
++/** @param {string} name - Basename of an uploaded or generated user asset. */
++export function mediaFileUrl(name) {
++  return `${RESOURCE}files/${name}`
++}
++
++/** @param {string} url - Stored media URL. */
++export function isLocalMediaUrl(url) {
++  return url.startsWith(RESOURCE) && /^(assets|files)\/[\w.-]+$/.test(url.slice(RESOURCE.length))
++}
++
++/** @param {string | undefined} url - Stored media URL. */
++export function mediaFileName(url) {
++  const prefix = `${RESOURCE}files/`
++  if (!url?.startsWith(prefix)) return undefined
++  const name = url.slice(prefix.length)
++  return /^[\w.-]+$/.test(name) ? name : undefined
++}
+diff --git a/src/monid.js b/src/monid.js
+index b601215..56324cb 100644
+--- a/src/monid.js
++++ b/src/monid.js
+@@ -1,5 +1,6 @@
+ // 抓账号：通过用户自己装好的 Monid 命令行读取公开内容和互动数据。
+ // 密钥由 Monid 自己保管，这里只调用命令，不读也不存。每次调用都花用户的余额，所以端点和条数都是写死的。
++import { mediaFileUrl } from './media-url.js'
+ import { execFile } from 'node:child_process'
+ import { access, constants, readFile, writeFile } from 'node:fs/promises'
+ import { homedir } from 'node:os'
+@@ -456,7 +457,7 @@ async function saveCover(raw, filesDir, fetchImpl) {
+       if (!ext) return null
+       const name = `${newId('c')}${ext}`
+       await writeFile(join(filesDir, name), buffer)
+-      return `media-desk/files/${name}`
++      return mediaFileUrl(name)
+     }
+   } catch { /* 封面不是必需的 */ }
+   return null
+diff --git a/src/ops.js b/src/ops.js
+index 2dcbbf6..78a9d8b 100644
+--- a/src/ops.js
++++ b/src/ops.js
+@@ -1,5 +1,6 @@
+ // 工作台的唯一写入口：对话、界面操作都走这里，统一校验字段并产出回执。
+ // 模型输出也是不可信输入，所以这里只放行白名单字段。
++import { isLocalMediaUrl } from './media-url.js'
+ import { currentLang, platformName, tr } from './i18n.js'
+ import { draftFormat } from './style.js'
+ 
+@@ -56,9 +57,9 @@ function coerce(type, value) {
+       if (value === null) return null
+       if (!value || typeof value.src !== 'string') return undefined
+       // 媒体只允许插件自己的相对路径或 http(s) 地址
+-      const local = /^media-desk\/(assets|files)\/[\w.-]+$/.test(value.src)
++      const local = isLocalMediaUrl(value.src)
+       if (!local && !isHttpUrl(value.src)) return undefined
+-      const poster = typeof value.poster === 'string' && (/^media-desk\/(assets|files)\/[\w.-]+$/.test(value.poster) || isHttpUrl(value.poster)) ? value.poster : undefined
++      const poster = typeof value.poster === 'string' && (isLocalMediaUrl(value.poster) || isHttpUrl(value.poster)) ? value.poster : undefined
+       return { src: value.src, ...(poster ? { poster } : {}), ...(Number.isFinite(value.w) ? { w: value.w } : {}), ...(Number.isFinite(value.h) ? { h: value.h } : {}) }
+     }
+     default: return undefined
+diff --git a/src/produce.js b/src/produce.js
+index 6a26d09..f32c503 100644
+--- a/src/produce.js
++++ b/src/produce.js
+@@ -1,5 +1,6 @@
+ // 一键成稿流水线：文章 → 标题与画面规划 → 封面、配图、分镜。
+ // 任务在 Host 里跑，关掉页面也不会中断；每生成一张图就落盘一次。
++import { mediaFileUrl } from './media-url.js'
+ import { writeFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { articlePrompts, extractJson, fallbackArticle, fallbackPlan, planPrompts, shortCoverText } from './ai.js'
+@@ -342,7 +343,7 @@ export class Producer {
+         const asset = assetAt(production, target)
+         if (!asset) return
+         asset.status = 'done'
+-        asset.src = `media-desk/files/${name}`
++        asset.src = mediaFileUrl(name)
+       })
+     } catch (err) {
+       if (signal?.aborted) return
+diff --git a/src/seed.js b/src/seed.js
+index bd46aee..715a6d8 100644
+--- a/src/seed.js
++++ b/src/seed.js
+@@ -1,8 +1,9 @@
+ // 首次打开时的示例数据。全部带 sample 标记，界面上有一键清空入口。
++import { mediaAssetUrl } from './media-url.js'
+ import { currentLang, normalizeLang } from './i18n.js'
+ import { PRESET_VERSION, migratePresets, presetText, seedPresets } from './style-presets.js'
+ 
+-const A = name => `media-desk/assets/${name}`
++const A = name => mediaAssetUrl(name)
+ 
+ const RAW = [
+   { k: 'image', img: ['hills', 900, 620], t: '普通人第一次用 AI 做出能赚钱的东西，到底卡在哪', b: '不是不会提示词，是不知道第一个可以卖的东西长什么样。把这一步拆成三张图。', tags: ['AI', '变现'], a: 'case', p: ['newbie'], st: 'draft', day: 0, src: '路上想到' },

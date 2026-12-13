@@ -1,0 +1,22 @@
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -60,5 +60,5 @@
+ var inject = ["skills", "yourbuddyDesign"];
+ var BUNDLED_SKILL_RANK = 600;
+-var packageRoot = fileURLToPath(new URL("../", import.meta.url));
++var packageRoot = fileURLToPath(new URL("../", import.meta.url)).replace(/([\\/])app\.asar(?=[\\/])/u, "$1app.asar.unpacked");
+ function shellQuote(path) {
+   return `"${path.replace(/(["\\$`])/g, "\\$1")}"`;
+@@ -142,4 +142,5 @@
+       source: "bundled",
+       rank: BUNDLED_SKILL_RANK,
++      locator: path,
+       path,
+       resourceBase: { kind: "directory", path: directory.split(sep).join("/") }
+@@ -150,5 +151,5 @@
+     list: () => Promise.resolve(candidates),
+     async get(candidate, options) {
+-      const { rank: _rank, ...summary } = candidate;
++      const { rank: _rank, locator: _locator, ...summary } = candidate;
+       const skill = skills.get(candidate.name);
+       if (skill === void 0) throw new Error(`${PLUGIN.name}: no skill named ${candidate.name}`);

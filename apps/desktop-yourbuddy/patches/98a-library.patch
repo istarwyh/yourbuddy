@@ -1,0 +1,33 @@
+diff --git a/packages/client/ui-sidebar/src/client/index.ts b/packages/client/ui-sidebar/src/client/index.ts
+--- a/packages/client/ui-sidebar/src/client/index.ts
++++ b/packages/client/ui-sidebar/src/client/index.ts
+@@ -40,6 +40,18 @@
+ /** Dictionary namespace owned by this plugin. */
+ const NS = 'sidebar'
+ 
++declare module '@deepseek-ai/cordis' {
++  interface Events {
++    /**
++     * Let a panel owner open its registered workbench tab when a Session is available.
++     * @mode bail
++     * @param id - Panel chosen from the pinned rows or More menu.
++     * @returns True if the panel owner handled this selection.
++     */
++    'sidebar/open-panel'(id: MainPanelId): true | undefined
++  }
++}
++
+ interface WorkspaceNavigation {
+   startSession(workspaceId?: Parameters<SidebarRootInjected['startSession']>[0]): void
+ }
+@@ -80,7 +92,9 @@
+     // (current Session Workspace, then recent Workspace).
+     startSession: (workspaceId) => { workspaceNavigation.startSession(workspaceId) },
+     toggleSidebar: () => { ctx.layout.toggleSidebar() },
+-    selectPanel: (id) => { ctx.layout.selectPanel(id) },
++    selectPanel: (id) => {
++      if (ctx.bail('sidebar/open-panel', id) !== true) ctx.layout.selectPanel(id)
++    },
+     setPinned: panelPins.setPinned,
+     trackEntryClick: (attributes) => { ctx.get('productAnalytics')?.track('sidebar_menu_click', attributes) },
+     hooks: { panels, shortcuts: ctx.shortcuts.catalog, entryPins: panelPins.unpinned, entryActions },

@@ -2,7 +2,7 @@
 
 English | [中文](better-sidebar.zh.md)
 
-Application snapshot version: `0.32.1`, recorded in the [bundled source manifest](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json). Source: [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar).
+YourBuddy Desktop 0.5.0 bundles `0.34.0`. The [Tauri source manifest](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json) lists `0.32.1`. Both come from [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar).
 
 ## Problem addressed
 
@@ -10,7 +10,9 @@ Users can inspect a file tree, editor, image and Markdown previews, real termina
 
 ## Usage
 
-At desktop width, the split-pane workbench stays visible to the left of the conversation even when its dock state was collapsed in an earlier session. Drag the divider to resize the two regions. File-tree clicks, **Open in new tab**, explorer reveal, and Changes-tab file actions open in the Session that owns the source tab. Use terminals or Git views to review code changes. The embedded Browser renders ordinary cross-origin sites without a sandbox by default; enable the restricted iframe sandbox in Side card settings when preferred. On a narrow window, the conversation remains primary and Better Sidebar opens through its overlay control. Recommended-plugin destinations, embedded-browser external actions, and terminal HTTP(S) links open in the system browser. In YourBuddy, run a recommended plugin's install command once; its isolated Web Profile runs dependency build scripts without a separate `pnpm approve-builds` step.
+On wide screens YourBuddy Desktop opens the workbench in the center with the conversation on the right. Choose **Files** to edit a file, **Git** to review changes or **New terminal** to run commands. Open **Library** from the left navigation. Drag the divider to resize the panes.
+
+Choose **Collapse workbench** in the upper right of the workbench to give the conversation all space beside navigation. Choose **Open workbench** to restore the width and tabs. Press **⌥⌘B** to toggle the workbench. The app remembers your wide-screen preference. On narrow screens the workbench can open fullscreen. Collapse it to return to chat.
 
 YourBuddy 0.3.10 records the file and Browser checks in its [verification record](../../../releases/yourbuddy-v0.3.10/README.md).
 

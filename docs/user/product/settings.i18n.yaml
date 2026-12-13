@@ -3,17 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/settings.md
 /workbench-settings:
-  en: 7a7412946f36c3e0
-  zh: 33dd712de168d5df
+  en: e69fa799852785cc
+  zh: 997c39efa70c0976
 /workbench-settings/workbench-identity:
-  en: 1e9dcc196629c240
-  zh: 38bb16d3dfc9b619
+  en: 8ec54669523e4440
+  zh: 598009a6e7024cec
 /workbench-settings/networking:
   en: f2f0a8e68fb2ce75
   zh: 6748ba0590f52649
 /workbench-settings/application-lifecycle:
-  en: 409079940ca5b42c
-  zh: 2eeec5f6c0fe0d2a
+  en: 0cd0fce1091dd89d
+  zh: 6f4b63d286538839
 /workbench-settings/help-and-guides:
   en: 5afeefbabcc5e0ab
   zh: 31944c174833f5d2

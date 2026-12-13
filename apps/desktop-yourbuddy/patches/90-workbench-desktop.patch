@@ -1,0 +1,487 @@
+diff --git a/apps/desktop/cli/dsh b/apps/desktop/cli/dsh
+index 105372ddff35b891634be32c782a3f5de73dd5b6..36d83bd87060e16d5041ab5f255a9247c4bcd28d 100644
+--- a/apps/desktop/cli/dsh
++++ b/apps/desktop/cli/dsh
+@@ -13,6 +13,11 @@ done
+ resources=$(CDPATH= cd -- "$(dirname -- "$launcher")/../../.." && pwd -P)
+ case "$(uname -s)" in
+   Linux) executable="$resources/../deepseek-harness" ;;
++  Darwin)
++    executable="$resources/../MacOS/YourBuddy Desktop"
++    root="$HOME/Library/Application Support/YourBuddy Desktop"
++    export DSH_HOME="$root/dsh-home" DSH_AGENTS_HOME="$root/agents-home"
++    ;;
+   *) executable="$resources/../MacOS/DeepSeek Harness" ;;
+ esac
+ ELECTRON_RUN_AS_NODE=1 exec "$executable" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
+diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
+index 287a57aec5cb2aed0df4d810778d51562632a8f7..88e7352731d726695e97611f26162279bd571f55 100644
+--- a/apps/desktop/src/ipc.ts
++++ b/apps/desktop/src/ipc.ts
+@@ -11,6 +11,7 @@ import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/
+ 
+ /** IPC channel names kept private to the desktop application bundle. */
+ export const DESKTOP_IPC = {
++  yourBuddyWorkbench: 'yourbuddy:workbench',
+   fileSave: 'dsh-desktop:file-save',
+   clipboardImageRead: 'dsh-desktop:clipboard-image-read',
+   shortcutsInput: 'dsh-desktop:shortcuts-input',
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 00aa61a330c474a5e987bfc7ecae93de428d493c..216a6a98f9962ed6df42da9e0a4ac3889d6f3b38 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -54,6 +54,7 @@ import { openWelcomeWindow } from './welcome-window.ts'
+ import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
+ import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
+ import { DesktopUpdateJournal } from './update-journal.ts'
++import { YourBuddyWorkbench } from './yourbuddy-workbench.ts'
+ import { YourBuddyUpdateIntent, withinUpdateWindow } from './yourbuddy-update-intent.ts'
+ import { DesktopUpdatePreparationError } from './update-error.ts'
+ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
+@@ -423,7 +424,8 @@ async function main(): Promise<void> {
+   const loginShellRead = new AbortController()
+   // The probe runs in its own process group, which outlives Desktop unless the read is aborted.
+   app.on('will-quit', () => { loginShellRead.abort() })
+-  const loginShell = readDesktopLoginShellEnvironment(process.env, resolveDesktopLoginShellConfig(process.env), {
++  const workbench = yourbuddy ? new YourBuddyWorkbench(app.getPath('userData'), loginShellRead.signal) : undefined
++  const loginShell = workbench?.environment ?? readDesktopLoginShellEnvironment(process.env, resolveDesktopLoginShellConfig(process.env), {
+     signal: loginShellRead.signal,
+   }).then((result) => {
+     for (const failure of result.failures) console.warn(`desktop login shell: ${failure.shell} failed (${failure.reason})`)
+@@ -1434,6 +1436,22 @@ async function main(): Promise<void> {
+     ...(process.platform === 'win32' ? { icon: nativeImage.createFromPath(trayIconPath) } : {}),
+   })
+ 
++  if (workbench !== undefined) {
++    ipcMain.handle(DESKTOP_IPC.yourBuddyWorkbench, async (event, action: unknown, value: unknown) => {
++      assertProductSender(event)
++      if (action === 'manageCommand') return commandManager.show()
++      if (action === 'restart') {
++        if (!await quitConfirmation.confirm() || !canFinishQuit() || waitingForQuitUpdate || isQuitting()) {
++          throw new Error('Restart cancelled')
++        }
++        app.relaunch()
++        quitWithoutConfirmation()
++        return
++      }
++      return workbench.invoke(action, value)
++    })
++  }
++
+   if (process.platform === 'win32') {
+     ipcMain.handle(DESKTOP_IPC.windowsMenu, (event, name: unknown, x: unknown, y: unknown) => {
+       assertDesktopSender(event, ['app'])
+diff --git a/apps/desktop/src/preload-app.ts b/apps/desktop/src/preload-app.ts
+index 21691c76995ffc1de524496855998fec81116fca..acb19ddd87040a21f0710f5e57af6dc74d9372a2 100644
+--- a/apps/desktop/src/preload-app.ts
++++ b/apps/desktop/src/preload-app.ts
+@@ -94,6 +94,22 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
+   navigation.addEventListener('navigate', (event) => {
+     if (new URL(event.destination.url).protocol === 'about:') event.preventDefault()
+   })
++  const workbench = (action: string, value?: unknown): Promise<unknown> =>
++    ipcRenderer.invoke(DESKTOP_IPC.yourBuddyWorkbench, action, value)
++  contextBridge.exposeInMainWorld('yourBuddyDesktop', {
++    environment: () => workbench('environment'),
++    previewEnvironment: (draft: unknown) => workbench('previewEnvironment', draft),
++    saveEnvironment: (draft: unknown) => workbench('saveEnvironment', draft),
++    permissions: () => workbench('permissions'),
++    requestPermission: (id: string) => workbench('requestPermission', id),
++    openSettings: (id: string) => workbench('openSettings', id),
++    proxy: () => workbench('proxy'),
++    testProxy: (draft: unknown) => workbench('testProxy', draft),
++    saveProxy: (draft: unknown) => workbench('saveProxy', draft),
++    selectCa: () => workbench('selectCa'),
++    restart: () => workbench('restart'),
++    manageCommand: () => workbench('manageCommand'),
++  })
+   contextBridge.exposeInMainWorld('dshOnboarding', {
+     hasApiKey: () => ipcRenderer.invoke(DESKTOP_IPC.onboardingApiKey) as Promise<boolean>,
+     setActive: (active: boolean) => { ipcRenderer.send(DESKTOP_IPC.onboardingActive, active) },
+diff --git a/apps/desktop/src/yourbuddy-proxy.ts b/apps/desktop/src/yourbuddy-proxy.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..af18c05c15e6ca45c9124346a93fe9b7c3eb7f94
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-proxy.ts
+@@ -0,0 +1,209 @@
++/** Resolve the same fixed proxy selection for Chromium, the private Host and the bundled Node probe. */
++import { execFile } from 'node:child_process'
++import { X509Certificate } from 'node:crypto'
++import { readFile, stat } from 'node:fs/promises'
++import { isAbsolute, join } from 'node:path'
++import { promisify } from 'node:util'
++import { session, type ProxyConfig } from 'electron'
++import { z } from 'zod'
++
++const execute = promisify(execFile)
++const destination = 'https://chatgpt.com/'
++const timeout = 15_000
++
++/** Saved proxy preferences shared by the settings dialog and the startup resolver. */
++export const networkSchema = z.object({
++  version: z.literal(1),
++  mode: z.enum(['inherit', 'system', 'direct', 'custom']),
++  httpProxy: z.string().trim(),
++  httpsProxy: z.string().trim(),
++  noProxy: z.string().trim(),
++  caCertificatePath: z.string().trim(),
++})
++type Network = z.infer<typeof networkSchema>
++
++function endpoint(value: string): string {
++  if (!value) return ''
++  if (!URL.canParse(value)) throw new Error('network-proxy-url-invalid')
++  const url = new URL(value)
++  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('network-proxy-scheme-unsupported')
++  if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('network-proxy-url-invalid')
++  return url.origin
++}
++
++function inherited(value?: string): string {
++  try { return endpoint(value?.trim() ?? '') }
++  catch (_error) { return '' } // Ignore unsupported ambient proxies, including SOCKS and credential-bearing URLs.
++}
++
++async function certificate(file: string): Promise<string> {
++  if (!isAbsolute(file)) throw new Error('network-proxy-ca-path')
++  if (!/\.(crt|pem)$/iu.test(file)) throw new Error('network-proxy-ca-extension')
++  const meta = await stat(file).catch(() => undefined)
++  if (!meta) throw new Error('network-proxy-ca-file-missing')
++  if (!meta.isFile() || !meta.size || meta.size > 1024 * 1024) throw new Error('network-proxy-ca-file-size')
++  const pem = await readFile(file, 'utf8')
++  if (!pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error('network-proxy-ca-pem')
++  let cert: X509Certificate
++  try { cert = new X509Certificate(pem) }
++  catch (_error) { throw new Error('network-proxy-ca-certificate-invalid') }
++  if (Date.parse(cert.validTo) < Date.now()) throw new Error('network-proxy-ca-certificate-expired')
++  if (Date.parse(cert.validFrom) > Date.now()) throw new Error('network-proxy-ca-certificate-not-yet-valid')
++  return file
++}
++
++async function systemProxy(signal: AbortSignal) {
++  const result = { supported: false, configured: false, httpProxy: '', httpsProxy: '', noProxy: '', autoConfigUrl: '', error: '' }
++  try {
++    const { stdout } = await execute('/usr/sbin/scutil', ['--proxy'], { timeout: 3000, signal })
++    const fields = new Map(stdout.split('\n').map(line => line.trim().split(' : ')).map(([key, value]) => [key, value]))
++    const proxy = (name: string) => fields.get(name + 'Enable') === '1'
++      ? endpoint('http://' + fields.get(name + 'Proxy') + ':' + fields.get(name + 'Port')) : ''
++    result.httpProxy = proxy('HTTP')
++    result.httpsProxy = proxy('HTTPS')
++    result.noProxy = stdout.match(/ExceptionsList : <array> \{([^}]*)\}/u)?.[1]?.split('\n')
++      .map(line => line.split(' : ')[1]?.trim()).filter(Boolean).join(',') ?? ''
++    result.configured = Boolean(result.httpProxy || result.httpsProxy)
++    if (fields.get('ProxyAutoConfigEnable') === '1' || fields.get('ProxyAutoDiscoveryEnable') === '1') {
++      result.error = 'network-proxy-system-auto-config-unsupported'
++    } else if (result.httpProxy && !result.httpsProxy) result.error = 'network-proxy-system-http-only-unsupported'
++    else result.supported = true
++  } catch (_error) { result.error = 'network-proxy-system-unsupported-platform' }
++  return result
++}
++
++async function resolveNetwork(settings: Network, base: NodeJS.ProcessEnv, system?: Awaited<ReturnType<typeof systemProxy>>) {
++  const { mode } = settings
++  let httpProxy = ''
++  let httpsProxy = ''
++  let noProxy = ''
++  let caCertificatePath = ''
++  let caSource = 'system'
++  if (mode === 'system') {
++    if (!system?.supported) throw new Error(system?.error || 'network-proxy-system-unsupported-platform')
++    ;({ httpProxy, httpsProxy, noProxy } = system)
++  } else if (mode === 'custom') {
++    httpProxy = endpoint(settings.httpProxy)
++    httpsProxy = endpoint(settings.httpsProxy)
++    if (!httpProxy || !httpsProxy) throw new Error('network-proxy-custom-http-and-https-required')
++    noProxy = settings.noProxy
++  } else if (mode === 'inherit') {
++    const all = inherited(base.all_proxy || base.ALL_PROXY)
++    httpProxy = inherited(base.http_proxy || base.HTTP_PROXY || all)
++    httpsProxy = inherited(base.https_proxy || base.HTTPS_PROXY || all || httpProxy)
++    noProxy = base.no_proxy || base.NO_PROXY || ''
++  }
++  if (settings.caCertificatePath) {
++    caCertificatePath = await certificate(settings.caCertificatePath)
++    caSource = 'custom'
++  } else if (mode === 'inherit' && base.NODE_EXTRA_CA_CERTS) {
++    caCertificatePath = await certificate(base.NODE_EXTRA_CA_CERTS).catch(() => '')
++    if (caCertificatePath) caSource = 'environment'
++  }
++  if (/[\r\n;@]/u.test(noProxy)) throw new Error('network-proxy-no-proxy-invalid')
++  noProxy = [...new Set([...noProxy.split(',').map(s => s.trim()).filter(Boolean), 'localhost', '127.0.0.1', '::1'])].join(',')
++  const effective = { mode, httpProxy, httpsProxy, noProxy, caCertificatePath, caSource }
++  const rules = [httpProxy && 'http=' + httpProxy, httpsProxy && 'https=' + httpsProxy].filter(Boolean)
++  const chromium: ProxyConfig = rules.length ? {
++    mode: 'fixed_servers', proxyRules: rules.join(';'), proxyBypassRules: noProxy.replaceAll(',', ';'),
++  } : { mode: 'direct' }
++  const env: NodeJS.ProcessEnv = {
++    NODE_USE_SYSTEM_CA: '1', NODE_USE_ENV_PROXY: '1',
++    YOURBUDDY_NETWORK_PROXY_MODE: mode, YOURBUDDY_NETWORK_CA_SOURCE: caSource,
++    NO_PROXY: noProxy, no_proxy: noProxy,
++  }
++  if (httpProxy) env.http_proxy = env.HTTP_PROXY = httpProxy
++  if (httpsProxy) env.https_proxy = env.HTTPS_PROXY = httpsProxy
++  if (caCertificatePath) env.NODE_EXTRA_CA_CERTS = caCertificatePath
++  return { effective, chromium, env }
++}
++
++// The probe runs under the same packaged Node version as the application, with only network variables.
++const nodeProbe = `
++fetch("${destination}", { signal: AbortSignal.timeout(${timeout}) })
++  .then(async response => { await response.body?.cancel(); console.log(response.status) })
++  .catch(error => console.log(error.cause?.code ?? error.name))
++`
++
++/** Apply changes only at startup. Isolate preflight connections from the active desktop session. */
++export class YourBuddyProxy {
++  private pending: Promise<void> = Promise.resolve()
++
++  /**
++   * @param base - Environment captured for this launch.
++   * @param signal - Cancellation on application shutdown.
++   */
++  constructor(private readonly base: Promise<NodeJS.ProcessEnv>, private readonly signal: AbortSignal) {}
++
++  private async resolve(settings: Network) {
++    return resolveNetwork(settings, await this.base, settings.mode === 'system' ? await systemProxy(this.signal) : undefined)
++  }
++
++  /**
++   * @param settings - Saved selection for the current launch.
++   * @returns Host environment with the user's proxy selection applied.
++   */
++  async start(settings: Network): Promise<NodeJS.ProcessEnv> {
++    const environment = { ...await this.base }
++    try {
++      const { chromium, env } = await this.resolve(settings)
++      await session.defaultSession.setProxy(chromium)
++      for (const key of Object.keys(environment)) {
++        if (/^(?:http|https|all|no)_proxy$/iu.test(key) || key === 'NODE_EXTRA_CA_CERTS') delete environment[key]
++      }
++      Object.assign(environment, env)
++    } catch (_error) {
++      // A missing CA or unavailable system service must leave the user able to reopen Settings.
++      console.warn('YourBuddy network preferences unavailable, retaining startup environment')
++    }
++    return environment
++  }
++
++  /**
++   * @param settings - Persisted preferences.
++   * @returns Current system configuration and the selected proxy source.
++   */
++  async snapshot(settings: Network) {
++    const system = await systemProxy(this.signal)
++    try {
++      const { effective } = await resolveNetwork(settings, await this.base, system)
++      return { settings, system, effective, effectiveError: '' }
++    } catch (error) {
++      return { settings, system, effectiveError: error instanceof Error ? error.message : 'network-proxy-test' }
++    }
++  }
++
++  /**
++   * @param settings - Unsaved network preferences.
++   * @returns Results for fresh Chromium and bundled Node connections.
++   */
++  async test(settings: Network) {
++    const { env, effective, chromium } = await this.resolve(settings)
++    const report = (value: string, proxied: boolean, caSource: string) => {
++      const status = /^\d{3}$/u.test(value) ? Number(value) : 0
++      const ok = status > 0 && status !== 407 && status < 500
++      const code = /^[a-z0-9_]+$/iu.test(value) ? value : 'NETWORK_ERROR'
++      return { ok, status, proxied, proxyMode: settings.mode, caSource, errorCode: ok ? '' : status ? 'HTTP_' + value : code }
++    }
++    const native = this.pending.then(async () => {
++      const probe = session.fromPartition('yourbuddy-network-probe', { cache: false })
++      let proxied = false
++      try {
++        await probe.setProxy(chromium)
++        proxied = (await probe.resolveProxy(destination)) !== 'DIRECT'
++        const signal = AbortSignal.any([this.signal, AbortSignal.timeout(timeout)])
++        const response = await probe.fetch(destination, { credentials: 'omit', signal })
++        await response.body?.cancel()
++        return report(String(response.status), proxied, 'system')
++      } catch (_error) { return report('NETWORK_ERROR', proxied, 'system') }
++      finally { await probe.closeAllConnections() }
++    })
++    this.pending = native.then(() => undefined, () => undefined)
++    const executable = join(process.resourcesPath, 'runtime/primary-runtime/dependencies/node/bin/node')
++    const node = execute(executable, ['-e', nodeProbe], {
++      env, timeout: timeout + 1000, signal: this.signal, maxBuffer: 65536,
++    }).then(({ stdout }) => stdout.trim(), () => 'NODE_PROBE_ERROR')
++    const [nativeResult, nodeValue] = await Promise.all([native, node])
++    return { native: nativeResult, node: report(nodeValue, Boolean(env.HTTPS_PROXY), effective.caSource) }
++  }
++}
+diff --git a/apps/desktop/src/yourbuddy-workbench.ts b/apps/desktop/src/yourbuddy-workbench.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0be5404e541c95d401e601a53eacaa1735281299
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-workbench.ts
+@@ -0,0 +1,166 @@
++/** Electron-owned settings for YourBuddy. The renderer only receives summaries of the shell environment. */
++import { access, readFile } from 'node:fs/promises'
++import { constants } from 'node:fs'
++import { delimiter, isAbsolute, join } from 'node:path'
++import { dialog, shell, systemPreferences } from 'electron'
++import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
++import { z } from 'zod'
++import { loginShellCandidates, readDesktopLoginShellEnvironment, resolveDesktopLoginShellConfig } from './login-shell-environment.ts'
++import { YourBuddyProxy, networkSchema } from './yourbuddy-proxy.ts'
++
++const shellSchema = z.object({
++  mode: z.enum(['inherit', 'desktopOnly']),
++  shellPath: z.string().trim().transform(path => path || null).nullable()
++    .refine(path => path === null || (isAbsolute(path) && !path.includes('\0'))),
++})
++const preferencesSchema = z.object({ shell: shellSchema, network: networkSchema })
++type Preferences = z.infer<typeof preferencesSchema>
++type ShellSource = Preferences['shell']
++
++async function readPreferences(file: string): Promise<Preferences> {
++  try { return preferencesSchema.parse(JSON.parse(await readFile(file, 'utf8'))) }
++  catch (error) {
++    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('YourBuddy could not read desktop preferences')
++    return {
++      shell: { mode: 'inherit', shellPath: null },
++      network: { version: 1, mode: 'inherit', httpProxy: '', httpsProxy: '', noProxy: '', caCertificatePath: '' },
++    }
++  }
++}
++
++async function capture(settings: ShellSource, signal: AbortSignal) {
++  const start = Date.now()
++  const shells = settings.mode === 'desktopOnly' ? [] : settings.shellPath ? [settings.shellPath] : loginShellCandidates()
++  const { environment, failures } = await readDesktopLoginShellEnvironment(
++    process.env, resolveDesktopLoginShellConfig(process.env), { shells, signal },
++  )
++  const selected = shells[failures.length]
++  const failure = failures.at(-1)
++  const status = {
++    state: shells.length === 0 ? 'desktopOnly' : selected ? 'ready' : failure?.reason === 'timeout' ? 'timedOut' : 'failed',
++    source: selected ? 'loginShell' : 'desktop',
++    shellPath: selected ?? failure?.shell ?? '',
++    durationMs: Date.now() - start,
++    variableCount: Object.keys(environment).length,
++    pathEntryCount: environment.PATH?.split(delimiter).filter(Boolean).length ?? 0,
++    errorCode: selected ? '' : failure?.reason ?? '',
++  }
++  return { environment, status }
++}
++
++async function toolsOnPath(environment: NodeJS.ProcessEnv) {
++  const directories = environment.PATH?.split(delimiter).filter(isAbsolute) ?? []
++  return Promise.all(['git', 'python3', 'ffmpeg', 'ffprobe'].map(async name => {
++    for (const directory of directories) {
++      try { await access(join(directory, name), constants.X_OK) }
++      catch (_error) { continue }
++      return { name, available: true }
++    }
++    return { name, available: false }
++  }))
++}
++
++const privacyPages = {
++  accessibility: 'com.apple.preference.security?Privacy_Accessibility',
++  microphone: 'com.apple.preference.security?Privacy_Microphone',
++  screenRecording: 'com.apple.preference.security?Privacy_ScreenCapture',
++  fullDiskAccess: 'com.apple.preference.security?Privacy_AllFiles',
++  notifications: 'com.apple.preference.notifications',
++}
++
++function permissions() {
++  const microphone = systemPreferences.getMediaAccessStatus('microphone')
++  const accessibility = systemPreferences.isTrustedAccessibilityClient(false)
++  return [
++    { id: 'accessibility', owner: 'yourBuddy', status: accessibility ? 'granted' : 'denied', canRequest: !accessibility },
++    { id: 'microphone', owner: 'yourBuddy', status: microphone === 'not-determined' ? 'notDetermined' : microphone,
++      canRequest: microphone === 'not-determined' },
++    { id: 'screenRecording', owner: 'externalFfmpeg', status: 'unknown', canRequest: false },
++    { id: 'fullDiskAccess', owner: 'macOS', status: 'unknown', canRequest: false },
++    { id: 'notifications', owner: 'macOS', status: 'unknown', canRequest: false },
++  ].map(item => ({ ...item, canOpenSettings: true }))
++}
++
++/** One startup capture and a serialized preference store per running application. */
++export class YourBuddyWorkbench {
++  readonly environment: Promise<NodeJS.ProcessEnv>
++  private readonly file: string
++  private readonly initial: Promise<Preferences>
++  private readonly startup: ReturnType<typeof capture>
++  private readonly network: YourBuddyProxy
++  private saved: Promise<Preferences>
++
++  /**
++   * @param directory - Electron's product-specific user data directory.
++   * @param signal - Application shutdown signal shared with the login shell reader.
++   */
++  constructor(directory: string, private readonly signal: AbortSignal) {
++    this.file = join(directory, 'workbench.json')
++    this.initial = this.saved = readPreferences(this.file)
++    this.startup = this.initial.then(({ shell }) => capture(shell, signal))
++    this.network = new YourBuddyProxy(this.startup.then(result => result.environment), signal)
++    this.environment = this.initial.then(({ network }) => this.network.start(network))
++  }
++
++  private save(change: Partial<Preferences>): Promise<Preferences> {
++    const previous = this.saved
++    const writing = previous.then(async saved => {
++      const next = { ...saved, ...change }
++      await writeFileAtomic(this.file, JSON.stringify(next, null, 2) + '\n', { mode: 0o600 })
++      return next
++    })
++    this.saved = writing.catch(() => previous)
++    return writing
++  }
++
++  private async shellSnapshot(action: string, value: unknown) {
++    const original = (await this.initial).shell
++    const settings = action === 'environment' ? (await this.saved).shell : shellSchema.parse(value)
++    const { environment, status } = await (action === 'environment' ? this.startup : capture(settings, this.signal))
++    if (action === 'saveEnvironment') await this.save({ shell: settings })
++    const saved = (await this.saved).shell
++    return {
++      settings, status,
++      restartRequired: original.mode !== saved.mode || original.shellPath !== saved.shellPath,
++      overriddenNames: ['DSH_HOME', 'DSH_AGENTS_HOME', 'DSH_CLIENT_VERSION', 'ELECTRON_RUN_AS_NODE'],
++      tools: await toolsOnPath(environment),
++    }
++  }
++
++  /**
++   * Handle a settings operation from the main application window.
++   * @param action - Operation chosen by the preload.
++   * @param value - Permission ID or draft from the preferences form.
++   * @returns The updated settings view or a redacted diagnostic.
++   */
++  async invoke(action: unknown, value: unknown): Promise<unknown> {
++    switch (action) {
++      case 'environment':
++      case 'previewEnvironment':
++      case 'saveEnvironment': return this.shellSnapshot(action, value)
++      case 'permissions': return permissions()
++      case 'requestPermission':
++        if (value === 'microphone') await systemPreferences.askForMediaAccess('microphone')
++        if (value === 'accessibility') systemPreferences.isTrustedAccessibilityClient(true)
++        return permissions()
++      case 'openSettings':
++        if (typeof value !== 'string' || !Object.hasOwn(privacyPages, value)) throw new Error('Unknown permission')
++        return shell.openExternal('x-apple.systempreferences:' + privacyPages[value as keyof typeof privacyPages])
++      case 'selectCa':
++        return (await dialog.showOpenDialog({
++          properties: ['openFile'], filters: [{ name: 'PEM', extensions: ['pem', 'crt'] }],
++        })).filePaths[0]
++      case 'proxy': return this.network.snapshot((await this.saved).network)
++      case 'saveProxy':
++      case 'testProxy': {
++        const network = networkSchema.parse(value)
++        const preflight = await this.network.test(network)
++        if (action === 'testProxy') return preflight
++        if (!preflight.native.ok || !preflight.node.ok) return { saved: false, preflight }
++        await this.save({ network })
++        return { saved: true, preflight, snapshot: await this.network.snapshot(network) }
++      }
++      default: throw new Error('Unknown workbench operation')
++    }
++  }
++}

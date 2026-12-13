@@ -1,0 +1,228 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index ede9ee2cb1..a03cb3df4f 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -7,6 +7,7 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
+ import { isDesktopUpdateChannel } from './settings-file.ts'
+ import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
+ import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
++import { readFileSync } from 'node:fs'
+-import { access, readFile, writeFile } from 'node:fs/promises'
++import { access, writeFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+@@ -27,7 +28,7 @@ import {
+   type IpcMainInvokeEvent,
+   type MenuItemConstructorOptions,
+ } from 'electron'
+-import { resolveDesktopPaths } from './paths.ts'
++import { configureYourBuddyPaths, resolveDesktopPaths } from './paths.ts'
+ import { DesktopProjectManager } from './project-manager.ts'
+ import { createDesktopSharedTextures } from './shared-texture/main.ts'
+ import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
+@@ -73,6 +74,17 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
+ import { DesktopTray } from './tray.ts'
+ import { DesktopBackgroundNotice } from './background-notice.ts'
+ 
++const manifest: {
++  readonly dshDesktopUpdateChannel?: string
++  readonly dshMandatoryUpdatePolicy?: unknown
++  readonly yourbuddyProfileBundles?: readonly string[]
++  readonly yourbuddyLocalBuild?: boolean
++  readonly yourbuddyAutoUpdate?: boolean
++} = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'))
++const yourbuddy = manifest.yourbuddyProfileBundles !== undefined
++const desktopProtocol = yourbuddy ? 'yourbuddy-desktop' : 'dsh'
++const yourbuddyEnvironment = yourbuddy ? configureYourBuddyPaths(app, manifest.yourbuddyLocalBuild === true) : {}
++
+ let focusPrimaryWindow = (): void => {}
+ let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
+ let shuttingDown = false
+@@ -108,7 +120,7 @@ const recovery = new DesktopFatalRecovery({
+   show: options => dialog.showMessageBox(options),
+   stop: () => { shuttingDown = true; return stopForRecovery() },
+   disablePlugins: async () => {
+-    const manager = new DesktopProjectManager(resolveDesktopPaths(), runtimeResources())
++    const manager = new DesktopProjectManager(resolveDesktopPaths(), runtimeResources(), manifest.yourbuddyProfileBundles)
+     const backupPath = await manager.disableAllPlugins()
+     console.info('Desktop profile recovery completed:', { profilePatchBackup: backupPath ?? null, homePatch: 'unchanged' })
+   },
+@@ -397,7 +409,7 @@ async function main(): Promise<void> {
+     ? developmentPrimaryRuntime()
+     : join(process.resourcesPath, 'runtime', 'primary-runtime')
+   const activeProject = paths.profile
+-  const manager = new DesktopProjectManager(paths, resources)
++  const manager = new DesktopProjectManager(paths, resources, manifest.yourbuddyProfileBundles)
+   // Dock and Finder launches inherit only launchd's environment; every Host shares one login-shell read.
+   const loginShellRead = new AbortController()
+   // The probe runs in its own process group, which outlives Desktop unless the read is aborted.
+@@ -548,7 +560,7 @@ async function main(): Promise<void> {
+   const backend = new DesktopBackendController((onFailure) => {
+     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
+       inspectPort: developmentHostInspectPort(development),
+-      environment: { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() },
++      environment: { ...hostEnvironment, ...yourbuddyEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() },
+       primaryRuntime,
+       packageManager: resources,
+       frameReceiverPath: resources.frameReceiverPath,
+@@ -726,9 +738,7 @@ async function main(): Promise<void> {
+     return startup
+   }
+ 
+-  const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
+-  const defaultChannel = typeof manifest === 'object' && manifest !== null
+-    && 'dshDesktopUpdateChannel' in manifest && manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
++  const defaultChannel = manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
+   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
+   const initialChannel = await channelSettings.load()
+   let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
+@@ -1298,7 +1308,7 @@ async function main(): Promise<void> {
+       enteredWorkspace && !isMandatory(), () => { focusPrimaryWindow() }),
+     { type: 'separator' },
+     { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
+-    ...process.platform === 'darwin' || process.platform === 'win32'
++    ...(!yourbuddy && (process.platform === 'darwin' || process.platform === 'win32'))
+       ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
+     { type: 'separator' },
+     ...development ? [
+@@ -1586,10 +1596,10 @@ async function main(): Promise<void> {
+     window.focus()
+   }
+ 
+-  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
++  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient(desktopProtocol)
+   app.on('open-url', (event, url) => {
+     event.preventDefault()
+-    if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
++    if (url === `${desktopProtocol}://open` || url === `${desktopProtocol}://open/`) focusPrimaryWindow()
+   })
+ 
+   app.on('activate', (_event, hasVisibleWindows) => {
+@@ -1647,10 +1657,9 @@ async function main(): Promise<void> {
+   })
+ 
+   mainWindow = createMainWindow()
+-  if (typeof manifest !== 'object' || manifest === null) throw new Error('desktop policy: invalid application manifest')
+   const developmentPolicy = app.isPackaged ? undefined : process.env.DSH_DESKTOP_MANDATORY_UPDATE_CONFIG
+   const policyInput: unknown = app.isPackaged
+-    ? ('dshMandatoryUpdatePolicy' in manifest ? manifest.dshMandatoryUpdatePolicy : undefined)
++    ? manifest.dshMandatoryUpdatePolicy
+     : developmentPolicy === undefined ? undefined : JSON.parse(developmentPolicy) as unknown
+   const policyConfig = resolveDesktopPolicyConfig(policyInput, !app.isPackaged)
+   if (policyConfig !== undefined) {
+diff --git a/apps/desktop/src/paths.ts b/apps/desktop/src/paths.ts
+index cf03e38c36..7e7b164ab1 100644
+--- a/apps/desktop/src/paths.ts
++++ b/apps/desktop/src/paths.ts
+@@ -1,6 +1,8 @@
+ /** Filesystem ownership for the Electron-managed desktop installation. */
+ 
+-import { join } from 'node:path'
++import { mkdirSync } from 'node:fs'
++import { isAbsolute, join } from 'node:path'
++import type { App } from 'electron'
+ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+ 
+ /** Stable desktop installation paths under the shared Harness home. */
+@@ -20,3 +22,25 @@ export function resolveDesktopPaths(dshHome: string = resolveDshHome()): Desktop
+     lock: join(dshHome, 'profiles', 'desktop', 'lock'),
+   }
+ }
++
++/**
++ * Select YourBuddy's data roots before Electron takes its single-instance lock.
++ * @param app - Electron application singleton.
++ * @param localBuild - whether this build allows an isolated test data directory.
++ * @returns product environment to retain after loading the login shell.
++ */
++export function configureYourBuddyPaths(app: App, localBuild: boolean): Record<string, string> {
++  const testRoot = localBuild ? process.env.YOURBUDDY_DATA_DIR : undefined
++  if (testRoot !== undefined && !isAbsolute(testRoot)) throw new Error('YOURBUDDY_DATA_DIR must be absolute')
++  const root = testRoot ?? join(app.getPath('appData'), 'YourBuddy Desktop')
++  const userData = join(root, 'electron-user-data')
++  mkdirSync(userData, { recursive: true, mode: 0o700 })
++  app.setPath('userData', userData)
++  const environment = {
++    DSH_HOME: join(root, 'dsh-home'),
++    DSH_AGENTS_HOME: join(root, 'agents-home'),
++    YOURBUDDY_DESKTOP: '1',
++  }
++  Object.assign(process.env, environment)
++  return environment
++}
+diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
+index e8e7d5affe..3a21231bdb 100644
+--- a/apps/desktop/src/project-manager.ts
++++ b/apps/desktop/src/project-manager.ts
+@@ -62,10 +62,12 @@ export class DesktopProjectManager {
+   /**
+    * @param paths - Electron-owned package state and reserved desktop profile paths.
+    * @param runtime - location of the bundled application runtime.
++   * @param productBundles - extra bundles to enable for newly created profiles.
+    */
+   constructor(
+     readonly paths: DesktopPaths,
+     readonly runtime: { readonly dsh: string },
++    readonly productBundles: readonly string[] = [],
+   ) {}
+ 
+   /**
+@@ -85,7 +87,7 @@ export class DesktopProjectManager {
+       // Validation only: an unreadable or mismatched runtime descriptor stops preparation before the Host starts.
+       readDesktopRuntime(this.runtime.dsh)
+       migrateProfileSettings(this.paths.profile)
+-      createPluginProfile(this.paths.profile)
++      createPluginProfile(this.paths.profile, this.productBundles)
+       removeLinkProjections(this.paths.profile)
+     })
+   }
+@@ -170,9 +172,13 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
+ }
+ 
+-/** Initialize the desktop profile and retain its private bundle in existing compositions. */
+-export function createPluginProfile(projectDir: string): void {
+-  initProfile(projectDir, DESKTOP_BUNDLES)
++/**
++ * Initialize the Desktop profile and retain its private Host in existing profiles.
++ * @param projectDir - writable profile directory.
++ * @param productBundles - additional defaults to enable at first initialization.
++ */
++export function createPluginProfile(projectDir: string, productBundles: readonly string[] = []): void {
++  initProfile(projectDir, [...DESKTOP_BUNDLES, ...productBundles])
+   const manifest = readProfileManifest('dsh', projectDir)
+   const bundles = manifest.dsh?.profile?.bundles ?? []
+   if (bundles.includes(DESKTOP_HOST_PACKAGE)) return
+diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/project-manager.spec.ts
+index 91d98166ff..7e5db1f1b8 100644
+--- a/apps/desktop/tests/project-manager.spec.ts
++++ b/apps/desktop/tests/project-manager.spec.ts
+@@ -343,3 +343,15 @@ it('adds the Desktop bundle to an existing profile before third-party overrides
+     '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'third-party',
+   ])
+ })
++
++it('seeds product bundles once and keeps them disabled after profile recovery', async () => {
++  const { manager } = setup()
++  const product = new DesktopProjectManager(manager.paths, manager.runtime, ['dsh-yourbuddy-workbench'])
++  const bundles = () => readProfileManifest('test', manager.paths.profile).dsh?.profile?.bundles
++  await product.applyRelease()
++  expect(bundles()).toContain('dsh-yourbuddy-workbench')
++  await product.disableAllPlugins()
++  await product.applyRelease()
++  expect(bundles()).not.toContain('dsh-yourbuddy-workbench')
++  expect(bundles()).toContain('@deepseek-ai/dsh-desktop-host')
++})
+diff --git a/packages/bundle/web-app/cordis.patch.yml b/packages/bundle/web-app/cordis.patch.yml
+index 6fbbf62728..84b04d64fd 100644
+--- a/packages/bundle/web-app/cordis.patch.yml
++++ b/packages/bundle/web-app/cordis.patch.yml
+@@ -54,7 +54,7 @@
+       name: '@deepseek-ai/dsh-client-product-analytics'
+       disabled: !!js "ctx.get('profileContext')?.name !== 'desktop'"
+       config:
+-        enabled: true
++        enabled: !!js "process.env.YOURBUDDY_DESKTOP !== '1'"
+         appVersion: !!js process.env.DSH_CLIENT_VERSION
+ 
+     # Host-owned default child route and route authorization, read at each

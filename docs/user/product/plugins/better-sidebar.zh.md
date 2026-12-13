@@ -2,7 +2,7 @@
 
 [English](better-sidebar.md) | 中文
 
-随应用集成的快照版本：`0.32.1`，记录于[随包来源清单](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json)。来源：[omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)。
+YourBuddy Desktop 0.5.0 内置 `0.34.0`。[Tauri 版来源清单](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json)记录的版本为 `0.32.1`。两者均来自 [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)。
 
 ## 解决的问题
 
@@ -10,7 +10,9 @@
 
 ## 使用方式
 
-桌面宽度下，即使早先会话保存的 Dock 状态为折叠，Split Pane 工作台仍会显示在对话左侧。拖动分隔条调整两侧宽度。文件树点击、**在新标签页中打开**、Explorer Reveal 与 Changes Tab 文件动作都会在来源 Tab 所属的 Session 中打开。通过终端或 Git 面板检查代码变化。内嵌浏览器默认不使用沙箱，可以渲染普通跨源网站；如有需要，可在 Side Card 设置中启用受限 iframe 沙箱。窗口较窄时，对话仍是主界面，Better Sidebar 通过 Overlay 控件打开。推荐插件目标、内嵌浏览器的外部打开操作以及终端中的 HTTP(S) 链接会在系统浏览器中打开。在 YourBuddy 中，只需运行一次推荐插件的安装命令；其隔离 Web Profile 会执行依赖构建脚本，无需另行运行 `pnpm approve-builds`。
+宽屏下，YourBuddy Desktop 默认把工作台放在中间，对话留在右边。选择**文件**编辑内容、用 **Git** 核对差异、打开**新建终端**，或从左栏进入**片库**。拖动工作台与对话之间的分隔线可以调整宽度。
+
+只想聊天时，点工作台右上角的**收起工作台**。对话会占满导航栏以外的空间。点**打开工作台**可恢复原来的宽度和标签页。也可以按 **⌥⌘B** 切换。应用记住宽屏下的展开偏好。窄窗口下，工作台可以全屏打开，收起后返回对话。
 
 YourBuddy 0.3.10 在[验证记录](../../../releases/yourbuddy-v0.3.10/README.zh.md)中记录文件与浏览器检查。
 

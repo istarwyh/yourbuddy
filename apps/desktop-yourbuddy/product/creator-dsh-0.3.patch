@@ -1,0 +1,407 @@
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -18,5 +18,5 @@
+ }
+ function defaultDataDir() {
+-	return join(homedir(), ".dsh-oil-creator");
++	return join(process.env.DSH_HOME || homedir(), ".dsh-oil-creator");
+ }
+ function defaultSubtitleSkillDir() {
+@@ -65,5 +65,5 @@
+ //#endregion
+ //#region src/bundledSkills.ts
+-const moduleDir = dirname(fileURLToPath(import.meta.url));
++const moduleDir = dirname(fileURLToPath(import.meta.url)).replace(/([\\/])app\.asar(?=[\\/])/u, "$1app.asar.unpacked");
+ const bundledSkillsRoot = join(moduleDir, "..", "skills");
+ function bundledSkillDir(name) {
+@@ -1415,4 +1415,8 @@
+ 		const path = join(directory, fileName);
+ 		if (await access(path, mode).then(() => true, () => false)) return path;
++	}
++	if (command === "ego-browser") {
++		const bundled = join(moduleDir, "../../dsh-ego-browser/runtime/ego-linux/bin/ego-browser.mjs");
++		if (existsSync(bundled)) return bundled;
+ 	}
+ }
+@@ -2079,4 +2083,6 @@
+ async function runCollectPublish(scriptPath, signal, options = {}) {
+ 	const source = await readFile(await resolveCollectScript(scriptPath), "utf8");
++	const ego = await findExecutable("ego-browser") ?? "ego-browser";
++	const asScript = ego.endsWith(".mjs");
+ 	return new Promise((resolve, reject) => {
+ 		if (signal.aborted) {
+@@ -2103,5 +2109,5 @@
+ 		if (options.maxPages !== void 0) env.OIL_COLLECT_MAX_PAGES = String(options.maxPages);
+ 		if (options.xhsScrollSteps !== void 0) env.OIL_COLLECT_XHS_SCROLL = String(options.xhsScrollSteps);
+-		const child = spawn("ego-browser", ["nodejs"], {
++		const child = spawn(asScript ? process.execPath : ego, asScript ? [ego, "nodejs"] : ["nodejs"], {
+ 			stdio: [
+ 				"pipe",
+@@ -2664,4 +2670,5 @@
+ };
+ const RUNTIME_ENV_KEYS = [
++	"ELECTRON_RUN_AS_NODE",
+ 	"PATH",
+ 	"Path",
+@@ -2793,4 +2800,5 @@
+ 	copyEnvKeys(source, env, RUNTIME_ENV_KEYS);
+ 	copyEnvKeys(source, env, PUBLISHER_OVERRIDE_KEYS);
++	env.VIDEO_PUBLISHER_V2_EGO_COMMAND ??= egoPath;
+ 	const path = env.PATH ?? env.Path ?? "";
+ 	env.PATH = `${dirname(egoPath)}${delimiter}${path}`;
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -6,5 +6,5 @@
+ 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+ 		let react = require("react");
+-		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
++		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives/client");
+ 		let react_jsx_runtime = require("react/jsx-runtime");
+ 		//#region node_modules/.pnpm/zod@4.4.3/node_modules/zod/v4/core/core.js
+@@ -4970,7 +4970,7 @@
+ 		/** Reveal one Host workspace path through the current Session remote. */
+ 		async function revealWorkspacePath(ctx, path) {
+-			const remote = ctx.get("remote.session");
+-			if (typeof remote?.openWorkspacePath !== "function") throw new Error("workspace path opener unavailable");
+-			const answer = await remote.openWorkspacePath({
++			const remote = ctx.get("remote.desktopFiles");
++			if (typeof remote?.open !== "function") throw new Error("workspace path opener unavailable");
++			const answer = await remote.open({
+ 				path,
+ 				action: "reveal"
+@@ -5366,5 +5366,5 @@
+ 								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+ 									type: "button",
+-									className: "iconButton",
++									className: "searchButton",
+ 									"aria-label": t("toolbar.refresh"),
+ 									"aria-busy": refreshing,
+@@ -5380,5 +5380,5 @@
+ 								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+ 									type: "button",
+-									className: "iconButton",
++									className: "searchButton",
+ 									"aria-label": t("toolbar.create.aria"),
+ 									onClick: () => {
+@@ -5670,5 +5670,5 @@
+ 			const selectionGuard = (0, react.useRef)(new SelectionGuard(selectedId));
+ 			selectionGuard.current.update(selectedId);
+-			const currentSessionId = useSessions((sessions) => sessions.current);
++			const currentSessionId = useSessions(({ byId }) => Object.values(byId).find(item => (item.retainedBy.mainView ?? 0) > 0)?.id);
+ 			const previousSessionId = (0, react.useRef)(currentSessionId);
+ 			const libraryEpoch = useLibraryEpoch();
+@@ -5830,25 +5830,26 @@
+ 				libraryEpoch
+ 			]);
+-			(0, react.useEffect)(() => {
+-				if (detail === void 0 || scriptSaved) return;
+-				const token = selectionGuard.current.capture(detail.id);
+-				if (token === void 0) return;
+-				const timer = window.setTimeout(() => {
+-					setScript(detail.id, scriptDraft).then((next) => {
+-						if (!selectionGuard.current.current(token)) return;
+-						setDetail(next);
+-						setScriptSaved(scriptDraft === next.script);
+-					}, (cause) => {
+-						if (selectionGuard.current.current(token)) setActionError(cause instanceof Error ? cause.message : t("empty.error"));
+-					});
+-				}, 700);
+-				return () => {
+-					window.clearTimeout(timer);
+-				};
+-			}, [
+-				detail?.id,
+-				scriptDraft,
+-				scriptSaved
+-			]);
++			const pendingScript = react.useRef();
++			function flushScript() {
++				const edit = pendingScript.current;
++				if (!edit || edit.started) return;
++				edit.started = true;
++				window.clearTimeout(edit.timer);
++				setScript(edit.id, edit.text).then((next) => {
++					if (pendingScript.current !== edit || !selectionGuard.current.current(edit.token)) return;
++					pendingScript.current = void 0;
++					setDetail(next);
++					setScriptSaved(true);
++				}, (cause) => {
++					if (pendingScript.current === edit && selectionGuard.current.current(edit.token)) {
++						edit.started = false;
++						setActionError(cause instanceof Error ? cause.message : t("empty.error"));
++					}
++				});
++			}
++			react.useLayoutEffect(() => () => {
++				flushScript();
++				pendingScript.current = void 0;
++			}, [selectedId]);
+ 			(0, react.useEffect)(() => {
+ 				if (!(detail?.burn.status === "running" || detail?.subtitleJob.status === "running" || detail?.coverJob.status === "running") || selectedId === null || !ready()) return;
+@@ -6637,9 +6638,15 @@
+ 						detail !== void 0 && tab === "script" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("textarea", {
+ 							className: "scriptEditor",
++							onBlur: flushScript,
+ 							value: scriptDraft,
+ 							placeholder: t("inspector.script.placeholder"),
+ 							onChange: (event) => {
+-								setScriptDraft(event.target.value);
+-								setScriptSaved(event.target.value === detail.script);
++								const token = selectionGuard.current.capture(detail.id);
++								if (token === void 0) return;
++								const text = event.target.value;
++								window.clearTimeout(pendingScript.current?.timer);
++								pendingScript.current = { id: detail.id, token, text, timer: window.setTimeout(flushScript, 700) };
++								setScriptDraft(text);
++								setScriptSaved(false);
+ 							}
+ 						}),
+@@ -6804,6 +6811,6 @@
+ 			return left.enabledPlatforms.length === right.enabledPlatforms.length && left.enabledPlatforms.every((platform, index) => platform === right.enabledPlatforms[index]);
+ 		}
+-		function CreatorSettingsCard({ t, ready, getSettings, setLibraryRoot, setProfile, setScriptRules, pickDirectory, getCapabilities, credentials }) {
+-			const [open, setOpen] = (0, react.useState)(false);
++		function CreatorSettingsCard({ hasSelection, t, ready, getSettings, setLibraryRoot, setProfile, setScriptRules, pickDirectory, getCapabilities, credentials }) {
++			const [open, setOpen] = (0, react.useState)(!hasSelection);
+ 			const [savedRoot, setSavedRoot] = (0, react.useState)("");
+ 			const [draftRoot, setDraftRoot] = (0, react.useState)("");
+@@ -6896,4 +6903,9 @@
+ 			const dirtyKeys = secrets.some((item) => item.nextValue.trim() !== "");
+ 			const dirty = dirtyRoot || dirtyProfile || dirtyRules || dirtyKeys;
++			const previousSelection = react.useRef(hasSelection);
++			react.useEffect(() => {
++				if (!dirty && previousSelection.current !== hasSelection) setOpen(!hasSelection);
++				previousSelection.current = hasSelection;
++			}, [hasSelection, dirty]);
+ 			const title = t("settings.title");
+ 			const onPick = async () => {
+@@ -7219,5 +7231,5 @@
+ 		const NS = "dsh.oil.creator";
+ 		const zh = {
+-			tab: "内容",
++			tab: "片库",
+ 			"tab.sessions": "会话",
+ 			"session.new.label": "新建会话",
+@@ -7398,5 +7410,5 @@
+ 			"inspector.cover.ready": "封面已生成",
+ 			"inspector.cover.failed": "封面生成失败",
+-			"inspector.cover.needKey": "先到设置 → 插件 → 内容工作台 填写 ZenMux API Key",
++			"inspector.cover.needKey": "先到片库 → 内容工作台 填写 ZenMux API Key",
+ 			"inspector.cover.needVideo": "先有成片才能生成封面",
+ 			"inspector.subtitle.generate": "生成字幕稿",
+@@ -7404,5 +7416,5 @@
+ 			"inspector.subtitle.generating": "字幕生成中",
+ 			"inspector.subtitle.failed": "字幕生成失败",
+-			"inspector.subtitle.needKey": "先到设置 → 插件 → 内容工作台 填写百炼 API Key",
++			"inspector.subtitle.needKey": "先到片库 → 内容工作台 填写百炼 API Key",
+ 			"inspector.subtitle.needVideo": "先有成片才能生成字幕"
+ 		};
+@@ -7587,5 +7599,5 @@
+ 			"inspector.cover.ready": "Covers ready",
+ 			"inspector.cover.failed": "Cover generation failed",
+-			"inspector.cover.needKey": "Add a ZenMux API key in Settings → Plugins → Content workbench",
++			"inspector.cover.needKey": "Add a ZenMux API key in Library → Content workbench",
+ 			"inspector.cover.needVideo": "A finished video is required to generate covers",
+ 			"inspector.subtitle.generate": "Generate subtitle draft",
+@@ -7593,5 +7605,5 @@
+ 			"inspector.subtitle.generating": "Generating subtitles",
+ 			"inspector.subtitle.failed": "Subtitle generation failed",
+-			"inspector.subtitle.needKey": "Add a Bailian API key in Settings → Plugins → Content workbench",
++			"inspector.subtitle.needKey": "Add a Bailian API key in Library → Content workbench",
+ 			"inspector.subtitle.needVideo": "A finished video is required to generate subtitles"
+ 		};
+@@ -7600,16 +7612,36 @@
+ 		registerPluginCss("dsh-oil-creator/ContentMainPanel.css", "[data-plugin=\"dsh-oil-creator\"][data-surface=\"sidebar\"].contentWorkspaceSection {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  --dsh-sidebar-inline-padding: 8px;\n}\n\n[data-plugin=\"dsh-oil-creator\"][data-surface=\"sidebar\"] .contentWorkspaceTitle {\n  flex: none;\n  padding: 0 8px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary);\n}\n");
+ 		//#endregion
+-		//#region src/client/settingsSlot.ts
+-		function registerCreatorSettingsCard(slots, component, options) {
+-			return slots.register({
+-				name: "settings.plugins.tab",
+-				id: options.id,
+-				order: options.order,
+-				label: options.label,
+-				locale: options.locale,
+-				inject: options.inject
+-			}, component);
+-		}
+-		//#endregion
++		registerPluginCss("dsh-oil-creator/Library.css", `
++[data-plugin="dsh-oil-creator"][data-surface="library"] {
++  container: oil-library / inline-size;
++}
++[data-plugin="dsh-oil-creator"][data-surface="sidebar"] .rowMeta {
++  flex-wrap: wrap;
++  row-gap: 2px;
++}
++[data-plugin="dsh-oil-creator"][data-surface="sidebar"] .statusPill {
++  min-width: 0;
++  height: auto;
++  white-space: normal;
++  overflow-wrap: anywhere;
++  text-align: left;
++  line-height: 16px;
++}
++@container oil-library (max-width: 800px) {
++  [data-plugin="dsh-oil-creator"][data-surface="sidebar"] .rowCover {
++    width: 32px;
++    height: 44px;
++  }
++  [data-plugin="dsh-oil-creator"][data-surface="settings-card"] .capabilityGrid {
++    grid-template-columns: minmax(0, 1fr);
++  }
++  [data-plugin="dsh-oil-creator"][data-surface="settings-card"]:not(.open) .description {
++    display: none;
++  }
++  [data-plugin="dsh-oil-creator"][data-surface="inspector"] .tabs {
++    gap: 12px;
++    flex-wrap: wrap;
++  }
++}`);
+ 		//#region src/client/index.tsx
+ 		function credentialsOf(ctx) {
+@@ -7625,5 +7657,9 @@
+ 			"remote",
+ 			"remote.credentials",
+-			"remote.session",
++			"remote.desktopFiles",
++			"inputTriggers",
++			"layout",
++			"sidebarRight",
++			"sidebarRightTabs",
+ 			"uiWorkspace"
+ 		];
+@@ -7641,4 +7677,6 @@
+ 			}, "dsh-oil-creator: chrome");
+ 			const remoteOf = () => ctx.get("remote.oilCreator");
++			// A reopened inspector waits for the outgoing edit to reach the same episode.
++			const scriptWrites = new Map();
+ 			const face = () => ({
+ 				ready: () => remoteOf() !== void 0,
+@@ -7652,4 +7690,5 @@
+ 				},
+ 				getContent: async (id) => {
++					await scriptWrites.get(id);
+ 					const remote = remoteOf();
+ 					if (remote === void 0) throw new Error("remote unavailable");
+@@ -7841,8 +7880,13 @@
+ 					const remote = remoteOf();
+ 					if (remote === void 0) throw new Error("remote unavailable");
+-					return unwrap(await remote.setScript({
+-						id,
+-						text
+-					}), "script failed");
++					const write = async () => unwrap(await remote.setScript({ id, text }), "script failed");
++					const previous = scriptWrites.get(id);
++					const writing = previous ? previous.then(write, write) : write();
++					scriptWrites.set(id, writing);
++					try {
++						return await writing;
++					} finally {
++						if (scriptWrites.get(id) === writing) scriptWrites.delete(id);
++					}
+ 				}
+ 			});
+@@ -7872,47 +7916,60 @@
+ 				});
+ 			}
+-			ctx.slots.inject("sidebar.workspaces.auxiliary", () => ctx.slots.register({
+-				name: "sidebar.workspaces.auxiliary",
+-				locale: NS
+-			}, ContentPanel));
++			function Library({ t, useSessions }) {
++				const [selected] = useSelectedContentId();
++				const h = react.createElement;
++				const settings = h(CreatorSettingsCard, { ...contentFace, t, hasSelection: selected !== null, credentials: credentialsOf(ctx) });
++				return h("section", {
++					"aria-label": t("tab"),
++					"data-plugin": "dsh-oil-creator",
++					"data-surface": "library",
++					style: { display: "grid", height: "100%", minHeight: 0, gridTemplateColumns: "minmax(200px, 28%) minmax(0, 1fr)" }
++				},
++					h("div", { style: { padding: "18px 4px 12px 12px", minHeight: 0, borderRight: "1px solid var(--dsw-alias-border-l1)" } },
++						h(ContentPanel)),
++					h("div", { style: { display: "flex", minHeight: 0, flexDirection: "column" } },
++						h("ul", { style: { margin: 0, listStyle: "none", overflow: "auto", padding: 16, maxHeight: selected === null ? "100%" : "48%" } }, settings),
++						selected !== null && h("div", { style: { flex: 1, minHeight: 0 } },
++							h(ContentInspector, { ...contentFace, t, useSessions, closeDetails: () => setSelectedContentId(null) }))));
++			}
+ 			ctx.effect(async () => {
+ 				const disposeRemote = await ctx.remote.$mount(TYPERT_REMOTE);
+-				if (ctx.fiber.state >= 5) {
++				if (ctx.fiber.state >= 4) {
+ 					await disposeRemote();
+ 					return () => {};
+ 				}
+ 				bumpProfile();
+-				const stopContent = ctx.slots.inject("workbench.content", () => {
+-					const stopWorkbench = bindProductWorkbench(() => ctx.get("yourBuddyWorkbench"));
+-					const disposeOccupant = ctx.slots.register({
+-						name: "workbench.content",
+-						locale: NS,
+-						inject: () => ({
+-							...face(),
+-							closeDetails: () => {
+-								setSelectedContentId(null);
+-							}
+-						})
+-					}, ContentInspector);
+-					return () => {
+-						disposeOccupant();
+-						stopWorkbench();
+-					};
++				const panel = "dsh-oil-creator";
++				const stopType = ctx.sidebarRightTabs.register({
++					id: panel, kind: panel, priority: "builtin", title: () => contentT("tab")
+ 				});
+-				const stopSettings = ctx.slots.inject("settings.plugins.tab", () => registerCreatorSettingsCard(ctx.slots, CreatorSettingsCard, {
+-					id: "dsh-oil-creator",
+-					order: 40,
+-					label: () => contentT("settings.title"),
+-					locale: NS,
+-					inject: () => ({
+-						...face(),
+-						credentials: credentialsOf(ctx)
+-					})
+-				}));
++				const stopTab = ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({
++					name: "sidebar.right.pane.tab", key: panel, locale: NS
++				}, Library));
++				const stopOpen = ctx.on("sidebar/open-panel", (id) => {
++					if (id !== panel) return;
++					const fromPanel = ctx.layout.panelInfo.getSnapshot().activePanelId !== null;
++					if (fromPanel) ctx.layout.selectPanel(null);
++					const sidebar = ctx.sidebarRight;
++					// No mounted Session yet. Let the sidebar open the standalone Library.
++					if (sidebar.mounted.getSnapshot() === void 0) return;
++					if (!fromPanel && sidebar.active()?.kind === panel && sidebar.isExpanded()) sidebar.toggleExpanded();
++					else sidebar.openTab(panel);
++					return true;
++				});
++				const stopContent = ctx.slots.inject("main", () => ctx.slots.register({
++					name: "main", key: panel, locale: NS
++				}, Library));
++				const stopSidebar = ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
++					name: "sidebar.panellist", id: panel, order: 18, locale: NS, label: () => contentT("tab")
++				}, ({ size }) => react.createElement(_deepseek_ai_dsh_client_ui_primitives.IconBrowseOutlineRegular, { size })));
+ 				const stopLive = startLibraryLiveSync(() => contentFace.getRevision());
+ 				return async () => {
+ 					stopLive();
+ 					stopContent();
+-					stopSettings();
++					stopSidebar();
++					stopOpen();
++					stopTab();
++					stopType();
+ 					await disposeRemote();
+ 				};
+--- a/skills/video-publisher/scripts/v2/run-platform.mjs
++++ b/skills/video-publisher/scripts/v2/run-platform.mjs
+@@ -42,5 +42,7 @@
+ function runEgo(script, onSpawn) {
+   return new Promise((resolve, reject) => {
+-    const child = spawn(process.env.VIDEO_PUBLISHER_V2_EGO_COMMAND || "ego-browser", ["nodejs"], { stdio: ["pipe", "pipe", "pipe"] });
++    const command = process.env.VIDEO_PUBLISHER_V2_EGO_COMMAND || "ego-browser";
++    const asScript = /\.(mjs|cjs|js)$/.test(command);
++    const child = spawn(asScript ? process.execPath : command, asScript ? [command, "nodejs"] : ["nodejs"], { stdio: ["pipe", "pipe", "pipe"] });
+     let releaseMember = () => {};
+     let settled = false;

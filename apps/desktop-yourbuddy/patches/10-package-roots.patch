@@ -1,0 +1,49 @@
+diff --git a/apps/desktop/scripts/prepare-package-set.ts b/apps/desktop/scripts/prepare-package-set.ts
+index 4cffa7018b..207c959e2e 100644
+--- a/apps/desktop/scripts/prepare-package-set.ts
++++ b/apps/desktop/scripts/prepare-package-set.ts
+@@ -67,4 +67,5 @@ function dependencyNames(manifest: Readonly<Record<string, unknown>>, section: s
+  * @param available - Packed packages indexed by package name.
+  * @param target - Platform and architecture of the installer payload.
++ * @param productRoots - Additional root packages selected by the product build.
+  * @returns Selected packages sorted by name.
+  */
+@@ -72,4 +73,5 @@ export function selectDesktopPackageClosure(
+   available: ReadonlyMap<string, PackedDesktopPackage>,
+   target: ReturnType<typeof desktopTargetPlatform>,
++  productRoots: readonly string[] = [],
+ ): PackedDesktopPackage[] {
+   const workspace = yaml.load(readFileSync(join(REPOSITORY_ROOT, 'pnpm-workspace.yaml'), 'utf8')) as { packages: string[] }
+@@ -96,5 +98,5 @@ export function selectDesktopPackageClosure(
+     }
+   }
+-  for (const name of ROOT_PACKAGES) {
++  for (const name of [...ROOT_PACKAGES, ...productRoots]) {
+     if (!available.has(name)) throw new Error(`desktop package set: packed inputs omit ${name}`)
+     visit(name)
+@@ -148,9 +150,11 @@ export function assertDesktopHostPackageFiles(files: readonly string[]): void {
+  * @param output - Destination package-set directory.
+  * @param target - Platform and architecture of the installer payload.
++ * @param productRoots - Additional root packages selected by the product build.
+  */
+ export function prepareDesktopPackageSet(
+   inputs: readonly string[], output: string, target: ReturnType<typeof desktopTargetPlatform>,
++  productRoots: readonly string[] = [],
+ ): void {
+-  const selected = selectDesktopPackageClosure(packedPackages(inputs), target)
++  const selected = selectDesktopPackageClosure(packedPackages(inputs), target, productRoots)
+   const host = selected.find(packed => packed.manifest.name === DESKTOP_HOST_PACKAGE)
+   if (host === undefined) throw new Error(`desktop package set: selected closure omits ${DESKTOP_HOST_PACKAGE}`)
+@@ -189,10 +193,10 @@ function main(): void {
+   ]
+   const { values } = parseArgs({
+-    options: { from: { type: 'string', multiple: true }, out: { type: 'string' } },
++    options: { from: { type: 'string', multiple: true }, out: { type: 'string' }, root: { type: 'string', multiple: true } },
+     allowPositionals: false,
+   })
+   const inputs = (values.from ?? defaultInputs).map(path => resolve(REPOSITORY_ROOT, path))
+   const output = values.out === undefined ? buildPaths.packageSet : resolve(REPOSITORY_ROOT, values.out)
+-  prepareDesktopPackageSet(inputs, output, desktopTargetPlatform(resolveDesktopBuildTarget()))
++  prepareDesktopPackageSet(inputs, output, desktopTargetPlatform(resolveDesktopBuildTarget()), values.root)
+   console.log(`desktop package set: prepared ${output}`)
+ }

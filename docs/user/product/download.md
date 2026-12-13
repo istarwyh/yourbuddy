@@ -14,8 +14,12 @@ If you used the Tauri edition, add your existing project folder as a workspace i
 
 ## Updates
 
-For manual upgrades, quit YourBuddy Desktop and replace `YourBuddy Desktop.app` in Applications with the copy from the new DMG. Check the release notes for the supported upgrade method.
+YourBuddy checks the stable release at startup and downloads a complete update in the background. When the update is ready, let tasks finish, quit with **⌘Q** and reopen the app to use the new version. Hiding the window keeps the app running. You can also choose **Check for Updates** from the macOS **YourBuddy Desktop** menu and follow the prompts to install and restart.
 
-The current DMG is ad-hoc signed, is not Apple-notarized, and has no in-app updater. The Tauri updater does not install this edition. For the fixed Tauri download link, see the [Tauri installation guide](installer.md).
+Already installed 0.5.0? If the application menu has no **Check for Updates** command, replace the app once. Quit, download the current DMG above and drag the app into Applications to replace the existing copy. Later updates use higher version numbers and keep the existing profile.
+
+Launch from a writable Applications folder. Keep working locally while offline. The app retries checks after connectivity returns. If a download fails, check the network and available disk space. Updates require room for both the disk image and a new copy of the app.
+
+YourBuddy verifies its release signature and the disk image checksum. The app uses ad-hoc signing and has no Apple notarization. The Tauri updater does not install this edition. For the older installer, see the [Tauri installation guide](installer.md).
 
 See [release status](releases.md) and the [release archives](../../releases/README.md) for tested configurations, checksums, and known limitations. Continue to [first use](start.md) after installation.

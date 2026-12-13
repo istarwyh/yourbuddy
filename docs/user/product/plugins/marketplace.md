@@ -10,14 +10,14 @@ Users can discover community plugins from the Plugins page, inspect their README
 
 ## Usage
 
-1. Open **Plugins → Included app plugin settings → Plugin marketplace**.
-2. Confirm that the detail page shows **Plugin management · web** and the **Search plugins…** field, then search and inspect a plugin.
+1. Open **Settings → Plugin Marketplace** in YourBuddy Desktop.
+2. Refresh the installed plugin list, then use the search field to find and inspect community plugins.
 
 A package exposes an installation confirmation only when one npm package unambiguously links to the selected repository and declares a DSH Bundle patch. Check the resulting status and restart YourBuddy through Application lifecycle. The AI explanation feature uses the configured default model.
 
 ## Entry point after upgrading
 
-With the bundled Marketplace `0.5.10`, **Settings → Plugin Marketplace** is replaced by the Plugins-page entry above. This is a change to the third-party plugin included in YourBuddy, not a separate DSH core release. If you used the old Settings entry, follow the usage steps to reach the search page.
+The 0.5.0 desktop adapter exposes Marketplace `0.5.10` in Settings and on its plugin details page. In the Tauri edition, use **Plugins → Included app plugin settings → Plugin marketplace**.
 
 ## Reason for default inclusion
 

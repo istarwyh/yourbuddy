@@ -1,0 +1,82 @@
+diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
+index 88e7352731d726695e97611f26162279bd571f55..ea464eefa7ab7c930b63655b9fe070443d233c42 100644
+--- a/apps/desktop/src/ipc.ts
++++ b/apps/desktop/src/ipc.ts
+@@ -126,6 +126,9 @@ export interface DshDesktopProductApi {
+ /** Main-window preload argument for a package distributed through manual DMG installs. */
+ export const NO_UPDATES_ARGUMENT = '--yourbuddy-no-updates'
+ 
++/** Immutable YourBuddy release version provided by the primary window. */
++export const PRODUCT_VERSION_ARGUMENT = '--yourbuddy-product-version='
++
+ /** Scheme of Desktop-owned application documents. */
+ export const SCHEME = 'dsh-app'
+ 
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 216a6a98f9962ed6df42da9e0a4ac3889d6f3b38..a8a88be9e2e496ce179cef0fde1bbce43fa416c5 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -37,7 +37,7 @@ import { installDesktopFileDrag } from './file-drag.ts'
+ import { installDesktopDirectoryPicker } from './directory-picker.ts'
+ import { installMicrophonePermissions } from './microphone-permissions.ts'
+ import { DesktopBackendController } from './backend-controller.ts'
+-import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
++import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, PRODUCT_VERSION_ARGUMENT, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+ import { readDeviceInfo } from './device-info.ts'
+ import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
+ import type { DesktopMessages } from './locale.ts'
+@@ -315,7 +315,12 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+     } : {}),
+     webPreferences: {
+       preload,
+-      ...(!updatesEnabled && primary ? { additionalArguments: [NO_UPDATES_ARGUMENT] } : {}),
++      ...(yourbuddy && primary ? {
++        additionalArguments: [
++          PRODUCT_VERSION_ARGUMENT + app.getVersion(),
++          ...updatesEnabled ? [] : [NO_UPDATES_ARGUMENT],
++        ],
++      } : {}),
+       nodeIntegration: false,
+       contextIsolation: true,
+       sandbox: true,
+diff --git a/apps/desktop/src/preload-app.ts b/apps/desktop/src/preload-app.ts
+index acb19ddd87040a21f0710f5e57af6dc74d9372a2..b05ebe13db2968aad1b854661cdeb796ebaf6824 100644
+--- a/apps/desktop/src/preload-app.ts
++++ b/apps/desktop/src/preload-app.ts
+@@ -4,7 +4,7 @@ import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/typ
+ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+ import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
+ import { contextBridge, ipcRenderer, webUtils } from 'electron'
+-import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
++import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, PRODUCT_VERSION_ARGUMENT, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
+ import { PLATFORM_IPC } from './platform-ipc.ts'
+ import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
+ import { syncNativeTheme } from './preload-theme.ts'
+@@ -96,7 +96,9 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
+   })
+   const workbench = (action: string, value?: unknown): Promise<unknown> =>
+     ipcRenderer.invoke(DESKTOP_IPC.yourBuddyWorkbench, action, value)
++  const productVersion = process.argv.find(arg => arg.startsWith(PRODUCT_VERSION_ARGUMENT))?.slice(PRODUCT_VERSION_ARGUMENT.length)
+   contextBridge.exposeInMainWorld('yourBuddyDesktop', {
++    productVersion,
+     environment: () => workbench('environment'),
+     previewEnvironment: (draft: unknown) => workbench('previewEnvironment', draft),
+     saveEnvironment: (draft: unknown) => workbench('saveEnvironment', draft),
+diff --git a/packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx b/packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx
+index c7db2745a689f4b614b7777ced046b06f7a27d70..5fab61fd47a52ec69a0dc7a9907a65e8c95683ea 100644
+--- a/packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx
++++ b/packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx
+@@ -35,7 +35,12 @@ export function CurrentVersionRow({ t, useChannel, unlock }: CurrentVersionRowPr
+     if (unlock === undefined) return
+     void unlock()
+   }, [unlock])
+-  const version = process.env.DSH_CLIENT_VERSION
++  const harnessVersion = process.env.DSH_CLIENT_VERSION
++  const desktop = (globalThis as typeof globalThis & { yourBuddyDesktop?: { productVersion?: string } }).yourBuddyDesktop
++  const version = desktop?.productVersion === undefined ? harnessVersion : [
++    'YourBuddy Desktop ' + desktop.productVersion,
++    ...(harnessVersion === undefined ? [] : ['DSH ' + harnessVersion]),
++  ].join(' · ')
+   if (version === undefined) return null
+   const state = snapshot.state
+   const canUnlock = unlock !== undefined

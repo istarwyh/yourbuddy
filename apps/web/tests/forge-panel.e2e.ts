@@ -1217,6 +1217,8 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await reviewDialog.getByRole('textbox', { name: '评审总结…', exact: true }).fill('需要补充边界检查')
   await compareOrRefreshGolden(join(EXPECTED, 'submit-review.expected.md'),
     await captureStableAria(page, '[role="dialog"][aria-label="提交评审"]', scaffold.workspaceCwd), MODE)
+  // The submitted comment fixture is dated October 9. Keep its relative label in the golden stable.
+  await page.clock.setFixedTime(Date.parse('2026-11-15T01:00:00Z'))
   await reviewDialog.getByRole('button', { name: '提交评审', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: '已提交评审' }).waitFor()
   await expect.poll(() => pendingThread.getByText('待提交', { exact: true }).count(), { timeout: 20_000 }).toBe(0)

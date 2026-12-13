@@ -107,7 +107,7 @@
     "title": "Do more than install plugins. Shape the workbench.",
     "desc": "Skills teach the workbench your workflows. Plugins add tools, services, and workbench interfaces. YourBuddy provides a useful foundation that each person can extend around their profession and habits.",
     "url": "plugins/",
-    "link_label": "Read about the included plugins",
+    "link_label": "Check the plugins for each edition",
     "items": [
       {
         "title": "Codex Auth",

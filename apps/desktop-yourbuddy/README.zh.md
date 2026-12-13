@@ -1,0 +1,106 @@
+---
+description: "在 Apple Silicon 上构建和测试 YourBuddy Electron 应用及配套更新产物。"
+---
+
+# YourBuddy Desktop 打包
+
+[English](README.md) | 中文
+
+## 摘要
+
+YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内含 DeepSeek Harness 桌面端、Host、托管运行时及 `product/pack.mjs` 选定的插件。`--dmg` 构建采用临时代码签名，未经 Apple 公证。YourBuddy 用 Ed25519 单独签署更新元数据。[升级行为](../../docs/tech/202612/release-updates.zh.md)
+
+## 构建支持自动升级的首个 DMG
+
+使用装有 Xcode、Rust、pnpm 及带 Node-API 头文件的 Node 24.22.3 或受支持更新版本的 Apple Silicon Mac。将[装配清单](assembly.json)固定的标签检出到独立目录。
+
+```sh
+git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.0 --dmg
+```
+
+构建将补丁依次应用到固定版本的源码，准备上游软件包。产品装配使用仓库快照、锁定版本的 npm 包和 YourBuddy 0.4.19 的可迁移 Harbor 运行环境。在 DSH 记录运行时文件清单前，构建会将插件组合包写入随包 CLI 的依赖。不要直接改生成的运行时。修改上游源码后完整构建，仅修改产品插件时可使用 `--refresh-product`。
+
+构建脚本编译[应用替换工具](update/Swap.swift)，将其放在 `Contents/Resources/yourbuddy-swap`。仅当上游源码、补丁、插件和运行时都未变动时才用 `--reuse-prepared`。独立的 `--manual` 选项会关闭更新。公开发行使用 `--dmg`。
+
+## 验证全新安装
+
+向[安装版冒烟测试](smoke-install.mjs)传入 DMG 和 Playwright 模块目录。测试挂载镜像，复制并校验应用，再用临时主目录启动。它检查工作台分栏、收起和恢复、全屏、文件保存、Git 差异和终端命令，还检查帮助、双预设、番茄钟、品牌保存、原生设置、Codex 可用性、插件市场、两个上下文插件、浏览器设置与后台进程、Harbor、片库脚本、设计草稿与预览。
+
+```sh
+node apps/desktop-yourbuddy/smoke-install.mjs \
+  /tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64.dmg \
+  /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+```
+
+测试保留 Chromium 沙箱，并通过本地代理拒绝外部 HTTP 请求。加上 `--media-desk`，可验证带有本地图片的日程草稿和重启后重新打开。加上 `--sign-in`，可用回环平台验收浏览器授权回跳和重启后的登录状态。加上 `--after-update 0.4.99`，可在隔离环境预置上一版的安装交接记录，并验证工作台首启确认。
+
+对解包后的应用单独检查菜单栏和 Codex。菜单栏测试拦截退出与重启请求。Codex 测试用本地服务模拟授权和模型响应。
+
+```sh
+node apps/desktop-yourbuddy/product/tray-smoke.mjs "/Applications/YourBuddy Desktop.app" /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+node apps/desktop-yourbuddy/product/codex-auth-smoke.mjs "/Applications/YourBuddy Desktop.app"
+```
+
+## 测试本地更新
+
+首次完整构建后，为两个测试版本使用同一组临时密钥和回环更新源。[冒烟测试](smoke-auto-update.mjs)在端口 4177 提供签名发行信息，在临时主目录内运行旧版，检查下载次数和退出时替换，再打开同一配置档。测试镜像单独存放在 `dmg-test-artifacts`。
+
+```sh
+keys=$(mktemp -d)
+node --input-type=module - "$keys" <<'JS'
+import { generateKeyPairSync } from 'node:crypto'
+import { writeFileSync } from 'node:fs'
+const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+writeFileSync(process.argv[2] + '/private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
+writeFileSync(process.argv[2] + '/public.pem', publicKey.export({ type: 'spki', format: 'pem' }))
+JS
+for version in 0.4.99 0.5.0
+do
+  node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg --reuse-prepared \
+    --feed http://127.0.0.1:4177/latest --test-public-key "$keys/public.pem"
+done
+testdir=/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-test-artifacts
+node apps/desktop-yourbuddy/smoke-auto-update.mjs \
+  "$testdir/0.4.99/mac-arm64/YourBuddy Desktop.app" \
+  "$testdir/0.5.0/yourbuddy-desktop-0.5.0-mac-arm64-local.dmg" \
+  /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright "$keys/private.pem"
+node --test apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
+```
+
+## 签署并发布下一版 DMG
+
+选用高于 GitHub Latest 的稳定版本号。在 `docs/releases/yourbuddy-electron-vX.Y.Z/` 准备双语归档，将面向用户的发行说明写入 `notes.md`。仓库只保存[公钥](update/public.pem)。匹配的 Ed25519 私钥保存在仓库外，通过 `--key` 传入路径。以下以 0.5.1 为例。
+
+```sh
+version=0.5.1
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version "$version" --dmg
+dmg="/tmp/yourbuddy-dsh/apps/desktop/.desktop-build/targets/mac-arm64/dmg-artifacts/$version/yourbuddy-desktop-$version-mac-arm64.dmg"
+node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key /path/to/private.pem
+```
+
+[发布脚本](update/release.mjs)默认仅打印带签名的发行说明，将可选占位符 `@SIZE@` 和 `@HASH@` 替换为字节数和 SHA-256。检查输出并测试 DMG。发布前，用具有写权限的账号登录 `gh`，把验收过的提交推到 `istarwyh/yourbuddy`。命令默认使用 `HEAD`，也可用 `--commit` 传入完整的提交 SHA。
+
+```sh
+node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key /path/to/private.pem --publish
+```
+
+加上 `--publish` 后，脚本会挂载镜像，检查应用、更新配置、替换工具和密钥。脚本要求使用新标签，只向草稿上传 DMG。核对上传摘要和发行说明后，再将草稿设为 Latest。草稿校验失败时，先检查留存的草稿再重试。发布后匿名验证下载并在发行归档记录结果。
+
+## 单独构建 Apple Developer ID 签名与公证版
+
+用 `CSC_LINK` 和 `CSC_KEY_PASSWORD` 提供 Apple Developer ID Application p12，再配置 `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` 和 `DSH_DESKTOP_MACOS_TEAM_ID`。按[上游配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-release-environment.mjs)设置一组 Apple 公证凭据。构建将证书导入临时钥匙串，沿用上游的 macOS 运行时签名与公证流程。
+
+```sh
+node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0 --release --feed https://updates.example.com/yourbuddy/mac-arm64/
+```
+
+将 `--feed` 设置为提供 ZIP 和更新元数据的 YourBuddy HTTPS 目录。应用、DMG 和更新产物存放在上游检出目录中 `apps/desktop/.desktop-build/targets/mac-arm64/artifacts/` 下按版本命名的目录，随后由发行流程发布。
+
+### Apple 签名版的 GitHub Actions
+
+构建前在 `docs/releases/yourbuddy-electron-vX.Y.Z/` 准备双语发行归档。[Electron 发布工作流](../../.github/workflows/yourbuddy-electron-release.yml) 从 `master` 运行。在仓库 Secrets 中配置 `CSC_LINK`（Base64 编码的 Developer ID Application p12）和 `CSC_KEY_PASSWORD`。在仓库 Variables 中配置 `DSH_DESKTOP_MACOS_SIGNING_IDENTITY`（证书名去掉 `Developer ID Application:` 前缀）和 `DSH_DESKTOP_MACOS_TEAM_ID`。公证可在 Secrets 中配置 `APPLE_ID` 与 `APPLE_APP_SPECIFIC_PASSWORD`，或配置 `APPLE_API_KEY`（`.p8` 文件内容）、`APPLE_API_KEY_ID` 与 `APPLE_API_ISSUER`。
+
+按目标版本运行 `build-candidate`。下载安装工作流生成的 DMG，验收签名应用和升级路径，记录运行编号及源码 SHA。再带上同一版本、运行编号及验收过的源码 SHA 运行 `publish-candidate`，发布不可变的发行产物并更新独立的 `yourbuddy-electron-updater` 更新源。
+
+Apple 签名版工作流可以切换 GitHub Latest。它发布 ZIP 更新元数据，发行说明中缺少 `--dmg` 客户端需要的 Ed25519 签名。单 DMG 通道应使用上方的发布脚本。

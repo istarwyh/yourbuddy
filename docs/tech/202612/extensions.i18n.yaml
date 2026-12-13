@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for extensions.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202612/extensions.md
+/:
+  en: 4ad6068e0073d95e
+  zh: fbdd7fb496227b67
+/workbench-and-plugins-for-the-yourbuddy-electron-release:
+  en: 2553f4641c70c6e3
+  zh: ff7fe5cadcf42c08
+/workbench-and-plugins-for-the-yourbuddy-electron-release/summary:
+  en: 576ffdcb83ac9166
+  zh: bbb9a3e00eaeebcd
+/workbench-and-plugins-for-the-yourbuddy-electron-release/table-of-contents:
+  en: b1508d340b30c942
+  zh: f900023800b78867
+/workbench-and-plugins-for-the-yourbuddy-electron-release/first-release-workflows:
+  en: 9bfadf2b1829375a
+  zh: c345e3fe7b55d8e2
+/workbench-and-plugins-for-the-yourbuddy-electron-release/workbench-integration:
+  en: f5dabfac8eed07d5
+  zh: 98fbf554a4555b4c
+/workbench-and-plugins-for-the-yourbuddy-electron-release/bundled-plugin-choices:
+  en: e41ac5480af77247
+  zh: a646d69cacbcbfde
+/workbench-and-plugins-for-the-yourbuddy-electron-release/packaging-and-verification:
+  en: e1c507205b84f9f5
+  zh: 1004e96d605c9f7e
+/workbench-and-plugins-for-the-yourbuddy-electron-release/dev-note:
+  en: 97fbbc8a8676641d
+  zh: 9a8a89d86d9d2221

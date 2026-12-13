@@ -107,7 +107,7 @@
     "title": "不只是安装插件，而是塑造工作台。",
     "desc": "Skill 让工作台学会你的流程，Plugin 为它增加工具、服务和界面。YourBuddy 先提供一个可用的基础，再让每个人按自己的专业与习惯继续扩展。",
     "url": "plugins/",
-    "link_label": "了解默认插件与来源",
+    "link_label": "查看各版本的随包插件",
     "items": [
       {
         "title": "Codex Auth",

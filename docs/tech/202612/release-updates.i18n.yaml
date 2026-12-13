@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for release-updates.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202612/release-updates.md
+/:
+  en: 6628bc450d0f8239
+  zh: ce1f8475da1bb091
+/continuous-compatibility-and-automatic-updates-for-yourbuddy:
+  en: 16b48fe3d2f5e135
+  zh: e750e88b755be5d6
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/product-behavior:
+  en: 20ebcc915d9b3f46
+  zh: e92d84b4403d8c38
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/from-an-upstream-release-to-a-yourbuddy-update:
+  en: 40f8cd1a01a3d07d
+  zh: fdae3377e12660d6
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/release-metadata:
+  en: 9e73d8c3b678edb9
+  zh: a0cc58fc0044b144
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/preparing-and-installing-an-update:
+  en: 5a5ae3db29984b3b
+  zh: 07e48019533a83b8
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/recovery-limits:
+  en: f9187841002ab937
+  zh: 1af06a19382900b8
+/continuous-compatibility-and-automatic-updates-for-yourbuddy/release-acceptance:
+  en: 26ff0cddab0dbae0
+  zh: 8f75c272ea32fa1e

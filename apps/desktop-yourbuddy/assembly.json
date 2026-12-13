@@ -1,0 +1,12 @@
+{
+  "upstream": {
+    "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
+    "tag": "dsh-v0.3.0-rc.1",
+    "commit": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87"
+  },
+  "productName": "YourBuddy Desktop",
+  "appId": "io.github.istarwyh.yourbuddy.desktop",
+  "protocol": "yourbuddy-desktop",
+  "target": "mac-arm64",
+  "channel": "stable"
+}

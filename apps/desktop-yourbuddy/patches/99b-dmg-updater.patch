@@ -1,0 +1,637 @@
+diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
+index ea464eefa7..b497029724 100644
+--- a/apps/desktop/src/ipc.ts
++++ b/apps/desktop/src/ipc.ts
+@@ -116,7 +116,7 @@ export interface DshDesktopProductApi {
+   readonly textures: SharedTextureClientExport
+   /** In-app updates for packages with an update feed. */
+   readonly updates: {
+-    readonly channels: DesktopChannelBridge
++    readonly channels: DesktopChannelBridge | undefined
+     status(): Promise<DesktopUpdatePresentation>
+     open(): Promise<void>
+     subscribe(listener: (state: DesktopUpdatePresentation) => void): () => void
+@@ -126,6 +126,9 @@ export interface DshDesktopProductApi {
+ /** Main-window preload argument for a package distributed through manual DMG installs. */
+ export const NO_UPDATES_ARGUMENT = '--yourbuddy-no-updates'
+ 
++/** A single-image distribution has no selectable preview channel. */
++export const STABLE_ONLY_ARGUMENT = '--yourbuddy-stable-only'
++
+ /** Immutable YourBuddy release version provided by the primary window. */
+ export const PRODUCT_VERSION_ARGUMENT = '--yourbuddy-product-version='
+ 
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index f7ac58ed7c..32c1507e25 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -38,7 +38,8 @@ import { installDesktopFileDrag } from './file-drag.ts'
+ import { installDesktopDirectoryPicker } from './directory-picker.ts'
+ import { installMicrophonePermissions } from './microphone-permissions.ts'
+ import { DesktopBackendController } from './backend-controller.ts'
+-import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, PRODUCT_VERSION_ARGUMENT, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
++import { YourBuddyDmg, type DmgSource } from './yourbuddy-dmg.ts'
++import { DESKTOP_IPC, STABLE_ONLY_ARGUMENT, NO_UPDATES_ARGUMENT, PRODUCT_VERSION_ARGUMENT, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+ import { readDeviceInfo } from './device-info.ts'
+ import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
+ import type { DesktopMessages } from './locale.ts'
+@@ -85,11 +86,13 @@ const manifest = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'),
+   readonly yourbuddyProfileBundles?: readonly string[]
+   readonly yourbuddyLocalBuild?: boolean
+   readonly yourbuddyAutoUpdate?: boolean
++  readonly yourbuddyDmgUpdate?: DmgSource
+ }
+ const yourbuddy = manifest.yourbuddyProfileBundles !== undefined
+ const updatesEnabled = !yourbuddy || manifest.yourbuddyAutoUpdate !== false
+ const desktopProtocol = yourbuddy ? 'yourbuddy-desktop' : 'dsh'
+ const yourbuddyEnvironment = yourbuddy ? configureYourBuddyPaths(app, manifest.yourbuddyLocalBuild === true, desktopProtocol) : {}
++const dmg = app.isPackaged && manifest.yourbuddyDmgUpdate ? new YourBuddyDmg(manifest.yourbuddyDmgUpdate) : undefined
+ const updateIntent = app.isPackaged && manifest.yourbuddyAutoUpdate === true
+   ? new YourBuddyUpdateIntent(app.getPath('userData'), app.getVersion()) : undefined
+ 
+@@ -337,6 +340,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+         additionalArguments: [
+           PRODUCT_VERSION_ARGUMENT + app.getVersion(),
+           ...updatesEnabled ? [] : [NO_UPDATES_ARGUMENT],
++          ...dmg ? [STABLE_ONLY_ARGUMENT] : [],
+         ],
+       } : {}),
+       nodeIntegration: false,
+@@ -812,7 +816,8 @@ async function main(): Promise<void> {
+ 
+   const defaultChannel = manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
+   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
+-  const initialChannel = await channelSettings.load()
++  const initialChannel = dmg ? { kind: 'ready', channel: 'stable', unlocked: false, configVersion: '0' } as const
++    : await channelSettings.load()
+   let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
+   channelState = {
+     channel: initialChannel.kind === 'ready' ? initialChannel.channel : null,
+@@ -901,13 +906,14 @@ async function main(): Promise<void> {
+       }
+       return true
+     },
+-    undefined, undefined, undefined,
++    undefined, dmg ? () => true : undefined, undefined,
+     (success, reason) => { void track('desktop_upgrade_download_result', { is_success: success, ...reason === undefined ? {} : { error_reason: reason } }) },
+     updateChannel,
+     undefined,
+     () => ({ configVersion, unlocked: channelState?.unlocked ?? false, bundledDshVersion: readBundledDshVersion() }),
+     updateIntent !== undefined,
+     version => updateIntent?.canInstall(version, updates.selectedChannel) === true,
++    dmg,
+   )
+ 
+   if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
+@@ -980,6 +986,7 @@ async function main(): Promise<void> {
+     }
+     if (backend.host !== undefined && !recovery.active && await updateIntent?.markWorkspaceMounted()) {
+       updateJournal?.action('updated-workspace-mounted')
++      await dmg?.discard().catch((error: unknown) => { console.warn('YourBuddy backup cleanup failed', error) })
+       void updateSchedule.check().catch((error: unknown) => { console.warn(error) })
+     }
+   })
+@@ -1350,7 +1357,7 @@ async function main(): Promise<void> {
+   }
+ 
+   const automaticCheck = (): void => {
+-    if (!updatesEnabled || quitting) return
++    if (!updatesEnabled || quitting || updateIntent?.awaitingWorkspaceFrom !== undefined) return
+     void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
+     void updateSchedule.check().catch((error: unknown) => { console.error(error) })
+   }
+@@ -1760,7 +1767,7 @@ async function main(): Promise<void> {
+     updateSchedule.dispose()
+     updateDialog.dispose()
+     mandatoryUI?.dispose()
+-    void Promise.all([stopOperationReports(), Promise.resolve(mandatoryPolicy?.dispose()).then(() => policyAuth?.dispose()),
++    void Promise.all([dmg?.close() ?? Promise.resolve(), stopOperationReports(), Promise.resolve(mandatoryPolicy?.dispose()).then(() => policyAuth?.dispose()),
+       backend.close().then(async () => { await operationJournal?.drain(500) }, async (error: unknown) => {
+         await operationJournal?.drain(500)
+         throw error
+@@ -1879,6 +1886,11 @@ const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimary
+ 
+ if (ownsDesktopInstance) void app.whenReady().then(async () => {
+   await updateIntent?.load()
++  if (dmg) {
++    try {
++      if (await dmg.load(updateIntent?.awaitingWorkspaceFrom !== undefined)) return
++    } catch (error) { console.warn('YourBuddy update recovery could not run', error) }
++  }
+   await main()
+ }).catch(async (error: unknown) => {
+   const message = error instanceof Error ? error.message : String(error)
+diff --git a/apps/desktop/src/preload-app.ts b/apps/desktop/src/preload-app.ts
+index b05ebe13db..190feadc72 100644
+--- a/apps/desktop/src/preload-app.ts
++++ b/apps/desktop/src/preload-app.ts
+@@ -4,7 +4,7 @@ import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/typ
+ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+ import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
+ import { contextBridge, ipcRenderer, webUtils } from 'electron'
+-import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, PRODUCT_VERSION_ARGUMENT, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
++import { DESKTOP_IPC, NO_UPDATES_ARGUMENT, STABLE_ONLY_ARGUMENT, PRODUCT_VERSION_ARGUMENT, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
+ import { PLATFORM_IPC } from './platform-ipc.ts'
+ import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
+ import { syncNativeTheme } from './preload-theme.ts'
+@@ -68,7 +68,7 @@ function createProductApi(): DshDesktopProductApi {
+     },
+     textures: createSharedTextureClientExport(ipcRenderer),
+     updates: process.argv.includes(NO_UPDATES_ARGUMENT) ? undefined : {
+-      channels: {
++      channels: process.argv.includes(STABLE_ONLY_ARGUMENT) ? undefined : {
+         get: () => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelGet) as Promise<DesktopChannelState>,
+         set: channel => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelSet, channel) as Promise<DesktopChannelChangeResult>,
+         unlockNightly: () => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelUnlock) as Promise<DesktopChannelChangeResult>,
+diff --git a/apps/desktop/src/update-coordinator.ts b/apps/desktop/src/update-coordinator.ts
+index 8af46e23f5..4420eead51 100644
+--- a/apps/desktop/src/update-coordinator.ts
++++ b/apps/desktop/src/update-coordinator.ts
+@@ -14,10 +14,17 @@ import type { DesktopUpdateConfigVersion } from './update-settings.ts'
+ import { selectUpdateChannel } from './updates/electron-updater/channel.ts'
+ import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
+ import { DesktopInstallerHandoff } from './updates/electron-updater/handoff.ts'
++import type { YourBuddyDmg } from './yourbuddy-dmg.ts'
+ import { withinUpdateWindow } from './yourbuddy-update-intent.ts'
+ 
+ const { autoUpdater } = electronUpdater
+ 
++interface CheckedRelease {
++  isUpdateAvailable: boolean
++  updateInfo: { version: string }
++  cancellationToken?: UpdateCheckResult['cancellationToken']
++}
++
+ /** Whether installation follows explicit confirmation, a normal quit, or an unopened workspace. */
+ export type DesktopUpdateInstallTrigger = 'manual' | 'quit' | 'startup'
+ 
+@@ -33,20 +40,20 @@ export class DesktopUpdateCoordinator {
+   private cancellation: UpdateCheckResult['cancellationToken']
+   private configurationError: 'startup' | 'cleanup' | undefined
+   private checkOperation: Promise<DesktopUpdateState> | undefined
+-  private eligibilityOperation: Promise<UpdateCheckResult | null> | undefined
++  private eligibilityOperation: Promise<CheckedRelease | null> | undefined
+   private downloadOperation: Promise<DesktopUpdateState> | undefined
+   private installOperation: Promise<DesktopUpdateState> | undefined
+   private handoff: DesktopInstallerHandoff | undefined
+   private handoffCleanup: Promise<void> | undefined
+   private failedHandoff: { version: string; channel: DesktopUpdateChannel } | undefined
+ 
+-  private readonly onProgress = (progress: ProgressInfo): void => {
++  private readonly onProgress = (progress: Pick<ProgressInfo, 'percent'>): void => {
+     if (this.downloadGeneration !== this.generation || this.downloadOperation === undefined || this.downloaded) return
+     const percent = Math.min(100, Math.max(0, progress.percent))
+     this.setState({ phase: percent >= 100 ? 'verifying' : 'downloading', ...this.target(), percent })
+   }
+ 
+-  private readonly onDownloaded = (info: UpdateInfo): void => {
++  private readonly onDownloaded = (info: Pick<UpdateInfo, 'version'>): void => {
+     if (this.downloadGeneration !== this.generation || this.downloadOperation === undefined || info.version !== this.candidate) return
+     this.release = { kind: 'downloaded', version: info.version }
+   }
+@@ -67,6 +74,7 @@ export class DesktopUpdateCoordinator {
+    * @param discard - Clears settled library targets and platform resources before another channel is used.
+    * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
+    * @param automaticallyDownload - Whether ordinary checks should retrieve eligible updates.
++   * @param dmg - Optional single-image macOS distribution, sharing the same task and restart coordination.
+    * @param automaticTargetAllowed - Product policy for background downloads, including past attempts.
+    */
+   constructor(
+@@ -85,7 +93,9 @@ export class DesktopUpdateCoordinator {
+     },
+     private readonly automaticallyDownload = false,
+     private readonly automaticTargetAllowed: (version: string) => boolean = () => true,
++    private readonly dmg?: YourBuddyDmg,
+   ) {
++    if (dmg !== undefined) return
+     if (updater === autoUpdater) {
+       // electron-updater omits this internal transport property from its public declarations.
+       // Real-Electron qualification exercises the pinned dependency integration.
+@@ -150,6 +160,7 @@ export class DesktopUpdateCoordinator {
+     persist: () => Promise<void>,
+   ): Promise<'applied' | 'unchanged'> {
+     this.assertLive()
++    if (this.dmg) return Promise.reject(new Error('YourBuddy DMG supports only the stable channel'))
+     if (this.installOperation !== undefined || this.current.phase === 'installing' || this.release.kind === 'handed-off') {
+       return Promise.reject(new Error('desktop update: installation is in progress'))
+     }
+@@ -222,7 +233,10 @@ export class DesktopUpdateCoordinator {
+       if (version !== this.candidate) throw new Error('desktop update: download confirmation is stale')
+       this.setState({ phase: 'downloading', version, percent: 0 })
+       try {
+-        await this.updater.downloadUpdate(this.cancellation)
++        if (this.dmg) {
++          await this.dmg.prepare(version, percent => { this.onProgress({ percent }) })
++          this.onDownloaded({ version })
++        } else await this.updater.downloadUpdate(this.cancellation)
+         if (generation !== this.generation || this.disposed) return this.current
+         if (!this.downloaded) throw new Error('desktop update: platform preparation did not report readiness')
+         this.downloadResult?.(true)
+@@ -252,14 +266,16 @@ export class DesktopUpdateCoordinator {
+     if (trigger !== 'manual' && !this.automaticallyDownload) return this.current
+     this.installOperation ??= Promise.resolve().then(async () => {
+       try {
+-        if (this.automaticallyDownload && trigger !== 'startup' && !await this.targetStillOffered(version)) return this.current
++        if (this.automaticallyDownload && trigger !== 'startup' && !await this.targetStillOffered(version, trigger === 'manual')) return this.current
+         this.setState({ phase: 'installing', version })
+         if (!await this.beforeRestart(trigger, version)) return this.setState({ phase: 'ready', version })
+         this.assertLive()
+         this.release = { kind: 'handed-off', version }
+         const restart = trigger !== 'quit'
+-        if (this.automaticallyDownload) this.updater.autoRunAppAfterInstall = restart
+-        if (this.automaticallyDownload) {
++        if (this.dmg) {
++          await this.dmg.install(version, restart)
++        } else if (this.automaticallyDownload) {
++          this.updater.autoRunAppAfterInstall = restart
+           this.handoff = new DesktopInstallerHandoff(this.updater)
+           this.handoff.start(restart)
+         } else this.updater.quitAndInstall(true, restart)
+@@ -275,6 +291,10 @@ export class DesktopUpdateCoordinator {
+   /** Remove owned listeners and prevent pending library operations from publishing into closed UI. */
+   dispose(): void {
+     this.disposed = true
++    if (this.dmg) {
++      void this.dmg.close().catch((error: unknown) => { console.warn(error) })
++      return
++    }
+     this.updater.off('download-progress', this.onProgress)
+     this.updater.off('update-downloaded', this.onDownloaded)
+     // Pending updater promises can still emit EventEmitter errors during shutdown.
+@@ -307,6 +327,10 @@ export class DesktopUpdateCoordinator {
+ 
+   private failInstall(error: unknown): DesktopUpdateState {
+     const failure = this.failure(error, 'install')
++    if (this.dmg && this.release.kind === 'handed-off') {
++      this.failedHandoff = { version: this.release.version, channel: this.channel }
++      this.release = { kind: 'none' }
++    }
+     const handoff = this.handoff
+     if (this.release.kind === 'handed-off' && handoff !== undefined) {
+       this.failedHandoff = { version: this.release.version, channel: this.channel }
+@@ -339,18 +363,27 @@ export class DesktopUpdateCoordinator {
+     return this.candidate === undefined ? {} : { version: this.candidate }
+   }
+ 
+-  private async targetStillOffered(version: string): Promise<boolean> {
+-    this.eligibilityOperation ??= this.updater.checkForUpdates().catch((error: unknown) => {
++  private async checkRelease(refresh: boolean): Promise<CheckedRelease | null> {
++    if (!this.dmg) return this.updater.checkForUpdates()
++    const next = await this.dmg.check(refresh)
++    return { isUpdateAvailable: next !== undefined, updateInfo: { version: next ?? this.currentVersion() },
++      cancellationToken: undefined }
++  }
++
++  private async targetStillOffered(version: string, manual: boolean): Promise<boolean> {
++    this.eligibilityOperation ??= this.checkRelease(true).catch((error: unknown) => {
+       console.warn('YourBuddy update: could not refresh the prepared release', error)
+       return null
+     }).finally(() => { this.eligibilityOperation = undefined })
+-    const result = await withinUpdateWindow(this.eligibilityOperation)
++    const result = manual && this.dmg ? await this.eligibilityOperation : await withinUpdateWindow(this.eligibilityOperation)
++    if (manual && this.dmg && result === null) throw new Error('Could not refresh the YourBuddy release')
+     this.assertLive()
+     if (result == null) return false
+     if (result.isUpdateAvailable && result.updateInfo.version === version) return true
+     this.release = { kind: 'none' }
+     this.cancellation = undefined
+-    await this.discard(this.updater)
++    if (this.dmg) await this.dmg.discard()
++    else await this.discard(this.updater)
+     this.setState({ phase: 'idle' })
+     return false
+   }
+@@ -360,7 +393,7 @@ export class DesktopUpdateCoordinator {
+     try {
+       this.assertLive()
+       if (!this.enabled()) throw new Error('desktop update: this application has no packaged update source')
+-      const result = await this.updater.checkForUpdates()
++      const result = await this.checkRelease(false)
+       if (generation !== this.generation || this.disposed) return this.current
+       if (result === null) throw new Error('desktop update: no check result was returned')
+       this.cancellation = result.cancellationToken
+diff --git a/apps/desktop/src/yourbuddy-dmg-feed.ts b/apps/desktop/src/yourbuddy-dmg-feed.ts
+new file mode 100644
+index 0000000000..0fd44456f5
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-dmg-feed.ts
+@@ -0,0 +1,38 @@
++/** Signed release descriptor carried in the same GitHub release as the single DMG. */
++import { verify } from 'node:crypto'
++import { gt, valid } from 'semver'
++import { z } from 'zod'
++
++const descriptor = z.object({
++  version: z.string(), size: z.number().int().positive(), sha256: z.string().regex(/^[a-f0-9]{64}$/u),
++})
++const release = z.object({
++  tag_name: z.string(),
++  body: z.string().nullable(),
++  assets: z.array(z.object({ name: z.string(), size: z.number(), browser_download_url: z.string() })),
++})
++
++/** Immutable identity of an offered disk image. */
++export type DmgOffer = z.infer<typeof descriptor> & { url: string }
++
++/**
++ * Select a newer stable Desktop DMG authenticated by the public key in the installed app.
++ * @param response - Latest release from the configured repository.
++ * @param installed - Installed app version.
++ * @param publicKey - Pinned Ed25519 key in SPKI PEM format.
++ * @returns Candidate image, or undefined when this release cannot advance the installed version.
++ */
++export function readDmgOffer(response: unknown, installed: string, publicKey: string): DmgOffer | undefined {
++  const { tag_name: tag, body, assets } = release.parse(response)
++  const version = /^yourbuddy-electron-v(\d+\.\d+\.\d+)$/u.exec(tag)?.[1]
++  if (!version || !valid(version) || !gt(version, installed)) return undefined
++  const lines = (body ?? '').split(/\r?\n/u).filter(line => line.startsWith('<!-- yourbuddy-desktop-v1 '))
++  const match = lines.length === 1 && /^<!-- yourbuddy-desktop-v1 (\S+)\.(\S+) -->$/u.exec(lines[0]!)
++  if (!match) throw new Error('Missing YourBuddy update signature')
++  const payload = Buffer.from(match[1]!, 'base64')
++  if (!verify(null, payload, publicKey, Buffer.from(match[2]!, 'base64'))) throw new Error('Invalid YourBuddy update signature')
++  const image = descriptor.parse(JSON.parse(payload.toString('utf8')))
++  const asset = assets.find(item => item.name === `yourbuddy-desktop-${version}-mac-arm64.dmg`)
++  if (image.version !== version || !asset || asset.size !== image.size) throw new Error('YourBuddy release and disk image do not match')
++  return { ...image, url: asset.browser_download_url }
++}
+diff --git a/apps/desktop/src/yourbuddy-dmg.ts b/apps/desktop/src/yourbuddy-dmg.ts
+new file mode 100644
+index 0000000000..df9de085f8
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-dmg.ts
+@@ -0,0 +1,235 @@
++/** Download and prepare a complete YourBuddy application beside the running copy. */
++import { execFile, spawn } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { once } from 'node:events'
++import { copyFile, mkdir, mkdtemp, open, readFile, rm, rmdir } from 'node:fs/promises'
++import { createRequire } from 'node:module'
++import { tmpdir } from 'node:os'
++import { basename, dirname, join, resolve } from 'node:path'
++import { promisify } from 'node:util'
++import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
++import { app, net } from 'electron'
++import { z } from 'zod'
++import { readDmgOffer, type DmgOffer } from './yourbuddy-dmg-feed.ts'
++
++const run = promisify(execFile)
++
++// Electron treats app.asar as a virtual directory. Use its unmodified filesystem for complete bundle removal.
++async function removeStage(directory: string): Promise<void> {
++  const raw: typeof import('node:fs') = createRequire(import.meta.url)('original-fs')
++  await raw.promises.rm(directory, { recursive: true, force: true })
++}
++const tools = { env: { PATH: '/usr/bin:/bin:/usr/sbin:/sbin' }, timeout: 180_000 }
++const stageSchema = z.object({
++  folder: z.string().regex(/^\.yourbuddy-update-[a-zA-Z0-9]{6}$/u),
++  original: z.string(), installed: z.string(), target: z.string(), digest: z.string(),
++  phase: z.enum(['copying', 'ready', 'handoff', 'booting']),
++})
++type Stage = z.infer<typeof stageSchema>
++
++/** Build-time stable channel. Only local builds use the loopback test endpoint and key. */
++export interface DmgSource { readonly endpoint: string; readonly publicKey: string }
++
++async function transfer(image: DmgOffer, file: string, signal: AbortSignal, progress: (percent: number) => void): Promise<void> {
++  const response = await net.fetch(image.url, { signal, credentials: 'omit', cache: 'no-store' })
++  if (!response.ok || response.body === null) throw new Error(`YourBuddy download HTTP ${response.status}`)
++  const digest = createHash('sha256')
++  let bytes = 0
++  let reported = 0
++  const out = await open(file, 'wx', 0o600)
++  const reader = response.body.getReader()
++  try {
++    while (true) {
++      const part = await reader.read()
++      if (part.done) break
++      bytes += part.value.byteLength
++      if (bytes > image.size) throw new Error('Unexpected YourBuddy disk image size')
++      digest.update(part.value)
++      await out.writeFile(part.value)
++      const percent = Math.floor(bytes * 100 / image.size)
++      if (percent > reported) {
++        reported = percent
++        progress(percent)
++      }
++    }
++  } finally {
++    await out.close()
++    reader.releaseLock()
++  }
++  if (bytes !== image.size || digest.digest('hex') !== image.sha256) throw new Error('YourBuddy disk image checksum mismatch')
++}
++
++async function extract(file: string, target: string, signal: AbortSignal): Promise<void> {
++  const mount = await mkdtemp(join(tmpdir(), 'yourbuddy-mount-'))
++  try {
++    await run('/usr/bin/hdiutil', ['attach', file, '-readonly', '-nobrowse', '-noautoopen', '-mountpoint', mount], tools)
++    try {
++      signal.throwIfAborted()
++      await run('/usr/bin/ditto', [join(mount, 'YourBuddy Desktop.app'), target], { ...tools, signal })
++    } finally {
++      await run('/usr/bin/hdiutil', ['detach', mount], tools)
++    }
++  } finally {
++    await rmdir(mount).catch((error: unknown) => { console.warn('YourBuddy mount still busy', error) })
++  }
++}
++
++async function checkApp(path: string, version: string, signal: AbortSignal): Promise<void> {
++  const field = async (name: string): Promise<string> =>
++    (await run('/usr/bin/plutil', ['-extract', name, 'raw', join(path, 'Contents/Info.plist')], tools)).stdout.trim()
++  if (await field('CFBundleIdentifier') !== 'io.github.istarwyh.yourbuddy.desktop'
++    || await field('CFBundleShortVersionString') !== version) throw new Error('Unexpected YourBuddy application')
++  await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', path], { ...tools, signal })
++}
++
++/** A single prepared copy belongs to this installation and stays available until the workspace acknowledges startup. */
++export class YourBuddyDmg {
++  private readonly root = join(app.getPath('userData'), 'desktop')
++  private readonly record = join(this.root, 'yourbuddy-dmg-stage.json')
++  private readonly current = resolve(process.execPath, '../../..')
++  private readonly installed = app.getVersion()
++  private readonly stop = new AbortController()
++  private stage?: Stage
++  private offer: DmgOffer | undefined
++  private copying: Promise<void> | undefined
++
++  /** @param source - The release endpoint and the key shipped by this build. */
++  constructor(private readonly source: DmgSource) {}
++
++  private directory(stage: Stage): string { return join(dirname(this.current), stage.folder) }
++  private target(stage: Stage): string { return join(this.directory(stage), 'YourBuddy Desktop.app') }
++
++  private async save(stage: Stage): Promise<void> {
++    await mkdir(this.root, { recursive: true })
++    await writeFileAtomic(this.record, JSON.stringify(stage), { mode: 0o600 })
++    this.stage = stage
++  }
++
++  /** Retire only a private stage created for this exact installation. */
++  async discard(): Promise<void> {
++    if (!this.stage) return
++    await removeStage(this.directory(this.stage))
++    await rm(this.record, { force: true })
++    delete this.stage
++  }
++
++  /**
++   * Recover a prepared download or undo a previous launch that ended before mounting the workbench.
++   * @param awaiting - Whether the update receipt still needs a workspace acknowledgement.
++   * @returns True if recovery is taking ownership of startup.
++   */
++  async load(awaiting: boolean): Promise<boolean> {
++    let text
++    try { text = await readFile(this.record, 'utf8') } catch (error) {
++      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error
++      return false
++    }
++    const stage = stageSchema.parse(JSON.parse(text))
++    if (stage.original !== this.current) return false
++    this.stage = stage
++    if (stage.target === this.installed && awaiting) {
++      if (stage.phase === 'booting') {
++        await checkApp(this.target(stage), stage.installed, this.stop.signal)
++        await this.swap(stage, 'restore')
++        return true
++      }
++      await this.save({ ...stage, phase: 'booting' })
++    } else if (stage.installed !== this.installed || stage.phase !== 'ready') {
++      await this.discard()
++    }
++    return false
++  }
++
++  /**
++   * @param refresh - Revalidate the already prepared target just before installation.
++   * @returns The version eligible for this check or undefined if none is offered.
++   */
++  async check(refresh = false): Promise<string | undefined> {
++    const response = await net.fetch(this.source.endpoint, {
++      credentials: 'omit', cache: 'no-store',
++      signal: AbortSignal.any([this.stop.signal, AbortSignal.timeout(15_000)]),
++      headers: { Accept: 'application/vnd.github+json' },
++    })
++    if (!response.ok) throw new Error(`YourBuddy release HTTP ${response.status}`)
++    const offer = readDmgOffer(await response.json(), this.installed, this.source.publicKey)
++    if (refresh) return offer && this.stage?.digest === offer.sha256 ? offer.version : undefined
++    this.offer = offer
++    if (this.stage?.phase === 'ready' && this.stage.digest !== offer?.sha256) await this.discard()
++    return offer?.version
++  }
++
++  /**
++   * @param version - Release selected by the update coordinator.
++   * @param progress - Percent of the disk image received.
++   * @returns Preparation completion for the selected version.
++   */
++  prepare(version: string, progress: (percent: number) => void): Promise<void> {
++    const offer = this.offer
++    if (!offer || version !== offer.version) throw new Error('YourBuddy release is no longer selected')
++    return this.copying ??= this.copy(offer, progress).finally(() => { this.copying = undefined })
++  }
++
++  private async copy(offer: DmgOffer, progress: (percent: number) => void): Promise<void> {
++    if (this.stage?.phase === 'ready' && this.stage.digest === offer.sha256) {
++      try { await checkApp(this.target(this.stage), offer.version, this.stop.signal); return }
++      catch (error) {
++        this.stop.signal.throwIfAborted()
++        console.warn('YourBuddy prepared copy needs replacement', error)
++      }
++    }
++    await this.discard()
++    const folder = await mkdtemp(join(dirname(this.current), '.yourbuddy-update-'))
++    const file = join(folder, 'update.dmg')
++    const stage: Stage = { original: this.current, folder: basename(folder), installed: this.installed,
++      target: offer.version, digest: offer.sha256, phase: 'copying' }
++    try {
++      await this.save(stage)
++      const signal = AbortSignal.any([this.stop.signal, AbortSignal.timeout(30 * 60_000)])
++      await transfer(offer, file, signal, progress)
++      signal.throwIfAborted()
++      await extract(file, this.target(stage), signal)
++      await rm(file)
++      await checkApp(this.target(stage), offer.version, signal)
++      await this.save({ ...stage, phase: 'ready' })
++    } catch (error) {
++      await removeStage(folder)
++      throw error
++    }
++  }
++
++  private async swap(stage: Stage, mode: 'restart' | 'quit' | 'restore'): Promise<void> {
++    const exe = join(this.directory(stage), 'yourbuddy-swap')
++    await copyFile(join(process.resourcesPath, 'yourbuddy-swap'), exe)
++    const env: NodeJS.ProcessEnv = { ...tools.env, HOME: app.getPath('home') }
++    if (this.source.endpoint.startsWith('http://127.0.0.1:') && process.env.YOURBUDDY_DATA_DIR) {
++      env.YOURBUDDY_DATA_DIR = process.env.YOURBUDDY_DATA_DIR
++      env.CFFIXED_USER_HOME = process.env.CFFIXED_USER_HOME
++    }
++    const helper = spawn(exe, [String(process.pid), this.current, this.target(stage),
++      join(this.root, 'yourbuddy-prepared-update.json'), stage.installed, stage.target, mode],
++      { detached: true, env, stdio: 'ignore', cwd: this.directory(stage) })
++    await once(helper, 'spawn')
++    helper.unref()
++    app.quit()
++  }
++
++  /**
++   * @param version - Exact task-approved release.
++   * @param restart - Reopen for an explicit install or startup handoff, stay closed on normal quit.
++   */
++  async install(version: string, restart: boolean): Promise<void> {
++    const stage = this.stage
++    if (stage?.phase !== 'ready' || stage.target !== version) throw new Error('YourBuddy has no prepared update')
++    await this.save({ ...stage, phase: 'handoff' })
++    await this.swap(stage, restart ? 'restart' : 'quit')
++  }
++
++  /** Stop a network transfer and allow an outstanding disk-image detach to finish before normal exit. */
++  async close(): Promise<void> {
++    this.stop.abort()
++    try { await this.copying }
++    catch (error) {
++      if (!(error instanceof Error && error.name === 'AbortError')) throw error
++    }
++  }
++}
+diff --git a/apps/desktop/tests/yourbuddy-dmg-feed.spec.ts b/apps/desktop/tests/yourbuddy-dmg-feed.spec.ts
+new file mode 100644
+index 0000000000..d2faa97370
+--- /dev/null
++++ b/apps/desktop/tests/yourbuddy-dmg-feed.spec.ts
+@@ -0,0 +1,34 @@
++import { generateKeyPairSync, sign } from 'node:crypto'
++import { describe, expect, it } from 'vitest'
++import { readDmgOffer } from '../src/yourbuddy-dmg-feed.ts'
++
++const { privateKey, publicKey } = generateKeyPairSync('ed25519')
++const pem = publicKey.export({ format: 'pem', type: 'spki' }).toString()
++const image = { version: '0.5.1', size: 42, sha256: 'ab'.repeat(32) }
++const bytes = Buffer.from(JSON.stringify(image))
++const signature = sign(null, bytes, privateKey).toString('base64')
++const url = 'https://example.org/YourBuddy.dmg'
++const release = {
++  tag_name: 'yourbuddy-electron-v0.5.1',
++  body: `Release\r\n\r\n<!-- yourbuddy-desktop-v1 ${bytes.toString('base64')}.${signature} -->\r\n`,
++  assets: [{ name: 'yourbuddy-desktop-0.5.1-mac-arm64.dmg', size: 42, browser_download_url: url }],
++}
++
++describe('single DMG channel', () => {
++  it('uses the signed stable image and ignores other lines and older or already installed versions', () => {
++    expect(readDmgOffer(release, '0.5.0', pem)).toEqual({ ...image, url })
++    for (const version of ['0.5.1', '0.5.2']) expect(readDmgOffer(release, version, pem)).toBeUndefined()
++    expect(readDmgOffer({ ...release, tag_name: 'yourbuddy-v0.6.0' }, '0.5.0', pem)).toBeUndefined()
++  })
++
++  it('rejects a missing or altered signature and assets that differ from the signed version or size', () => {
++    const changed = Buffer.from(JSON.stringify({ ...image, size: 43 }))
++    for (const body of ['', release.body.repeat(2), release.body.replace(bytes.toString('base64'), changed.toString('base64'))]) {
++      expect(() => readDmgOffer({ ...release, body }, '0.5.0', pem)).toThrow(/signature/)
++    }
++    for (const assets of [[], [{ ...release.assets[0], size: 43 }]]) {
++      expect(() => readDmgOffer({ ...release, assets }, '0.5.0', pem)).toThrow(/do not match/)
++    }
++    expect(() => readDmgOffer({ ...release, tag_name: 'yourbuddy-electron-v0.5.2' }, '0.5.0', pem)).toThrow()
++  })
++})

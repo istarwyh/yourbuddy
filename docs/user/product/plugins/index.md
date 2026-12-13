@@ -2,7 +2,13 @@
 
 English | [中文](index.zh.md)
 
-A considered starting point, with each project's contribution kept visible.
+The [download page](../download.md) identifies the two desktop apps and their separate profiles.
+
+## YourBuddy Desktop
+
+The refreshed 0.5.0 DMG includes the plugins below, Coding and Content creation presets, Pomodoro, and the Codex subagent. If you installed the first 0.5.0 DMG, quit the app and replace it with the current copy. Check Settings for GPT Auth and Plugin Marketplace.
+
+## Bundled plugins
 
 | Plugin | Why it is included |
 |---|---|
@@ -21,9 +27,9 @@ These are independent external projects selected by YourBuddy, not the official 
 
 Claude Design uses YourBuddy’s configured default model. Its prepared Chromium path is verified; real-model generation, native export/saving and cold Session restoration still need acceptance. Managed LAN Share is unavailable. Read the adapter guide before use: the bundled packages retain mixed license terms and an unresolved upstream notice about Anthropic-origin material.
 
-## First-party and upstream contributions
+## Workbench and runtime
 
-YourBuddy's Personal Workbench supplies [branding, networking, updates, and restart settings](../settings.md). The in-repository Codex Subagent provider supplies [focused delegation](../workspace.md), distinct from Codex Auth's main-model connection. Harbor's Skill and Python Adapter are companion components, not additional products to install.
+[Workbench settings](../settings.md) control branding, networking and restart. The Codex subagent handles [focused delegation](../workspace.md) independently of GPT Auth. The DMG includes the Harbor skill, Python runtime and adapter. A Docker engine or model account may still be needed for specific evaluations.
 
 ## Updates and authority
 

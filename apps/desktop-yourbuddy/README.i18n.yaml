@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write apps/desktop-yourbuddy/README.md
+/:
+  en: 76b1d96420e39052
+  zh: 3ee01696e31cffb4
+/yourbuddy-desktop-packaging:
+  en: 8e57d37f138402c5
+  zh: 05377b35512a01da
+/yourbuddy-desktop-packaging/summary:
+  en: 5fe24506f125b0ae
+  zh: 639adab5226d1dd6
+/yourbuddy-desktop-packaging/build-the-first-dmg-with-automatic-updates:
+  en: adf73e219d46d198
+  zh: a099ff21c5d47af0
+/yourbuddy-desktop-packaging/verify-a-clean-install:
+  en: 48f9c5a4a5ff9384
+  zh: 7206858ee3ba9e60
+/yourbuddy-desktop-packaging/test-a-local-update:
+  en: 78e2546464229097
+  zh: 0cbe674bd5260fc9
+/yourbuddy-desktop-packaging/sign-and-publish-the-next-dmg:
+  en: 0317539be6eeba1a
+  zh: c97623b28cc37eee
+/yourbuddy-desktop-packaging/separate-apple-developer-id-and-notarization-build:
+  en: a8a8b31db9567b05
+  zh: 24f6f5ee806bc9ab
+/yourbuddy-desktop-packaging/separate-apple-developer-id-and-notarization-build/github-actions-for-the-apple-build:
+  en: 9c7ea6dd68e5e85c
+  zh: 56a2fcbe5d7f3f20
