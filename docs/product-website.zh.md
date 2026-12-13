@@ -2,24 +2,24 @@
 
 [English](product-website.md) | 中文
 
-官网使用 [OINK](https://oink.pgsty.com/docs/start/starter/) 1.0.0 与 Hugo Extended 0.165.0。中文位于根路径，英文位于 `/en/`；[SDK 文档](user/index.zh.md)继续由 VitePress 构建。
+官网使用 [OINK](https://oink.pgsty.com/docs/start/starter/) 1.9.1 与 Hugo 0.172.1。中文位于根路径，英文位于 `/en/`；[SDK 文档](user/index.zh.md)继续由 VitePress 构建。
 
 ## 本地运行
 
-准备 Node 22.19+、仓库指定的 pnpm 与 Go 1.27.x。先运行仓库依赖安装，再启动官网：
+准备 Node 22.19+、仓库指定的 pnpm 与 Go 1.27.4+。先运行仓库依赖安装，再启动官网：
 
 ```sh
 pnpm install
 pnpm website:dev
 ```
 
-打开 `http://localhost:4174/`。如果 PATH 中没有匹配版本，首次运行产品官网命令时会通过 pnpm 获取固定的 Hugo Extended 0.165.0；也可以用 `HUGO_BIN` 指定可执行文件。修改正文会重新投影，修改首页数据与样式由 Hugo 自动刷新。
+打开 `http://localhost:4174/`。如果 PATH 中没有匹配版本，首次运行产品官网命令时会通过 pnpm 获取固定的 Hugo 0.172.1；也可以用 `HUGO_BIN` 指定可执行文件。修改正文会重新投影，修改首页数据与样式由 Hugo 自动刷新。
 
 ## 编辑内容
 
 产品正文位于 [docs/user/product/](user/product/index.zh.md)，已有开发教程保留在 [docs/user/develop/](user/develop/basic/index.zh.md)。发布清单从 `docs/user/` 选择正文，每篇维护英文、中文和翻译记录。首页区块由同目录下的 [home-data/zh.json](user/product/home-data/zh.json) 与 [home-data/en.json](user/product/home-data/en.json) 提供；这是首页短文案的来源。新增页面登记到 [product-pages.json](../website/product-pages.json)，正文继续使用仓库相对链接。主题配置与样式位于 [website/product/](../website/product/)，构建生成物不入库。
 
-首页呈现由[项目模板](../website/product/layouts/_partials/yourbuddy/)与[项目样式](../website/product/assets/scss/_styles_project.scss)负责。区块数据供应首页 HTML，可搜索的指南及其 Markdown 导出来自仓库正文。项目渲染钩子会让绝对 HTTP 链接在新窗口打开，仓库相对链接则留在产品站框架中。双语内容一起维护；任务示例须明确标注，并与入门指南保持一致；浅色和深色均须清晰可读。不要编辑缓存中的主题模块。
+首页呈现由[项目模板](../website/product/layouts/_partials/yourbuddy/)与[项目样式](../website/product/assets/css/project.css)负责。区块数据供应首页 HTML，可搜索的指南及其 Markdown 导出来自仓库正文。项目渲染钩子会让绝对 HTTP 链接在新窗口打开，仓库相对链接则留在产品站框架中。双语内容一起维护；任务示例须明确标注，并与入门指南保持一致；浅色和深色均须清晰可读。不要编辑缓存中的主题模块。
 
 ## 构建与验证
 

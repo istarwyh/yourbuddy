@@ -2,11 +2,17 @@
 
 English | [中文](releases.zh.md)
 
-YourBuddy publishes desktop versions through GitHub Releases. GitHub owns the current-version pointer and downloadable assets, so this website does not duplicate a manually maintained version list.
+Install from a single DMG. Builds with **Check for Updates** download future versions automatically.
 
 ## Current release
 
-The [latest YourBuddy Release](https://github.com/istarwyh/yourbuddy/releases/latest) provides one complete DMG for Apple Silicon Macs and its release notes. See [download and update instructions](download.md) for installation and automatic updates.
+[Open the latest release](https://github.com/istarwyh/yourbuddy/releases/latest) for the complete Apple Silicon installer. When an update is ready and tasks have finished, quit with **⌘Q** and reopen the app. If your menu lacks **Check for Updates**, [replace the app once](download.md).
+
+## Where are my conversations after upgrading?
+
+Starting with 0.5.1, the desktop app and bundled CLI use the original YourBuddy folder. Quit the older app and open the original project folder to see compatible sessions and local attachments.
+
+**Conversations created in 0.5.0 disappear from the list.** Their files and plugin settings stay in the separate folder without an automatic merge. This includes the workbench name and headline. To reuse them, enter them again in General settings. Back up [both folders](troubleshooting.md) before switching.
 
 ## Release history and evidence
 

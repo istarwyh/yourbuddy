@@ -17,7 +17,7 @@ A package exposes an installation confirmation only when one npm package unambig
 
 ## Entry point after upgrading
 
-The 0.5.0 desktop adapter exposes Marketplace `0.5.10` in Settings and on its plugin details page. In the Tauri edition, use **Plugins → Included app plugin settings → Plugin marketplace**.
+After upgrading from 0.5.0, open the installed list and check your optional plugins. YourBuddy Desktop 0.5.1 uses the desktop profile in the [original data folder](../troubleshooting.md). Settings from the separate 0.5.0 profile stay in place. In the Tauri edition, use **Plugins → Included app plugin settings → Plugin marketplace**.
 
 ## Reason for default inclusion
 

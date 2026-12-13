@@ -48,4 +48,4 @@
 
 ## 参与 Y8 开发
 
-构建桌面应用和维护站点属于贡献者工作。相关 GitHub 参考为[桌面源码指南](../../../apps/desktop-tauri/README.zh.md)、[站点维护指南](../../product-website.zh.md)和[产品声明](../../../YOURBUDDY_NOTICES.md)。
+构建桌面应用和维护站点属于贡献者工作。相关 GitHub 参考为[桌面源码指南](../../../apps/desktop-yourbuddy/README.zh.md)、[站点维护指南](../../product-website.zh.md)和[产品声明](../../../YOURBUDDY_NOTICES.md)。

@@ -21,11 +21,10 @@ languages:
     menus:
       main:
         - {name: 使用文档, pageRef: /docs, weight: 10}
-        - {name: 扩展 Y8, pageRef: /docs/develop, weight: 25}
-        - {name: 默认插件, pageRef: /plugins, weight: 20}
-        - {name: 路线图, pageRef: /roadmap, weight: 30}
-        - {name: 下载, pageRef: /download, weight: 40}
-        - {name: GitHub, url: 'https://github.com/istarwyh/yourbuddy', weight: 50}
+        - {name: 扩展 Y8, pageRef: /docs/develop, weight: 25, params: {icon: 'fa-solid fa-code'}}
+        - {name: 默认插件, pageRef: /plugins, weight: 20, params: {icon: 'fa-solid fa-puzzle-piece'}}
+        - {name: 路线图, pageRef: /roadmap, weight: 30, params: {icon: 'fa-solid fa-map'}}
+        - {name: 下载, pageRef: /download, weight: 40, params: {icon: 'fa-solid fa-download'}}
   en:
     label: English
     locale: en-US
@@ -35,11 +34,10 @@ languages:
     menus:
       main:
         - {name: Docs, pageRef: /docs, weight: 10}
-        - {name: Extend Y8, pageRef: /docs/develop, weight: 25}
-        - {name: Plugins, pageRef: /plugins, weight: 20}
-        - {name: Roadmap, pageRef: /roadmap, weight: 30}
-        - {name: Download, pageRef: /download, weight: 40}
-        - {name: GitHub, url: 'https://github.com/istarwyh/yourbuddy', weight: 50}
+        - {name: Extend Y8, pageRef: /docs/develop, weight: 25, params: {icon: 'fa-solid fa-code'}}
+        - {name: Plugins, pageRef: /plugins, weight: 20, params: {icon: 'fa-solid fa-puzzle-piece'}}
+        - {name: Roadmap, pageRef: /roadmap, weight: 30, params: {icon: 'fa-solid fa-map'}}
+        - {name: Download, pageRef: /download, weight: 40, params: {icon: 'fa-solid fa-download'}}
 params:
   github_repo: https://github.com/istarwyh/yourbuddy
   github_project_repo: https://github.com/istarwyh/yourbuddy
@@ -70,7 +68,7 @@ markup:
       wrapStandAloneImageWithinParagraph: false
   highlight: {noClasses: false}
 module:
-  hugoVersion: {extended: true, min: 0.165.0}
+  hugoVersion: {min: 0.172.1}
   imports:
     - path: github.com/pgsty/oink
   mounts:

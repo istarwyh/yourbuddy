@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: {node-version: '24'}
       - uses: actions/setup-go@v6
-        with: {go-version: '1.27.1', cache-dependency-path: website/product/go.sum}
+        with: {go-version: '1.27.4', cache-dependency-path: website/product/go.sum}
       - run: pnpm install --frozen-lockfile
       - run: pnpm website:check
         env:

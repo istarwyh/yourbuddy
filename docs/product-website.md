@@ -2,24 +2,24 @@
 
 English | [中文](product-website.zh.md)
 
-The website uses [OINK](https://oink.pgsty.com/docs/start/starter/) 1.0.0 and Hugo Extended 0.165.0. Chinese occupies the root path and English `/en/`; the [SDK documentation](user/index.md) continues to build with VitePress.
+The website uses [OINK](https://oink.pgsty.com/docs/start/starter/) 1.9.1 and Hugo 0.172.1. Chinese occupies the root path and English `/en/`; the [SDK documentation](user/index.md) continues to build with VitePress.
 
 ## Run locally
 
-Install Node 22.19+, the repository's pnpm version, and Go 1.27.x. Install repository dependencies, then start the website:
+Install Node 22.19+, the repository's pnpm version, and Go 1.27.4+. Install repository dependencies, then start the website:
 
 ```sh
 pnpm install
 pnpm website:dev
 ```
 
-Open `http://localhost:4174/`. The first product-site command obtains the pinned Hugo Extended 0.165.0 through pnpm when PATH has no matching executable; `HUGO_BIN` selects an explicit executable instead. Prose edits trigger projection, and Hugo refreshes home data and styles automatically.
+Open `http://localhost:4174/`. The first product-site command obtains the pinned Hugo 0.172.1 through pnpm when PATH has no matching executable; `HUGO_BIN` selects an explicit executable instead. Prose edits trigger projection, and Hugo refreshes home data and styles automatically.
 
 ## Edit content
 
 Product prose lives in [docs/user/product/](user/product/index.md); existing development tutorials remain under [docs/user/develop/](user/develop/basic/index.md). The publication manifest selects canonical pages within `docs/user/`, each with English, Chinese, and a translation record. Homepage blocks read [home-data/zh.json](user/product/home-data/zh.json) and [home-data/en.json](user/product/home-data/en.json) in that directory; these own the short homepage copy. Register new pages in [product-pages.json](../website/product-pages.json), keeping repository-relative links in prose. Theme configuration and styles live in [website/product/](../website/product/); build output is not committed.
 
-Homepage presentation uses [project partials](../website/product/layouts/_partials/yourbuddy/) and [project styles](../website/product/assets/scss/_styles_project.scss). Section data supplies homepage HTML; searchable guides and their Markdown exports come from canonical repository prose. The project render hook opens absolute HTTP links in a new tab while repository-relative links stay in the product-site frame. Maintain both languages together. Keep examples labeled, align their instructions with the getting-started guide, and preserve light and dark readability. Do not edit the cached theme module.
+Homepage presentation uses [project partials](../website/product/layouts/_partials/yourbuddy/) and [project styles](../website/product/assets/css/project.css). Section data supplies homepage HTML; searchable guides and their Markdown exports come from canonical repository prose. The project render hook opens absolute HTTP links in a new tab while repository-relative links stay in the product-site frame. Maintain both languages together. Keep examples labeled, align their instructions with the getting-started guide, and preserve light and dark readability. Do not edit the cached theme module.
 
 ## Build and verify
 

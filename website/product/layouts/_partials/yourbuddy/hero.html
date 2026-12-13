@@ -6,5 +6,5 @@
     <a class="yb-button{{ if eq .style "primary" }} yb-button--primary{{ end }}" href="{{ .url | relLangURL }}">{{ .label }}</a>
     {{ end }}
   </div>
-  <p class="yb-availability">{{ .data.note }} <a href="{{ "download/" | relLangURL }}">{{ .data.status_label }}</a></p>
+  <p class="yb-availability">{{ .data.note }} <a href="{{ "releases/" | relLangURL }}">{{ .data.status_label }}</a></p>
 </section>

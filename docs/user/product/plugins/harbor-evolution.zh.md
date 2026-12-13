@@ -2,9 +2,9 @@
 
 [English](harbor-evolution.md) | 中文
 
-YourBuddy 0.3.12 内置快照版本：`0.9.8`。来源：[istarwyh/harbor-self-evolving](https://github.com/istarwyh/harbor-self-evolving)。
+YourBuddy Desktop 0.5.1 内置 [Harbor Evolution](https://github.com/istarwyh/harbor-self-evolving) 和配套的 Python 适配器，两者的版本均为 `0.10.3`。
 
-[0.3.12 验证归档](../../../releases/yourbuddy-v0.3.12/README.zh.md)记录插件与配套 Python Adapter 0.9.8、公开 App、迁移运行时与 Host Historical Session Adapter Smoke。本版本原生启动、窗口可视化检查与真实模型评分仍未验证。不支持页面附件的旧宿主仍需使用“问 AI”或 `@harbor` 显式引用。仅更新独立插件不能增加缺失的宿主能力。
+[0.5.1 验证记录](../../../releases/yourbuddy-electron-v0.5.1/README.zh.md)涵盖随包运行时和插件的本地检查。真实模型评分需要另行评测。不支持页面附件的旧宿主仍需使用“问 AI”或 `@harbor` 显式引用。仅更新插件不能增加缺失的宿主能力。
 
 ## 解决的问题
 

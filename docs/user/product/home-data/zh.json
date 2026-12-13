@@ -29,42 +29,42 @@
       "让每个人，",
       "都有自己的 AI 工作台。"
     ],
-    "lead": "通用 AI 工具解决共性问题。YourBuddy 把你习惯的模型、Skill、Plugin、文件和专业流程装进同一个桌面工作台，让它按你的工作方式持续生长。",
-    "note": "最新版本 · macOS · Apple Silicon",
-    "status_label": "下载最新版",
+    "lead": "在中间编辑文档、预览作品，在右侧和 AI 讨论。打开原项目，接着上次的工作继续。",
+    "note": "Apple Silicon Mac · 单个 DMG · 自动更新",
+    "status_label": "查看升级说明",
     "actions": [
       {
-        "label": "开始打造我的工作台",
-        "url": "docs/start/",
+        "label": "下载 YourBuddy",
+        "url": "download/",
         "style": "primary"
       },
       {
-        "label": "看看如何扩展",
-        "url": "docs/develop/"
+        "label": "完成第一个任务",
+        "url": "docs/start/"
       }
     ]
   },
   "proof": {
-    "title": "工作，不只发生在对话框里。",
-    "desc": "项目、任务分解与代理执行轨迹留在同一个工作台中。你看到的不只是一段回答，而是工作如何向前推进。",
+    "title": "把更多空间留给作品",
+    "desc": "例如，拍摄前把分镜表放在中间，边改镜头安排，边在右侧问 AI 怎么衔接环境声。",
     "image": {
-      "src": "media/product/yourbuddy-task-workbench.png",
-      "alt": "YourBuddy 工作台同时显示项目工作区、任务管理和会话轨迹"
+      "src": "media/product/yourbuddy-workbench-zh.png",
+      "alt": "YourBuddy 中间打开拍摄计划，右侧对话框中是关于环境声的提问草稿"
     },
     "url": "docs/workspace/",
-    "link_label": "了解完整工作现场",
+    "link_label": "了解工作台的用法",
     "items": [
       {
-        "title": "项目始终在场",
-        "desc": "工作区、会话与当前任务保持在一个工作现场，不必来回搬运上下文。"
+        "title": "专注编辑",
+        "desc": "拖动分隔线调整宽度，或把编辑区切换到全屏。"
       },
       {
-        "title": "复杂任务清晰展开",
-        "desc": "任务管理展示拆分后的步骤、运行状态与等待队列。"
+        "title": "切换到完整对话",
+        "desc": "按 ⌥⌘B 完全收起工作台，再按一次恢复原来的标签页。"
       },
       {
-        "title": "执行过程可以追溯",
-        "desc": "在对话、轨迹和插件视图之间切换，检查代理调用与结果。"
+        "title": "继续原来的项目",
+        "desc": "打开原版 YourBuddy 使用过的文件夹，读取格式兼容的历史会话和本地附件。"
       }
     ]
   },
@@ -104,10 +104,10 @@
     ]
   },
   "plugins": {
-    "title": "不只是安装插件，而是塑造工作台。",
-    "desc": "Skill 让工作台学会你的流程，Plugin 为它增加工具、服务和界面。YourBuddy 先提供一个可用的基础，再让每个人按自己的专业与习惯继续扩展。",
+    "title": "开箱就能用的插件",
+    "desc": "编辑文件、检查上下文、整理创作素材，都可以在工作台里完成。需要更多工具时，打开插件市场。",
     "url": "plugins/",
-    "link_label": "查看各版本的随包插件",
+    "link_label": "查看随包插件",
     "items": [
       {
         "title": "Codex Auth",

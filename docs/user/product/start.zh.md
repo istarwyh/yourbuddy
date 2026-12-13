@@ -6,11 +6,11 @@
 
 ## 开始前
 
-准备一台受支持的 Mac、可用模型账号或 API 凭据，以及一个练习文件夹。先确认[下载状态](download.zh.md)。桌面包携带默认插件与托管运行时，普通用户无需从源码构建。Docker 只用于确实需要它的评测流程。
+在 Apple Silicon Mac 上安装 [YourBuddy Desktop](download.zh.md)，准备一个练习文件夹。DMG 已包含运行时和默认插件。你可以先浏览本地文件。要让模型创建文件，请连接账号或填写 API 凭据。
 
 ## 接入模型并选择工作区
 
-1. 启动 YourBuddy 并打开工作台。如果使用的是 Tauri 版 Bootstrap DMG，先等待组件准备完成。
+1. 从「应用程序」打开 YourBuddy Desktop。如果从 Tauri 版切换过来，请先退出旧版。
 2. 打开设置，完成一条[模型配置路径](models.zh.md)。
 3. 在工作区选择器中添加并选中练习目录；选中后输入框即可使用。
 
@@ -24,6 +24,7 @@
 
 | 卡点 | 对应说明 |
 |---|---|
+| 找不到原项目或历史会话 | [数据目录与恢复](troubleshooting.zh.md) |
 | 不知道如何登录或选择模型 | [模型配置](models.zh.md) |
 | 输入框不可用或文件位置不对 | [工作区](workspace.zh.md) |
 | 插件已经预装但不能使用 | [默认插件及前提](plugins/index.zh.md) |

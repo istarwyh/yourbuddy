@@ -16,7 +16,9 @@ Improve the work people can complete and verify. These are candidate directions,
 
 ## Existing foundations
 
-YourBuddy 0.3.7 is public for Apple Silicon. Better Sidebar supplies the primary workbench beside a resizable DSH conversation, and its files, tasks, terminals, previews, floating windows, bottom workbench, and plugin pages remain available. The product records the DSH and Better Sidebar compatibility changes as replayable patches so later upstream refreshes do not silently erase them. Model choice, workspace tasks, output inspection, context audits, and controlled Harbor evaluation are represented in the product, while native startup for this release, updater installation, and the complete real-account first-use journey remain unverified. Current availability and verification scope follow the [release record](releases.md).
+YourBuddy Desktop for Apple Silicon includes the runtime and default plugins in [one DMG](download.md). The app downloads updates in the background and installs them on normal quit when tasks are idle. On wide screens, the [workbench](plugins/better-sidebar.md) opens in the center with chat on the right. Collapse the workbench for full-width chat.
+
+Starting with 0.5.1, opening the original project restores access to compatible Tauri sessions and local attachments. The separate 0.5.0 files stay on disk and do not appear in the session list. See [data folders and recovery](troubleshooting.md) and [release verification](releases.md).
 
 ## What is not promised
 

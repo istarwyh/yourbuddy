@@ -4,10 +4,10 @@ English | [中文](home.zh.md)
 
 Everyone should have an AI workbench of their own.
 
-General AI tools solve common problems. YourBuddy brings your preferred models, Skills, Plugins, files, and professional workflows into one desktop workbench that grows around the way you work.
+Edit files and preview your work in the center. Chat with AI on the right. Open a project to pick up where you left off.
 
-DSH supplies the AI runtime and Web UI; Y8 supplies a ready-to-use foundation. Use Skills for repeatable workflows and standards, and Plugins for tools, services, and workbench interfaces, without assembling the application from scratch. Read the [product philosophy](about.md).
+Save repeatable workflows as Skills and add tools, services and views with plugins. Read the [product philosophy](about.md).
 
-YourBuddy publishes macOS Apple Silicon installers through GitHub Releases. The download page always points to the newest public version and records the platform requirements and installation limits without a version-specific website update.
+Install one DMG on an Apple Silicon Mac. The app downloads subsequent updates for you. See [upgrades and previous conversations](releases.md) before switching from an earlier version.
 
 [Build your workbench](start.md) · [Explore extension paths](develop.md) · [Default plugins](plugins/index.md) · [Download status](download.md)

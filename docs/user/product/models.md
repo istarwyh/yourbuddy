@@ -6,7 +6,7 @@ Choose the account or provider that fits your task.
 
 ## GPT Auth
 
-In YourBuddy Desktop 0.5.0, open Settings → GPT Auth, check the login state and use browser or device-code login. Choose an available Codex model in the model selector. [Codex Auth](plugins/codex-auth.md) is a community integration using an unofficial account interface. It reuses native Codex login storage. Account availability and quota apply.
+In YourBuddy Desktop, open Settings → GPT Auth, check the login state and use browser or device-code login. Choose an available Codex model in the model selector. [Codex Auth](plugins/codex-auth.md) is a community integration using an unofficial account interface. It reuses native Codex login storage. Account availability and quota apply.
 
 ## API providers
 

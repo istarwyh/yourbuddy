@@ -2,9 +2,9 @@
 
 English | [中文](harbor-evolution.zh.md)
 
-YourBuddy 0.3.12 bundled snapshot version: `0.9.8`. Source: [istarwyh/harbor-self-evolving](https://github.com/istarwyh/harbor-self-evolving).
+YourBuddy Desktop 0.5.1 bundles [Harbor Evolution](https://github.com/istarwyh/harbor-self-evolving) and its Python adapter, both at version `0.10.3`.
 
-The [0.3.12 verification archive](../../../releases/yourbuddy-v0.3.12/README.md) records the plugin and matching Python Adapter 0.9.8, the published App, the relocated runtime, and the Host Historical Session Adapter smoke. Native startup, visual window inspection, and real-model scoring remain unverified for 0.3.12. Older Hosts without page attachments still require explicit **Ask AI** or `@harbor` references. Updating only the independent plugin cannot add missing Host capabilities.
+The [0.5.1 verification record](../../../releases/yourbuddy-electron-v0.5.1/README.md) covers the bundled runtime and local plugin checks. Real-model scoring requires a separate evaluation. Older Hosts without page attachments still require explicit **Ask AI** or `@harbor` references. Updating only the plugin cannot add missing Host capabilities.
 
 ## Problem addressed
 

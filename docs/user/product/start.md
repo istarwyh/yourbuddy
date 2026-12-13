@@ -6,11 +6,11 @@ Create a file in a workspace, then inspect the result yourself.
 
 ## Before you begin
 
-You need a supported Mac, a usable model account or API credentials, and a practice folder. Check [download availability](download.md) first. The desktop package carries its default plugins and managed runtimes; ordinary users do not need a source build. Docker is only needed by evaluation workflows that require it.
+Install [YourBuddy Desktop](download.md) on an Apple Silicon Mac and prepare a practice folder. The DMG includes the runtime and default plugins. You can explore local files first. To ask the model to create a file, connect an account or enter API credentials.
 
 ## Connect and choose a workspace
 
-1. Launch YourBuddy and open the workbench. If you used the Tauri Bootstrap DMG, wait for component preparation.
+1. Open YourBuddy Desktop from Applications. If you are switching from the Tauri app, quit it first.
 2. Open Settings and complete one [model setup path](models.md).
 3. Add and select a practice directory in the workspace selector. The input becomes available once a workspace is selected.
 
@@ -24,6 +24,7 @@ Respond to approvals when the interface requests them. After completion, open th
 
 | Blocker | Guidance |
 |---|---|
+| Missing a previous project or conversation | [Data folders and recovery](troubleshooting.md) |
 | Unsure how to sign in or choose a model | [Model setup](models.md) |
 | Input is unavailable or files appear in the wrong directory | [Workspace](workspace.md) |
 | A preinstalled plugin is not usable | [Default plugins and prerequisites](plugins/index.md) |

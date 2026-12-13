@@ -16,7 +16,9 @@
 
 ## 已有基础
 
-YourBuddy 0.3.7 已面向 Apple Silicon 公开。Better Sidebar 是可调整宽度的 DSH 对话旁的主工作区，文件、任务、终端、预览、浮动窗口、底部工作区与插件页面继续可用。产品把 DSH 与 Better Sidebar 的兼容修改记录为可重放补丁，后续刷新上游时不会静默丢失。产品包含模型选择、工作区任务、产物检查、上下文审计与受控 Harbor 评测；本版本原生启动、Updater 安装和真实账号的完整首次使用流程仍未验证。当前可用性与验证范围以[发行记录](releases.zh.md)为准。
+Apple Silicon 版 YourBuddy Desktop 在[一个 DMG](download.zh.md) 中提供运行时和默认插件。应用在后台下载更新，任务空闲时正常退出即可安装。宽屏下，[工作台](plugins/better-sidebar.zh.md)居中显示，右侧保留对话。收起工作台后即可全宽聊天。
+
+从 0.5.1 起，打开原项目即可访问格式兼容的 Tauri 历史会话和本地附件。0.5.0 独立目录中的文件保留在本机，其中的会话不会出现在列表中。详见[数据目录与恢复](troubleshooting.zh.md)和[发行验证记录](releases.zh.md)。
 
 ## 尚未承诺的事项
 
