@@ -6,7 +6,7 @@ YourBuddy publishes immutable desktop versions through GitHub Releases. GitHub o
 
 ## Current release
 
-Open the [latest YourBuddy Release](https://github.com/istarwyh/yourbuddy/releases/latest) for its version, release notes, macOS Apple Silicon DMG, checksums, signed updater archive, and update manifest.
+The [latest YourBuddy Release](https://github.com/istarwyh/yourbuddy/releases/latest) provides one complete DMG for Apple Silicon Macs and its release notes. See [download and update instructions](download.md) for installation and manual upgrades.
 
 ## Release history and evidence
 

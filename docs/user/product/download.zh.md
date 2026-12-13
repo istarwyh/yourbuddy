@@ -2,24 +2,20 @@
 
 [English](download.md) | 中文
 
-YourBuddy 要求 Apple Silicon 上的 macOS 13.5 或更高版本。安装或升级前，请先检查 macOS 版本。
-
-随应用提供的 Node `24.22.3` 二进制文件在 Mach-O 中声明的最低 macOS 版本为 `13.5`。这决定了运行时的最低要求，不代表应用已在 macOS 13.5 上完成全面测试，也不保证所有可选集成都支持该系统。可选工具仍有各自的前置要求。
+当前桌面安装包适用于 Apple Silicon Mac。实测 macOS 版本以发布说明为准。
 
 ## 下载最新版本
 
-打开 [YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest)。推荐下载小型安装包 `yourbuddy-<version>-bootstrap-macos-arm64.dmg`。首次启动不能访问外网时，下载体积更大的 `yourbuddy-<version>-offline-macos-arm64.dmg`。两者安装相同的应用身份与组件版本。
+从 [YourBuddy 最新 Release](https://github.com/istarwyh/yourbuddy/releases/latest) 下载 `yourbuddy-desktop-<version>-mac-arm64.dmg`。完整安装包自带运行时和内置插件，离线也可打开工作台。
 
-旧版应用也可以使用**设置 → 通用设置 → 应用生命周期 → 检查更新**。自动更新使用已签名的 Offline 应用归档，而不是 Bootstrap DMG。正常升级会保留现有 YourBuddy 数据。
+打开 DMG，将应用复制到「应用程序」。从「应用程序」打开 `YourBuddy Desktop.app`，首次启动会创建独立配置档。macOS 若弹出提示，按该版本发布说明中的打开指引处理。发送在线模型请求前，先连接模型账号或填写凭据。
 
-终端安装、代理／离线文件，以及从当前对话升级的方式见[安装与升级](installer.zh.md)。
+从 Tauri 版切换时，在 YourBuddy Desktop 中手动添加原来的项目文件夹作为工作区。新应用使用独立配置档；选中同一文件夹并不代表历史对话已迁移。如果还需要旧对话，请保留旧配置档。
 
-## 桌面包包含什么
+## 更新
 
-Bootstrap DMG 携带应用 Shell、默认插件 Manifest 与固定 pnpm Package。首次启动会复用兼容的宿主 Node 与完整的用户 pnpm Store，只下载缺失的签名 Release Component。Harbor 保持可发现，但只有用户明确执行 Harbor 安装操作后才会安装 Python Runtime。Offline DMG 内含相同组件的 Seed。模型访问、在线服务网络以及需要容器的评测流程所用 Docker 仍需准备。目前不支持 Windows、Linux 或 Intel Mac 安装包。
+手动更新时，请退出 YourBuddy Desktop，用新 DMG 中的副本替换应用程序里的 `YourBuddy Desktop.app`。各版本支持的更新方式见发行说明。
 
-## 安装限制
+当前 DMG 采用临时签名，未经 Apple 公证，不提供应用内自动更新。旧版 Tauri 的更新器不会安装此版本。如需固定版本下载链接，请查看 [Tauri 安装指南](installer.zh.md)。
 
-YourBuddy 使用带签名的 Tauri Updater，但 macOS 应用尚未使用 Apple Developer 身份签名或公证。首次启动可能需要选择**隐私与安全性 → 仍要打开**。请查看所选 GitHub Release 及其不可变[发布归档](../../releases/README.zh.md)，了解对应版本的说明、校验和、证据与已知限制。
-
-继续查看[发行状态](releases.zh.md)、[全部 GitHub Releases](https://github.com/istarwyh/yourbuddy/releases)与[首次使用](start.zh.md)。
+实测配置、校验和及已知限制见[发行状态](releases.zh.md)和[发布归档](../../releases/README.zh.md)。安装后可继续[首次使用](start.zh.md)。
