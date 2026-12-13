@@ -37,6 +37,8 @@ export default {
   directories: { ...base.directories, output: env.YOURBUDDY_BUILD_OUTPUT },
   extraMetadata: {
     ...base.extraMetadata,
+    // Electron reads app.getName() from the packaged manifest.
+    productName: assembly.productName,
     version: env.YOURBUDDY_BUILD_VERSION,
     yourbuddyAutoUpdate: !manual,
     ...(release || manual ? {} : { yourbuddyLocalBuild: true }),

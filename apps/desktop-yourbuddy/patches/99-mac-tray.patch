@@ -1,0 +1,246 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 498d2cc50de6d4da203508d67a386721a46439b1..8552a89761db66136465af7b933acdf9bd74f988 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -76,6 +76,7 @@ import { installDesktopShortcuts } from './keyboard.ts'
+ import { DesktopUpdateOverlays } from './update-overlay.ts'
+ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
+ import { DesktopTray } from './tray.ts'
++import { YourBuddyMacTray } from './yourbuddy-mac-tray.ts'
+ import { DesktopBackgroundNotice } from './background-notice.ts'
+ 
+ const manifest = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) as {
+@@ -484,7 +485,7 @@ async function main(): Promise<void> {
+   let mandatoryPolicy: DesktopMandatoryUpdatePolicy | undefined
+   let mandatoryUI: DesktopMandatoryUpdateWindow | undefined
+   let policyAuth: DesktopPolicyTestAuth | undefined
+-  let tray: DesktopTray | undefined
++  let tray: DesktopTray | YourBuddyMacTray | undefined
+   /**
+    * The operating system is ending the session: the quit skips its confirmation. Windows sets it
+    * on the definitive session-end message. macOS sets it on the power-off notification, which
+@@ -492,6 +493,7 @@ async function main(): Promise<void> {
+    */
+   let sessionEnding = false
+   const isQuitting = (): boolean => quitting
++  const canFinishQuit = (): boolean => !quitting && !shellInstallerOwnsQuit
+   const currentMainWindow = (): BrowserWindow | undefined => mainWindow
+   const ordinaryDialogs = new Set<AbortController>()
+   const currentDialogWindow = (): BrowserWindow | undefined => welcomeWindow ?? mainWindow
+@@ -1458,15 +1460,26 @@ async function main(): Promise<void> {
+   })
+ 
+   if (workbench !== undefined) {
++    const restartWorkbench = async (): Promise<boolean> => {
++      if (!await quitConfirmation.confirm() || !canFinishQuit() || waitingForQuitUpdate) return false
++      app.relaunch()
++      quitWithoutConfirmation()
++      return true
++    }
++    if (darwin) {
++      try {
++        tray = new YourBuddyMacTray({
++          iconPath: applicationIconPath, version: app.getVersion(), locale: currentDesktopLocale,
++          initial: await workbench.closeAction(), save: action => workbench.saveCloseAction(action),
++          open: () => { focusPrimaryWindow() }, quit: () => { app.quit() }, restart: restartWorkbench,
++        })
++      } catch (error) { console.warn('YourBuddy menu bar unavailable', error) }
++    }
+     ipcMain.handle(DESKTOP_IPC.yourBuddyWorkbench, async (event, action: unknown, value: unknown) => {
+       assertProductSender(event)
+       if (action === 'manageCommand') return commandManager.show()
+       if (action === 'restart') {
+-        if (!await quitConfirmation.confirm() || !canFinishQuit() || waitingForQuitUpdate || isQuitting()) {
+-          throw new Error('Restart cancelled')
+-        }
+-        app.relaunch()
+-        quitWithoutConfirmation()
++        if (!await restartWorkbench()) throw new Error('Restart cancelled')
+         return
+       }
+       return workbench.invoke(action, value)
+@@ -1533,7 +1546,7 @@ async function main(): Promise<void> {
+     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
+     shortcuts.attach(window)
+     window.on('focus', automaticCheck)
+-    // Closing hides: the page and the Host keep running, and the next show resumes the same document.
++    // Hiding preserves the page and Host. The macOS product also offers an explicit quit choice.
+     window.on('close', (event) => {
+       if (quitting || shellInstallerOwnsQuit || sessionEnding) return
+       event.preventDefault()
+@@ -1541,7 +1554,8 @@ async function main(): Promise<void> {
+       const hide = (): void => {
+         if (!quitting && !shellInstallerOwnsQuit && !sessionEnding && !window.isDestroyed()) hideMainWindow(window)
+       }
+-      if (backgroundNotice === undefined) hide()
++      if (tray instanceof YourBuddyMacTray) tray.close(window, hide)
++      else if (backgroundNotice === undefined) hide()
+       else backgroundNotice.close(hide)
+     })
+     if (process.platform === 'win32') {
+@@ -1718,7 +1732,6 @@ async function main(): Promise<void> {
+     if (process.platform !== 'darwin') app.quit()
+   })
+   if (process.platform !== 'win32') powerMonitor.on('shutdown', () => { sessionEnding = true })
+-  const canFinishQuit = (): boolean => !quitting && !shellInstallerOwnsQuit
+   const finishQuit = (): void => {
+     quitting = true
+     shuttingDown = true
+diff --git a/apps/desktop/src/yourbuddy-mac-tray.ts b/apps/desktop/src/yourbuddy-mac-tray.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a4a5d849ce2c88f5f03d7a7688620fde1cada3a
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-mac-tray.ts
+@@ -0,0 +1,113 @@
++/** Product menu-bar commands and the macOS close-window choice. */
++
++import { dialog, Menu, nativeImage, Tray, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
++import type { DesktopTrayOptions } from './tray.ts'
++import type { CloseAction } from './yourbuddy-workbench.ts'
++
++interface MacTrayOptions extends DesktopTrayOptions {
++  readonly version: string
++  readonly initial: CloseAction
++  readonly save: (action: CloseAction) => Promise<void>
++  readonly restart: () => Promise<boolean>
++}
++
++const en = {
++  show: 'Show window', hide: 'Hide window', ask: 'Ask every time', quit: 'Quit YourBuddy',
++  restart: 'Restart YourBuddy', close: 'When closing the window',
++  prompt: 'Hide the window or quit YourBuddy?',
++  detail: 'Tasks continue running when the window is hidden. Use the menu bar to reopen it.',
++  remember: 'Remember my choice', saveFailed: 'Could not save the close preference.',
++}
++const zh: typeof en = {
++  show: '显示窗口', hide: '隐藏窗口', ask: '每次询问', quit: '退出 YourBuddy',
++  restart: '重启 YourBuddy', close: '关闭窗口时',
++  prompt: '隐藏窗口还是退出 YourBuddy？',
++  detail: '隐藏窗口后，任务仍会在后台运行。你可以在菜单栏重新打开窗口。',
++  remember: '记住我的选择', saveFailed: '无法保存关闭偏好。',
++}
++
++/** Lives until application quit, including while the main window is hidden. */
++export class YourBuddyMacTray {
++  private readonly tray: Tray
++  private readonly lifetime = new AbortController()
++  private action: CloseAction
++  private asking = false
++
++  /** @param options - Profile preference, icon, locale and the native application commands. */
++  constructor(private readonly options: MacTrayOptions) {
++    this.action = options.initial
++    const icon = nativeImage.createFromPath(options.iconPath)
++    if (icon.isEmpty()) throw new Error('Missing YourBuddy menu bar icon')
++    this.tray = new Tray(icon.resize({ width: 18, height: 18, quality: 'best' }))
++    try { this.relabel() } catch (error) { this.dispose(); throw error }
++  }
++
++  private get labels() { return this.options.locale().id === 'zh-CN' ? zh : en }
++
++  /** Rebuild radio states and labels after a profile or language change. */
++  relabel(): void {
++    if (this.lifetime.signal.aborted) return
++    const text = this.labels
++    const product = `YourBuddy Desktop ${this.options.version}`
++    const mode = (action: CloseAction): MenuItemConstructorOptions => ({
++      id: `yourbuddy-close-${action}`, type: 'radio', checked: this.action === action, label: text[action],
++      click: () => { void this.remember(action) },
++    })
++    this.tray.setToolTip(product)
++    this.tray.setContextMenu(Menu.buildFromTemplate([
++      { id: 'yourbuddy-version', label: product, enabled: false },
++      { id: 'yourbuddy-show', label: text.show, click: this.options.open },
++      { label: text.close, submenu: [mode('hide'), mode('quit'), mode('ask')] },
++      { type: 'separator' },
++      { id: 'yourbuddy-restart', label: text.restart, click: () => {
++        void this.options.restart().catch((error: unknown) => { console.error(error) })
++      } },
++      { id: 'yourbuddy-quit', label: text.quit, click: this.options.quit },
++    ]))
++  }
++
++  private async remember(action: CloseAction): Promise<void> {
++    try {
++      await this.options.save(action)
++      this.action = action
++    } catch (error) {
++      console.warn('YourBuddy close preference', error)
++      if (!this.lifetime.signal.aborted) dialog.showErrorBox('YourBuddy', this.labels.saveFailed)
++    }
++    this.relabel()
++  }
++
++  /**
++   * Handle only ordinary window closes. Application quit uses the task confirmation directly.
++   * @param window - Owner of the macOS sheet.
++   * @param hide - Main window hide action, guarded against shutdown.
++   */
++  close(window: BrowserWindow, hide: () => void): void {
++    if (this.asking || this.lifetime.signal.aborted) return
++    if (this.action === 'hide') return hide()
++    if (this.action === 'quit') return this.options.quit()
++    this.asking = true
++    const text = this.labels
++    const { signal } = this.lifetime
++    void dialog.showMessageBox(window, {
++      type: 'question', message: text.prompt, detail: text.detail, signal,
++      buttons: [text.hide, text.quit, this.options.locale().messages.cancel],
++      defaultId: 0, cancelId: 2, checkboxLabel: text.remember, checkboxChecked: false,
++    }).then(async ({ response, checkboxChecked }) => {
++      if (signal.aborted || window.isDestroyed() || (response !== 0 && response !== 1)) return
++      const action = response === 0 ? 'hide' : 'quit'
++      if (checkboxChecked) await this.remember(action)
++      if (signal.aborted || window.isDestroyed()) return
++      if (action === 'hide') hide()
++      else this.options.quit()
++    }).catch((error: unknown) => { if (!signal.aborted) console.warn('YourBuddy close dialog', error) })
++      .finally(() => { this.asking = false })
++  }
++
++  /** Remove the icon and cancel any outstanding sheet after quit confirmation. */
++  dispose(): void {
++    if (this.lifetime.signal.aborted) return
++    this.lifetime.abort()
++    this.tray.destroy()
++  }
++}
+diff --git a/apps/desktop/src/yourbuddy-workbench.ts b/apps/desktop/src/yourbuddy-workbench.ts
+index 0be5404e541c95d401e601a53eacaa1735281299..dbeb3db884b7b64af1b2fb85f25c8d9c223a8008 100644
+--- a/apps/desktop/src/yourbuddy-workbench.ts
++++ b/apps/desktop/src/yourbuddy-workbench.ts
+@@ -13,8 +13,12 @@ const shellSchema = z.object({
+   shellPath: z.string().trim().transform(path => path || null).nullable()
+     .refine(path => path === null || (isAbsolute(path) && !path.includes('\0'))),
+ })
+-const preferencesSchema = z.object({ shell: shellSchema, network: networkSchema })
++const preferencesSchema = z.object({
++  shell: shellSchema, network: networkSchema, closeAction: z.enum(['ask', 'hide', 'quit']).default('ask'),
++})
+ type Preferences = z.infer<typeof preferencesSchema>
++/** Ordinary close-window behavior for the macOS product menu. */
++export type CloseAction = Preferences['closeAction']
+ type ShellSource = Preferences['shell']
+ 
+ async function readPreferences(file: string): Promise<Preferences> {
+@@ -22,6 +26,7 @@ async function readPreferences(file: string): Promise<Preferences> {
+   catch (error) {
+     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('YourBuddy could not read desktop preferences')
+     return {
++      closeAction: 'ask',
+       shell: { mode: 'inherit', shellPath: null },
+       network: { version: 1, mode: 'inherit', httpProxy: '', httpsProxy: '', noProxy: '', caCertificatePath: '' },
+     }
+@@ -113,6 +118,12 @@ export class YourBuddyWorkbench {
+     return writing
+   }
+ 
++  /** @returns The macOS close preference, defaulting to an explicit choice. */
++  async closeAction(): Promise<CloseAction> { return (await this.saved).closeAction }
++
++  /** @param closeAction - Persist the menu choice alongside shell and proxy preferences. */
++  async saveCloseAction(closeAction: CloseAction): Promise<void> { await this.save({ closeAction }) }
++
+   private async shellSnapshot(action: string, value: unknown) {
+     const original = (await this.initial).shell
+     const settings = action === 'environment' ? (await this.saved).shell : shellSchema.parse(value)

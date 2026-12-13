@@ -1,0 +1,55 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 8552a89761db66136465af7b933acdf9bd74f988..f7ac58ed7ce17ea20dd26350efc068a6b710d69b 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -116,7 +116,22 @@ const rendererConsole = new RendererConsoleTail()
+ app.setAppLogsPath()
+ 
+ function currentDesktopLocale(): ReturnType<typeof resolveDesktopLocale> {
+-  return resolveDesktopLocale(windowsLanguage ?? app.getLocale())
++  const locale = resolveDesktopLocale(windowsLanguage ?? app.getLocale())
++  if (!yourbuddy) return locale
++  const name = app.getName()
++  const { messages } = locale
++  const branded = (label: string): string => label.replace(messages.aboutProduct, name)
++  return {
++    ...locale,
++    messages: {
++      ...messages,
++      aboutProduct: name,
++      aboutMenu: branded(messages.aboutMenu),
++      hideApplication: branded(messages.hideApplication),
++      quitApplication: branded(messages.quitApplication),
++      quitTitle: branded(messages.quitTitle),
++    },
++  }
+ }
+ /** Quit without the task confirmation; the caller has already decided the application must stop. */
+ function quitWithoutConfirmation(): void {
+@@ -1386,7 +1401,7 @@ async function main(): Promise<void> {
+   const platformMenus = (): MenuItemConstructorOptions[] => darwin
+     ? [shortcuts.fileMenu(currentDesktopLocale().messages), macEditMenu(currentDesktopLocale().messages), { role: 'windowMenu' }]
+     : [{ role: 'editMenu' }]
+-  const hideCommands: MenuItemConstructorOptions[] = darwin
++  const hideCommands = (): MenuItemConstructorOptions[] => darwin
+     ? [{ role: 'hide', label: currentDesktopLocale().messages.hideApplication },
+       { role: 'hideOthers', label: currentDesktopLocale().messages.hideOtherApplications },
+       { role: 'unhide', label: currentDesktopLocale().messages.showAllApplications }, { type: 'separator' }]
+@@ -1416,7 +1431,7 @@ async function main(): Promise<void> {
+     ] : [],
+     { role: 'toggleDevTools', label: currentDesktopLocale().messages.toggleDevToolsMenu },
+     { type: 'separator' },
+-    ...hideCommands,
++    ...hideCommands(),
+     { role: 'quit', ...(darwin ? { label: currentDesktopLocale().messages.quitApplication }
+       : process.platform === 'win32' ? { label: currentDesktopLocale().messages.exitApplication } : {}) },
+   ]
+@@ -1447,7 +1462,7 @@ async function main(): Promise<void> {
+       locale: () => locale, show: ordinaryMessageBox, focus: () => { updateDialog.focus() } })
+     : undefined
+   const quitConfirmation = new DesktopQuitConfirmation({
+-    locale: () => locale,
++    locale: yourbuddy ? currentDesktopLocale : () => locale,
+     inspect: () => backend.host?.inspectQuit(),
+     // No owner window: a hidden window stays hidden and the native box is its own top-level window.
+     show: options => dialog.showMessageBox(options),

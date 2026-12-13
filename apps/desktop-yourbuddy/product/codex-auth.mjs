@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path'
  */
 export function prepareCodexAuth(directory, upstream) {
   cpSync(resolve(import.meta.dirname, '../../desktop-tauri/product/dsh-codex-auth'), directory, { recursive: true })
+  cpSync(join(import.meta.dirname, 'codex-auth-login.mjs'), join(directory, 'lib/yourbuddy-login.js'))
   const patch = join(import.meta.dirname, 'codex-auth-dsh-0.3.patch')
   execFileSync('git', ['apply', '--no-index', patch], { cwd: directory })
 

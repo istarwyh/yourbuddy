@@ -26,6 +26,7 @@ export function prepareCreator(directory, upstream) {
     '@deepseek-ai/dsh-client-ui-primitives',
     '@deepseek-ai/dsh-client-ui-renderer',
     '@deepseek-ai/dsh-client-ui-sidebar',
+    '@deepseek-ai/dsh-client-ui-sidebar-right',
     '@deepseek-ai/dsh-client-ui-workspace',
   ]
   client.external = ['react', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives/client']

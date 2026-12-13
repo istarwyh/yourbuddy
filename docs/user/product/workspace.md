@@ -15,7 +15,7 @@ Better Sidebar provides a file tree, editor, previews, terminals, Git views, and
 <a id="read-office-files"></a>
 ## Read office files
 
-Open a PDF, Word document, presentation, or workbook from the file tree beside the conversation. These formats use the existing document preview in the right Sidebar, rather than the workbench's code editor. Session file links use the same preview when opened inside YourBuddy. Scroll through document pages or slides, use the floating zoom controls, and select or copy available text. For spreadsheets, switch worksheet tabs and scroll the grid. Close the preview tab when finished; opening the file again creates a fresh view.
+Open a PDF, Word document, presentation, or workbook from the file tree beside the conversation. The document opens in a workbench preview tab. On wide screens you can continue the conversation on the right. Session file links use the same preview when opened inside YourBuddy. Scroll through document pages or slides, use the floating zoom controls, and select or copy available text. For spreadsheets, switch worksheet tabs and scroll the grid. Close the preview tab when finished; opening the file again creates a fresh view.
 
 | Files | Read-only preview | Important limits |
 |---|---|---|

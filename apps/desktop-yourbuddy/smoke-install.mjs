@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { verifyPrimaryWorkbench } from './product/primary-workbench-smoke.mjs'
 import { verifyWorkbench } from './product/workbench-smoke.mjs'
 import { verifyExtensions } from './product/extensions-smoke.mjs'
 import { verifyCreator, verifyDesign } from './smoke-creator.mjs'
@@ -161,9 +162,10 @@ try {
   }
 
   if (!values['media-desk']) await button(page, /Close the Pomodoro panel|关闭番茄钟面板/).click()
-  await verifyExtensions(page)
+  await verifyExtensions(page, root, app)
+  await verifyPrimaryWorkbench(page, root)
   await verifyCreator(page, root)
-  await verifyDesign(page)
+  await verifyDesign(page, root, data)
   console.log('PASS: desktop settings, Codex, context tools, sidebar, browser, marketplace, Harbor, Library and Design')
   await electron.close()
   electron = await launch()

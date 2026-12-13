@@ -27,6 +27,18 @@ export function prepareMarketplace(directory, upstream) {
   manifest.dsh.client.external = ['react']
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 
+  // Desktop keeps built-in packages next to this bundle inside its ASAR.
+  // Profile-managed packages continue to resolve from the user's profile first.
+  const inventory = join(directory, 'management.js')
+  const management = readFileSync(inventory, 'utf8')
+  const updated = management.replace('    return { name, version: installed?.version', `    if (!installed && bundles.includes(name)) {
+      const packaged = new URL("../" + name + "/package.json", import.meta.url);
+      if (existsSync(packaged)) installed = JSON.parse(readFileSync(packaged, "utf8"));
+    }
+    return { name, version: installed?.version`)
+  if (management === updated) throw new Error('Marketplace inventory lookup changed')
+  writeFileSync(inventory, updated)
+
   const client = join(directory, 'client.js')
   let source = readFileSync(client, 'utf8')
   const replace = (pattern, replacement) => {
@@ -61,6 +73,10 @@ export function prepareMarketplace(directory, upstream) {
   replace(/      \/\/ Older hosts can still return[^\n]+\n      \/\/ instead[^\n]+\n/, '')
   replace(/notExposed: "无法写入.*/, 'notExposed: "写入失败，请刷新插件列表后重试。"')
   replace(/notExposed: "The plugin-marketplace.*/, 'notExposed: "Could not save the request. Refresh the plugin list and try again."')
+  replace('GitHub API rate-limited (60/hr unauthenticated), try again later', 'Could not load the GitHub catalog. Check your network or try again later.')
+  replace('GitHub API 请求失败（未认证限流 60 次/小时），请稍后再试', '无法加载 GitHub 插件目录，请检查网络或稍后重试。')
+  replace('Built-in (updated with DSH)', 'Built-in (updated with YourBuddy)')
+  replace('内置（随 DSH 更新）', '内置（随 YourBuddy 更新）')
   replace(/(重启|[Rr]estart) DSH/g, '$1 YourBuddy')
   // The Desktop host mounts both bundle and plain packages on the active profile.
   replace(/installHint: .*\r?\n +installHintBundle: "标准.*?,\r?\n/, 'installHint: "点击安装，重启 YourBuddy 后生效。",\n')

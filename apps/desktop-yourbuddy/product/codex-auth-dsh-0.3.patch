@@ -1,9 +1,9 @@
 --- a/lib/index.js
 +++ b/lib/index.js
-@@ -7,9 +7,17 @@
- import { open, realpath } from "node:fs/promises";
+@@ -8,7 +8,16 @@
  import { setTimeout as delay } from "node:timers/promises";
  import { spawn } from "node:child_process";
++import { startLogin } from "./yourbuddy-login.js";
 +import { createRequire } from "node:module";
 +import { dirname, join } from "node:path";
  import { Service } from "@deepseek-ai/cordis";
@@ -17,33 +17,130 @@
 +
  /** Match Codex's persistent sidecar and bounded OS lock for credential commits. */
  async function withCodexAuthCommitLock(authPath, signal, operation) {
- 	const path = await realpath(authPath);
-@@ -1043,7 +1051,7 @@
- 	authJsonPath: z.string().default(""),
+@@ -215,14 +224,5 @@
+ 	login(mode) {
+ 		if (!this.available) return Promise.reject(/* @__PURE__ */ new Error(`codex-auth: the codex CLI ("${this.options.codexCommand}") is not on PATH; install it (or adjust the plugin's codexCommand config) before logging in`));
+-		const args = mode === "device" ? ["login", "--device-auth"] : ["login"];
+-		try {
+-			(this.options.spawnImpl ?? spawn)(this.options.codexCommand, args, {
+-				detached: true,
+-				stdio: "ignore"
+-			}).unref();
+-			return Promise.resolve({ started: true });
+-		} catch (error) {
+-			return Promise.reject(/* @__PURE__ */ new Error(`codex-auth: failed to start ${this.options.codexCommand} login: ${error instanceof Error ? error.message : String(error)}`));
+-		}
++		return startLogin(this.options.codexCommand, mode, this.lifecycleAbort.signal);
+ 	}
+ 	/** Serve a stable file snapshot directly. Only a due refresh needs the commit lock. */
+@@ -1044,5 +1044,5 @@
  	credentialRef: z.string().default("CODEX_CHATGPT_TOKEN"),
  	refreshLeadMs: z.number().min(0).default(DEFAULT_REFRESH_LEAD_MS),
 -	codexCommand: z.string().default("codex"),
 +	codexCommand: z.string().default(bundledCodex),
  	displayName: z.string().default("OpenAI Codex (chatgpt)"),
  	longContextEnabled: z.boolean().default(false).volatile(),
- 	excludedModelIds: z.array(z.string()).default([]).volatile(),
-@@ -1103,7 +1111,7 @@
- 		settingsCtx.effect(() => settingsCtx.settings.configure({ auto: false }, ctx.fiber));
+@@ -1104,5 +1104,5 @@
  	});
  	ctx.on("loader/volatile-update", announceModelPolicyChange);
 -	ctx.inject(["connection"], (connectionCtx) => {
 +	ctx.inject(["connection", "webServer"], (connectionCtx) => {
  		const webServer = connectionCtx.get("webServer");
  		accountMode = commandAccountMode(webServer);
- 		const guard = createLoopbackRpcGuard(webServer?.host, (endpoint, payload, signal) => handleCodexAuthRpc(service, endpoint, payload, signal));
 --- a/lib/client.cjs
 +++ b/lib/client.cjs
-@@ -5,7 +5,7 @@
- 		var exports = module.exports;
+@@ -6,5 +6,5 @@
  		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
  		let react = require("react");
 -		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 +		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives/client");
  		let react_jsx_runtime = require("react/jsx-runtime");
  		let react_dom = require("react-dom");
- 		//#region src/rpc-contract.ts
+@@ -39,5 +39,5 @@
+ 					return isRecord(result.value) && typeof result.value.started === "boolean" ? {
+ 						ok: true,
+-						value: { started: result.value.started }
++						value: { started: result.value.started, deviceCode: result.value.deviceCode }
+ 					} : invalidResponse("login");
+ 				}
+@@ -212,4 +212,5 @@
+ 			const [loadState, setLoadState] = (0, react.useState)("loading");
+ 			const [error, setError] = (0, react.useState)(null);
++			const [deviceCode, setDeviceCode] = (0, react.useState)(null);
+ 			const [loginBusy, setLoginBusy] = (0, react.useState)(false);
+ 			const [refreshBusy, setRefreshBusy] = (0, react.useState)(false);
+@@ -237,4 +238,5 @@
+ 					}
+ 					setStatus(result.value.status);
++					if (result.value.status.configured) setDeviceCode(null);
+ 					setLoadState("ready");
+ 				} catch (cause) {
+@@ -264,8 +266,10 @@
+ 			const startLogin = (0, react.useCallback)(async (mode) => {
+ 				setLoginBusy(true);
++				setDeviceCode(null);
+ 				setError(null);
+ 				try {
+ 					const result = await rpc.login(mode);
+ 					if (!result.ok) setError(result.error.message || t("loginFailed"));
++					else if (result.value.deviceCode) setDeviceCode(result.value.deviceCode);
+ 				} catch (cause) {
+ 					setError(messageOf(cause, t("loginFailed")));
+@@ -472,5 +476,13 @@
+ 						children: error
+ 					}),
+-					status?.available === true && !status.configured ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
++					deviceCode ? (0, react_jsx_runtime.jsxs)("p", {
++						role: "status",
++						children: [
++							(0, react_jsx_runtime.jsx)("a", {
++								href: "https://auth.openai.com/codex/device", target: "_blank", rel: "noopener noreferrer",
++								children: t("deviceLogin")
++							}), " ", (0, react_jsx_runtime.jsx)("code", { children: deviceCode }), " ", t("deviceNotice")
++						]
++					}) : status?.available === true && !status.configured ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+ 						className: CodexCapabilitySettings_module_css_default.hint,
+ 						children: t("loginHint")
+@@ -1235,4 +1247,5 @@
+ 			relogin: "Log in again with ChatGPT",
+ 			deviceLogin: "Device-code login",
++			deviceNotice: "Use this code only on the linked OpenAI page. Refresh status after signing in.",
+ 			startingLogin: "Starting login…",
+ 			refreshing: "Refreshing…",
+@@ -1326,4 +1339,5 @@
+ 			relogin: "重新登录 ChatGPT",
+ 			deviceLogin: "设备码登录",
++			deviceNotice: "请仅在链接指向的 OpenAI 授权页输入此码。登录后点「刷新状态」。",
+ 			startingLogin: "正在启动登录…",
+ 			refreshing: "刷新中…",
+--- a/lib/volatile-config-CDXtvTw0.js
++++ b/lib/volatile-config-CDXtvTw0.js
+@@ -851,5 +851,9 @@
+ 			maxRequestImageBytes: MAX_REQUEST_IMAGE_BYTES,
+ 			requestImagePixelBudget: REQUEST_IMAGE_PIXEL_BUDGET,
+-			requestImageMaxBytes: REQUEST_IMAGE_MAX_BYTES,
++			maxImageBytes: REQUEST_IMAGE_MAX_BYTES,
++			// DSH 0.3's resolved Pi profile divides the byte budget across images.
++			requestImageBudgetCount: 20,
++			maxRequestImages: 50,
++			imageOffloadCountQuantum: 10,
+ 			retryPolicy: resolveRetryPolicy(void 0, `llm-codex-auth: provider "${CODEX_ROUTE}" retryPolicy`),
+ 			piProvider: catalogProvider,
+--- a/lib/image.js
++++ b/lib/image.js
+@@ -514,5 +514,5 @@
+ 		else if (event.type === "tool/result" && isRecord(event.data.message)) {
+ 			content = event.data.message.content;
+-			const callId = toolResultCallId(content);
++			const callId = event.data.message.toolCallId;
+ 			const toolName = callId === void 0 ? void 0 : calls.get(callId);
+ 			if (toolName === "list_images") continue;
+@@ -549,8 +549,4 @@
+ 	}
+ 	return ids;
+-}
+-function toolResultCallId(value) {
+-	if (!Array.isArray(value)) return void 0;
+-	for (const block of value) if (isRecord(block) && block.type === "tool-result" && typeof block.toolCallId === "string") return block.toolCallId;
+ }
+ function imageAttachmentsIn(value) {

@@ -69,6 +69,31 @@ test('Media Desk streams bundled and uploaded media and reopens a scheduled draf
     const uploadResource = new URL(src, 'http://localhost').searchParams.get('resource')
     assert.deepEqual(Buffer.from(await (await request(uploadResource)).arrayBuffer()), original)
 
+    // A completed article fixture keeps the real editor and export path independent of model credentials.
+    const { Store } = await import(pathToFileURL(join(packageDir, 'src/store.js')))
+    const store = new Store()
+    await store.mutate('Fixture article', state => {
+      state.items[0].production = {
+        title, status: 'done', format: 'article', article: 'Original draft',
+        cover: { src }, images: [{ src, caption: 'Offline photo' }], shots: [],
+      }
+      return state
+    })
+    const post = (resource, value) => request(resource, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-media-desk-lang': 'en' },
+      body: JSON.stringify(value),
+    })
+    const exportDir = join(temp, 'export')
+    assert.equal((await post('settings', { exportDir })).status, 200)
+    const edit = await post('ops', { ops: [{ op: 'update_production', id: item.id, article: 'Updated local article' }] })
+    assert.equal(edit.status, 200)
+    const exported = await post('produce/save', { id: item.id })
+    assert.equal(exported.status, 200)
+    const folder = join(exportDir, title)
+    assert.match(readFileSync(join(folder, 'script.md'), 'utf8'), /Updated local article[\s\S]*Offline photo.*figure-1.jpg/)
+    assert.deepEqual(readFileSync(join(folder, 'cover-original.jpg')), original)
+    assert.deepEqual(readFileSync(join(folder, 'figure-1.jpg')), original)
+
     const version = await request('version')
     assert.deepEqual(await version.json(), { current: '2.7.2', updateAvailable: false })
     let client

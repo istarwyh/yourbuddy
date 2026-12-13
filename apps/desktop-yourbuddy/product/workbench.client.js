@@ -7,30 +7,44 @@ import { resolveWorkbenchBrand } from '../../desktop-tauri/product/personal-work
 import { helpUrl } from '../../desktop-tauri/product/personal-workbench/src/client/help-links.ts'
 import { en, zh } from '../../desktop-tauri/product/personal-workbench/src/client/locales.ts'
 import { installPersonalWorkbenchStyles } from '../../desktop-tauri/product/personal-workbench/src/client/styles.ts'
+import { Components, trackStarts } from './components.js'
+import { observeSessionAttention } from './attention.js'
 import productLogo from '../../desktop-tauri/app-icon.svg'
 
 const locale = 'yourbuddy-workbench'
 const messages = {
   en: {
     ...en,
+    'components.title': 'Components and local statistics',
+    'components.ready': 'Workbench client startup',
+    'components.starts': 'Pomodoro starts and resumes',
+    'components.details': 'Show component versions and runtime status',
+    'components.error': 'Could not load component status.',
+    'components.reading': 'Reading component status…',
     'lifecycle.description': 'Restart to apply settings or manage the bundled dsh command for YourBuddy Desktop.',
     'lifecycle.cli.action': 'Manage dsh command',
     'proxy.description': 'Set a proxy for the desktop, Host and plugins. Save to restart YourBuddy.',
     'proxy.ca.hint': 'Add a PEM root certificate for the Node Host and its plugins. Chromium uses the macOS Keychain.',
     help: 'YourBuddy Help',
     close: 'Close',
-    firstUse: 'Choose a local folder for your workspace. Start a session with Coding or Content creation.',
+    firstUse: 'Open files, a terminal, or the Library in the center. Drag the divider to resize. Press ⌥⌘B to switch between the workbench and a full-width conversation.',
     connection: 'You can browse files and use the timer offline. Connect a model in Settings before sending a message.',
   },
   zh: {
     ...zh,
+    'components.title': '组件与本机统计',
+    'components.ready': '工作台客户端启动耗时',
+    'components.starts': '番茄钟启动和继续次数',
+    'components.details': '查看组件版本与运行状态',
+    'components.error': '无法读取组件状态。',
+    'components.reading': '正在读取组件状态…',
     'lifecycle.description': '重启以应用设置，或管理 YourBuddy Desktop 自带的 dsh 终端命令。',
     'lifecycle.cli.action': '管理 dsh 命令',
     'proxy.description': '为桌面端、私有 Host 和插件设置网络代理。保存后会重启 YourBuddy。',
     'proxy.ca.hint': '为 Node Host 和插件添加 PEM 格式的根证书。Chromium 使用 macOS 钥匙串中的证书。',
     help: 'YourBuddy 帮助',
     close: '关闭',
-    firstUse: '选择一个本地目录作为工作区，使用「编码」或「内容创作」预设新建会话。',
+    firstUse: '在中间工作台打开文件、终端或片库，拖动分隔条调整对话宽度。按 ⌥⌘B 收起工作台，让对话占满窗口，再按一次恢复。',
     connection: '断网时仍可浏览文件和使用番茄钟。发送消息前，请在设置中连接模型。',
   },
 }
@@ -129,7 +143,10 @@ function BrandMark({ size, scope, hero, t }) {
 // DSH 0.3 owns the title next to the hero mark. Only hide its fallback when the
 // profile actually supplies a replacement title or changes the badge.
 const css = `
+  body[data-dsh-sidebar-fullscreen] [data-dsh-dock-fallback] { display: none; }
   div:has(> [data-slot="sidebar.footer.action"]) { flex-direction: column; }
+  [data-yourbuddy-components] summary { cursor: pointer; }
+  .yourbuddy-diagnostics { display: grid; gap: 12px; margin-top: 12px; justify-items: start; }
   .yourbuddy-mark { object-fit: contain; border-radius: 24%; }
   span:has(.yourbuddy-heading) { flex-wrap: wrap; gap: 10px; max-width: 100%; }
   span:has(.yourbuddy-heading) + span { display: none; }
@@ -148,7 +165,10 @@ const css = `
 `
 
 /** Services consumed by profile-driven slots. */
-export const inject = ['slots', 'locale', 'configForms']
+export const inject = [
+  'slots', 'locale', 'configForms', 'remote', 'remote.pluginManager', 'remote.pluginInventory',
+  'sessions', 'uiSession', 'uiSession.sessionStatus', 'sidebarRight',
+]
 
 /**
  * Install the settings card and shared occupants for the new-session and sidebar surfaces.
@@ -170,6 +190,15 @@ export function apply(ctx) {
     inject: () => ({ scope, readLocale }),
   }, BrandSettingsRow))
   if (window.yourBuddyDesktop) {
+    ctx.effect(() => observeSessionAttention(ctx), 'YourBuddy session attention')
+    ctx.effect(trackStarts, 'YourBuddy timer starts')
+    const started = Math.round(performance.now())
+    for (const name of ['settings.general.item', 'plugins.detail.section']) {
+      ctx.slots.inject(name, () => ctx.slots.register({
+        name, id: 'yourbuddy-components', order: 37, locale,
+        inject: () => ({ remote: ctx.remote, started }),
+      }, Components))
+    }
     for (const [id, order, Row] of [
       ['yourbuddy-environment', 30, EnvironmentPermissionsRow],
       ['yourbuddy-network', 35, NetworkProxyRow],

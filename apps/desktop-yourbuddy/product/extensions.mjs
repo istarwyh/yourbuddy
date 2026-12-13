@@ -10,8 +10,9 @@ const store = '@deepseek-ai/dsh-client-store'
 function edit(file, replacements) {
   let contents = readFileSync(file, 'utf8')
   for (const [old, replacement] of replacements) {
-    if (!contents.includes(old)) throw new Error(`Missing Desktop adaptation in ${file}: ${old}`)
-    contents = contents.replaceAll(old, replacement)
+    const next = typeof old === 'string' ? contents.replaceAll(old, replacement) : contents.replace(old, replacement)
+    if (next === contents) throw new Error(`Missing Desktop adaptation in ${file}: ${old}`)
+    contents = next
   }
   writeFileSync(file, contents)
 }
@@ -60,17 +61,42 @@ export function prepareExtensions(staging, version) {
   configure(browser, version, ['react', store], manifest => {
     delete manifest.peerDependencies['@deepseek-ai/dsh-client-ui-settings-plugins']
     delete manifest.peerDependencies[store]
+    delete manifest.dependencies.schemastery
+    delete manifest.peerDependencies.schemastery
+    delete manifest.peerDependenciesMeta.schemastery
+    manifest.dependencies['@deepseek-ai/schemastery'] = '3.20.0'
     manifest.dsh.client.inject = [
       '@deepseek-ai/dsh-client-locale', '@deepseek-ai/dsh-client-connection',
-      '@deepseek-ai/dsh-client-ui-plugin-manager',
+      '@deepseek-ai/dsh-client-ui-plugin-manager', '@deepseek-ai/dsh-client-ui-settings',
     ]
   })
   edit(join(browser, 'lib/client.js'), [
     ['"settings.plugin.item"', '"plugins.bundle.config"'],
     ['key: SETTINGS_NS,', 'key: "dsh-ego-browser",'],
+    ['ctx.slots.inject("plugins.bundle.config",', `ctx.slots.inject("settings.section", () => ctx.slots.register({
+      name: "settings.section", id: SETTINGS_NS, order: 22,
+      label: () => ctx.locale.bind(SETTINGS_NS)("title"),
+      locale: SETTINGS_NS,
+      inject: () => ({ controller, useSnapshot })
+    }, EgoBrowserCard));
+    ctx.slots.inject("plugins.bundle.config",`],
   ])
   // Executables launched by the browser plugin must use on-disk paths.
   edit(join(browser, 'lib/index.js'), [
+    // DSH 0.3 owns the live Loader config. The old settings.register() does not exist anymore.
+    ['import z from "schemastery";', 'import z from "@deepseek-ai/schemastery";'],
+    ['const Config = Config$1;', 'const Config = Config$1.volatile();'],
+    [/const SHARED_SCOPE_KEY = Symbol\.for\("dsh-ego-browser.settings-scope"\);[\s\S]*?(?=\/\/#endregion)/, ''],
+    [/function apply\(ctx, config = \{\}\) \{\s+const bridge = installEgoBrowserSettings\([\s\S]*?(?=const ffmpegManager =)/,
+      `function apply(ctx, liveConfig) {
+    const config = liveConfig.get()
+    const bridge = {
+      source: () => liveConfig.get(),
+      onChange: listener => ctx.on("settings/document-updated", id => {
+        if (id === SETTINGS_NAMESPACE) listener()
+      })
+    }
+    `],
     // DSH supplies the admitted Peer for both Desktop and browser requests.
     ['const isTrustedRequest = (req) => /(?:^|;\\s*)dsh-auth-[^=]+=/.test(String(req.headers.cookie ?? ""));', ''],
     ['const guardHandler = (handler) => async (req, resRaw) => {', 'const guardHandler = (handler) => async (req, resRaw, peer) => {'],

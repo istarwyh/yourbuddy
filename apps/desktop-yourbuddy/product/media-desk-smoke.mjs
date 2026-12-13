@@ -2,16 +2,19 @@
 
 import assert from 'node:assert/strict'
 
-const title = 'YourBuddy offline draft'
+const draft = 'YourBuddy offline draft'
+const revision = 'Edited local article'
+const notes = 'A local edit from Media Desk Studio.'
 const desk = /^(Media Desk|自媒体工作台)$/
 
 /**
  * Create a scheduled draft with local media through the workbench's installed
- * Fetch routes. Open it in the Media Desk schedule and check it on cold restart.
+ * Fetch routes. Edit its title and notes in Studio, then check both on cold restart.
  * @param {import('playwright').Page} page - Authenticated Desktop workbench.
  * @param {boolean} reopening - Expect the draft created in the previous launch.
  */
 export async function verifyMediaDesk(page, reopening = false) {
+  const title = reopening ? revision : draft
   const result = await page.evaluate(async ({ title, reopening }) => {
     const endpoint = resource => `/api/media-desk?resource=${resource}`
     const json = async (resource, options) => {
@@ -61,5 +64,22 @@ export async function verifyMediaDesk(page, reopening = false) {
   await panel.click()
   const navigation = page.getByRole('navigation', { name: /Desk navigation|工作台导航/ })
   await navigation.getByRole('button', { name: /^(Schedule|排期)$/ }).click()
-  await page.getByText(title, { exact: true }).first().waitFor()
+  await page.getByText(title, { exact: true }).first().click()
+  const name = page.locator('.md-idea-text')
+  const body = page.locator('.md-idea-body')
+  assert.equal(await name.inputValue(), title)
+  if (!reopening) {
+    await name.fill(revision)
+    await body.fill(notes)
+    const saved = page.waitForResponse(response => {
+      if (new URL(response.url()).searchParams.get('resource') !== 'ops') return false
+      return response.request().postData()?.includes(notes)
+    })
+    await body.blur()
+    assert.equal((await saved).status(), 200)
+  }
+  assert.equal(await body.inputValue(), notes)
+  const preview = page.locator('img[src*="resource=files/"]').first()
+  await preview.evaluate(image => image.decode())
+  assert.ok(await preview.evaluate(image => image.naturalWidth > 0))
 }

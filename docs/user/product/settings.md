@@ -14,6 +14,8 @@ Under General, use Environment and permissions to inspect command availability, 
 
 Open Settings → General → My workbench. Preview and save a sidebar name, image, new-session headline, and optional headline badge, or restore YourBuddy defaults. Empty text fields keep the localized headline and badge defaults. Identity is stored per Profile and survives reloads. It does not change the desktop icon, application name, or complete theme.
 
+Open **Components and local statistics** to see workbench client startup time and the number of Pomodoro starts and resumes. Expand the list to inspect versions, runtime status and copy diagnostics. The Harbor plugin page also shows the bundled command, skill and dashboard status.
+
 ## Networking
 
 Open Settings → General → Network proxy. Choose direct, system, or a custom fixed proxy. Custom mode requires HTTP and HTTPS addresses without embedded credentials. PAC and automatic proxy discovery are unsupported. A readable PEM certificate bundle can supplement system trust for enterprise networks; certificate verification remains enabled.
@@ -23,6 +25,8 @@ Test the desktop draft route and running Host route separately. Save and restart
 ## Application lifecycle
 
 In YourBuddy Desktop, open Settings → General → Application lifecycle to manage the bundled `dsh` command or restart after a plugin change. The 0.5.0 DMG includes Harbor. Install updates by replacing the app with a new DMG.
+
+Use the YourBuddy icon in the macOS menu bar to see the version, show the window, restart or quit. Under **When closing the window**, select **Ask every time**, **Hide window** or **Quit YourBuddy**. Tasks continue while the window is hidden.
 
 In the Tauri edition, the lifecycle card also provides update checks, optional Harbor installation and **Enable terminal commands**. This last action adds the managed directory to future terminal sessions and preserves existing commands on your `PATH`.
 

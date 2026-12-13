@@ -34,7 +34,7 @@ description: "YourBuddy 全新 Electron 发行版的工作台、预设、随包�
 
 | 组件 | 首发实现 |
 |---|---|
-| 会话、文件与编辑 | 聊天区使用上游 `main` 主视图，文件、终端和预览使用 `rightbar` 标签页，素材库使用独立页面。新建两个会话，打开文件和终端后切换，验证内容及终端可继续使用。更多分栏布局留给后续实际使用反馈。[框架插槽](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-layout/src/client/index.ts)、[框架渲染](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-layout/src/client/AppFrame.tsx)。 |
+| 会话、文件与编辑 | 桌面端将上游 `rightbar` 放在中间，`main` 对话放在右侧。文件、终端、预览和片库都使用工作台标签页。窗口宽度达到 1024 像素时默认打开，尊重用户上次收起的选择。验收时拖动分隔线、收起至零宽度，再展开核对编辑内容、标签页和宽度。[框架插槽](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-layout/src/client/index.ts)、[框架渲染](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-layout/src/client/AppFrame.tsx)。 |
 | 打开资源 | 当前标签使用自身绑定的操作，当前会话可用公开的 `ISidebarRight` 方法。后台任务生成文件时，在所属会话提供打开入口。B 可见时，A 的产物不会被放进 B。[右侧栏控制器](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-sidebar-right/src/client/service.ts)、[标签页操作](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-sidebar-right/src/client/contract/slots.ts)。 |
 | 原生控件与设置 | 复用 Electron 的窗口、外部链接、登录 Shell、重启和更新器实现，更新器指向 YourBuddy 自己的签名发行渠道。插件设置使用上游插件管理页插槽。从 Finder 启动安装版，检查终端工具、设置面板、窗口控件、本地预览和打开外部链接。[桌面运行时](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/README.md)、[插件设置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-plugin-manager/README.md)。 |
 

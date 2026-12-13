@@ -1,0 +1,431 @@
+diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
+index 31d559158a..527a83e2db 100644
+--- a/packages/client/ui-layout/src/client/AppFrame.module.css
++++ b/packages/client/ui-layout/src/client/AppFrame.module.css
+@@ -297,6 +297,42 @@
+   overflow: visible;
+ }
+ 
++/* Keep the native docking tree mounted while the middle track shrinks to zero. */
++.frame[data-workbench-primary] .rightbarCol {
++  grid-column: 2;
++}
++
++.frame[data-workbench-primary] .centerCol {
++  grid-column: 3;
++}
++
++.frame[data-workbench-primary]:not([data-rightbar-collapsed]) .centerCol {
++  --dsh-frame-leading-clearance: 0px;
++  border-left: 0.5px solid var(--dsw-alias-border-l3);
++}
++
++.frame[data-workbench-primary][data-rightbar-fullscreen] .leadingSeat {
++  visibility: hidden;
++}
++
++.frame[data-workbench-primary]:not([data-rightbar-fullscreen]) .rightbarCol {
++  overflow: clip;
++}
++
++.frame[data-workbench-primary] .rightbarCol :global([data-sidebar-right-panel='push']) {
++  left: 0;
++  right: auto;
++}
++
++.frame[data-workbench-primary] .rightbarCol :global([data-sidebar-right-panel='fullscreen']) {
++  position: fixed;
++  inset: 0 0 0 auto;
++}
++
++.frame[data-workbench-primary][data-sidebar-collapsed] :global([data-sidebar-right-panel='push'] [data-dockkit-host='dock'][data-dockkit-column='0']) {
++  --dsh-dockkit-strip-inline-start: var(--dsh-frame-leading-clearance);
++}
++
+ .frame[data-sidebar-drawer] {
+   --dsh-frame-leading-clearance: 84px;
+   overflow: clip;
+diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
+index 1886bcc54b..02b23634b1 100644
+--- a/packages/client/ui-layout/src/client/AppFrame.tsx
++++ b/packages/client/ui-layout/src/client/AppFrame.tsx
+@@ -1,7 +1,7 @@
+ /**
+  * Three-column shell frame, registered into the built-in 'root' slot (the web
+  * shell renders only 'root'). Owns the grid tracks (sidebar | center |
+- * rightbar), the drag handles (pointer capture + rAF throttle), the column
++ * rightbar on Web, sidebar | workbench | conversation in YourBuddy), the drag handles (pointer capture + rAF throttle), the column
+  * solve (columns.ts), and the child-slot render decisions: the sidebar slot
+  * receives live parameters from that solve. The root-scoped main slot selects
+  * the Conversation or a global panel. Each column occupant owns its Session
+@@ -202,7 +202,11 @@ export function AppFrame({
+   const sidebarPreference = sidebarCollapsed
+     ? 0
+     : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar
+-  const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO
++  const primary = 'yourBuddyDesktop' in window
++  const conversationMin = primary ? 344 : CENTER_MIN
++  const rightbarPreference = layoutInfo.rightbar ?? (primary
++    ? (viewport - sidebarPreference) * 0.6
++    : viewport * RIGHTBAR_DEFAULT_RATIO)
+   // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
+   // the Windows caption row; neither platform keeps an icon rail.
+   const darwin = document.documentElement.dataset.platform === 'darwin'
+@@ -210,10 +214,10 @@ export function AppFrame({
+   // Opening on a narrow frame collapses the left sidebar. Eligibility must
+   // include that space before the occupant's first shown report arrives.
+   const normal = computeColumns(
+-    viewport, !layoutInfo.rightbarShown && narrow ? 0 : sidebarPreference, rightbarPreference, collapsedWidth, centeredSidebar,
++    viewport, !layoutInfo.rightbarShown && narrow ? 0 : sidebarPreference, rightbarPreference, collapsedWidth, centeredSidebar, conversationMin,
+   )
+   const cols = computeColumns(
+-    viewport, drawer ? 0 : sidebarPreference, layoutInfo.rightbarTrack ? rightbarPreference : 0, collapsedWidth, centeredSidebar,
++    viewport, drawer ? 0 : sidebarPreference, layoutInfo.rightbarTrack ? rightbarPreference : 0, collapsedWidth, centeredSidebar, conversationMin,
+   )
+   const colsRef = useRef(cols)
+   colsRef.current = cols
+@@ -277,8 +281,8 @@ export function AppFrame({
+   }, [actions])
+   const onRightbarStart = useCallback(() => { rightbarBase.current = rightbarWidth.current; setDragging(true) }, [])
+   const onRightbarDrag = useCallback((dx: number) => {
+-    actions.setRightbar(rightbarBase.current - dx)
+-  }, [actions])
++    actions.setRightbar(rightbarBase.current + (primary ? dx : -dx))
++  }, [actions, primary])
+   const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
+   // The rendered template lets the grid solve the squeeze natively: the centre
+   // declares its protected minimum and the right column bids up to the clamped
+@@ -315,9 +319,11 @@ export function AppFrame({
+       style={{
+         ...(windowsTitlebar
+           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
+-        gridTemplateColumns:
+-          `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
++        gridTemplateColumns: primary
++          ? `${cols.sidebar}px minmax(0px, ${rightbarMax}px) minmax(${cols.rightbar === 0 ? 0 : conversationMin}px, 1fr)`
++          : `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
+       }}
++      data-workbench-primary={primary || undefined}
+       data-sidebar-collapsed={sidebarCollapsed || undefined}
+       data-sidebar-drawer={drawer || undefined}
+       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
+@@ -359,7 +365,7 @@ export function AppFrame({
+       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
+       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
+       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
+-        <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
++        <DragHandle side="rightbar" left={primary ? cols.sidebar + normal.rightbar : viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
+       )}
+     </div>
+   )
+diff --git a/packages/client/ui-layout/src/client/columns.ts b/packages/client/ui-layout/src/client/columns.ts
+index 6e99e6f910..f19ffc453d 100644
+--- a/packages/client/ui-layout/src/client/columns.ts
++++ b/packages/client/ui-layout/src/client/columns.ts
+@@ -49,14 +49,16 @@ export function clampWidth(px: number, min: number, max: number): number {
+  * @param collapsedWidth - track width of the closed sidebar; the default keeps
+  *   the icon rail, 0 hides the column entirely (macOS desktop).
+  * @param centeredSidebar - place an expanded sidebar's edge at the frame midpoint.
++ * @param centerMin - Minimum width of the conversation beside docked content.
+  * @returns actual widths after shrinking or removing the right track; only
+  *   without that track may the center fall below its minimum, down to zero.
+  */
+ export function computeColumns(
+   viewport: number, sidebar: number, rightbar: number, collapsedWidth = SIDEBAR_COLLAPSED, centeredSidebar = false,
++  centerMin = CENTER_MIN,
+ ): Columns {
+   const s = sidebar === 0 ? collapsedWidth : centeredSidebar ? viewport / 2 : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX)
+-  const available = viewport - s - CENTER_MIN
++  const available = viewport - s - centerMin
+   const r = rightbar === 0 || available < RIGHTBAR_MIN
+     ? 0
+     : Math.min(available, clampWidth(rightbar, RIGHTBAR_MIN, viewport * RIGHTBAR_MAX_RATIO))
+diff --git a/packages/client/ui-layout/src/client/stores.ts b/packages/client/ui-layout/src/client/stores.ts
+index 04367b7516..a88eb3f8fc 100644
+--- a/packages/client/ui-layout/src/client/stores.ts
++++ b/packages/client/ui-layout/src/client/stores.ts
+@@ -163,7 +163,10 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
+           d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen && !fullscreen
+         }
+         if (!d.layoutInfo.rightbarShown && d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) d.layoutInfo.narrowExpanded = false
+-        d.layoutInfo.rightbar ??= Math.max(RIGHTBAR_MIN, Math.round(d.layoutInfo.viewportWidth * RIGHTBAR_DEFAULT_RATIO))
++        // The desktop workbench follows available space until the user drags its edge.
++        if (!('yourBuddyDesktop' in window)) {
++          d.layoutInfo.rightbar ??= Math.max(RIGHTBAR_MIN, Math.round(d.layoutInfo.viewportWidth * RIGHTBAR_DEFAULT_RATIO))
++        }
+         d.layoutInfo.rightbarShown = true
+         d.layoutInfo.rightbarTrack = track
+         d.layoutInfo.rightbarFullscreen = fullscreen
+@@ -196,7 +199,7 @@ export function saveLayoutWidths(instance: ObservableSnapshot<LayoutState>, targ
+   return instance.subscribe(() => {
+     const next = instance.getSnapshot().layoutInfo
+     // Filling null with the first-open default is not a resize.
+-    const resized = rightbar !== null && next.rightbar !== rightbar
++    const resized = (rightbar !== null || 'yourBuddyDesktop' in window) && next.rightbar !== rightbar
+     const widths = { sidebar: next.sidebar, rightbar: resized ? next.rightbar : saved.rightbar }
+     rightbar = next.rightbar
+     if (widths.sidebar === saved.sidebar && widths.rightbar === saved.rightbar) return
+diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
+index be1d1dbd34..e9c0b8da92 100644
+--- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
++++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
+@@ -845,3 +845,21 @@ describe('sidebar drawer', () => {
+     expect(tracks(frame)).toEqual([0, 0])
+   })
+ })
++
++it('places the workbench edge left of chat and follows a rightward drag until fully collapsed', () => {
++  vi.stubGlobal('yourBuddyDesktop', {})
++  const { frame, instance, rightOwner } = mountFrame()
++  act(() => { instance.actions.openRightbar(true, false) })
++  const edge = handleFor(frame, 'rightbar')
++  expect(frame.hasAttribute('data-workbench-primary')).toBe(true)
++  expect(rightOwner().width).toBe(984)
++  expect(edge.style.left).toBe('1264px')
++  drag(edge, 1264, 1304)
++  expect(rightOwner().width).toBe(1024)
++  expect(edge.style.left).toBe('1304px')
++  act(() => { instance.actions.closeRightbar() })
++  expect(frame.style.gridTemplateColumns).toBe('280px minmax(0px, 0px) minmax(0px, 1fr)')
++  expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
++  act(() => { instance.actions.openRightbar(true, false) })
++  expect(rightOwner().width).toBe(1024)
++})
+diff --git a/packages/client/ui-sidebar-right/src/client/locales.ts b/packages/client/ui-sidebar-right/src/client/locales.ts
+index 44b137b25c..d17de403d8 100644
+--- a/packages/client/ui-sidebar-right/src/client/locales.ts
++++ b/packages/client/ui-sidebar-right/src/client/locales.ts
+@@ -14,29 +14,29 @@ export const zh = {
+   'command.close': '关闭当前页面／窗口',
+   'command.refresh': '刷新当前页面',
+   'command.noRefresh': '当前页面不支持刷新',
+-  'command.toggle': '展开／收起右侧栏',
++  'command.toggle': '展开／收起工作台',
+   'command.fullscreen': '面板全屏／退出全屏',
+   'command.noSession': '请先选择会话',
+-  'command.noFocus': '请先聚焦右侧面板',
++  'command.noFocus': '请先聚焦工作台面板',
+   'command.stale': '页面已切换，请重新聚焦',
+-  'command.collapsed': '请先展开右侧栏',
++  'command.collapsed': '请先展开工作台',
+   'command.float': '浮动面板不支持此操作',
+   'command.empty': '请先打开页面',
+   'command.budget': '已达两格上限',
+-  'command.width': '栏宽不足，拖宽侧边栏后再分栏',
+-  'chrome.expand': '打开侧边栏',
+-  'chrome.expandAria': '打开右侧边栏',
+-  'chrome.collapse': '收起侧边栏',
+-  'chrome.collapseAria': '收起右侧边栏',
++  'command.width': '栏宽不足，拖宽工作台后再分栏',
++  'chrome.expand': '打开工作台',
++  'chrome.expandAria': '打开工作台',
++  'chrome.collapse': '收起工作台',
++  'chrome.collapseAria': '收起工作台',
+   'chrome.toFullscreen': '全屏',
+   'chrome.exitFullscreen': '退出全屏',
+   'dock.emptyPane': '空面板',
+   'dock.splitPane': '分栏',
+   'dock.splitPaneDisabled': '已达两格上限',
+-  'dock.splitPaneNarrow': '栏宽不足，拖宽侧边栏后再分栏',
++  'dock.splitPaneNarrow': '栏宽不足，拖宽工作台后再分栏',
+   'dock.closeTab': '关闭',
+   'dock.addTab': '新标签页',
+-  'dock.dockFloat': '收回到侧边栏',
++  'dock.dockFloat': '收回到工作台',
+   'dock.closeFloat': '关闭',
+   'dock.drop.center': '移到这里',
+   'dock.drop.left': '左分栏',
+@@ -59,26 +59,26 @@ export const en = {
+   'command.close': 'Close current page or window',
+   'command.refresh': 'Refresh current page',
+   'command.noRefresh': 'This page cannot be refreshed',
+-  'command.toggle': 'Toggle right sidebar',
++  'command.toggle': 'Toggle workbench',
+   'command.fullscreen': 'Toggle panel fullscreen',
+   'command.noSession': 'Select a session first',
+-  'command.noFocus': 'Focus a right sidebar pane first',
++  'command.noFocus': 'Focus a workbench pane first',
+   'command.stale': 'The page changed; focus it again',
+-  'command.collapsed': 'Expand the right sidebar first',
++  'command.collapsed': 'Expand the workbench first',
+   'command.float': 'This action is unavailable in a floating panel',
+   'command.empty': 'Open a page first',
+   'command.budget': 'Two panes is the limit',
+-  'command.width': 'Not enough width to split, widen the sidebar',
+-  'chrome.expand': 'Open sidebar',
+-  'chrome.expandAria': 'Open right sidebar',
+-  'chrome.collapse': 'Collapse sidebar',
+-  'chrome.collapseAria': 'Collapse right sidebar',
++  'command.width': 'Not enough width to split, widen the workbench',
++  'chrome.expand': 'Open workbench',
++  'chrome.expandAria': 'Open workbench',
++  'chrome.collapse': 'Collapse workbench',
++  'chrome.collapseAria': 'Collapse workbench',
+   'chrome.toFullscreen': 'Fullscreen',
+   'chrome.exitFullscreen': 'Exit fullscreen',
+   'dock.emptyPane': 'Empty pane',
+   'dock.splitPane': 'Split',
+   'dock.splitPaneDisabled': 'Two panes is the limit',
+-  'dock.splitPaneNarrow': 'Not enough width to split, widen the sidebar',
++  'dock.splitPaneNarrow': 'Not enough width to split, widen the workbench',
+   'dock.closeTab': 'Close',
+   'dock.addTab': 'New tab',
+   'dock.dockFloat': 'Send back to the sidebar',
+diff --git a/packages/client/ui-sidebar-right/src/client/persistence.ts b/packages/client/ui-sidebar-right/src/client/persistence.ts
+index 5c65f2da2b..668fe25d93 100644
+--- a/packages/client/ui-sidebar-right/src/client/persistence.ts
++++ b/packages/client/ui-sidebar-right/src/client/persistence.ts
+@@ -7,6 +7,14 @@ import type { SurfaceState } from './stores.ts'
+ /** Persistence namespace shared by scoped stores and startup discovery. */
+ export const sidebarPersistence = 'dsh.sidebar-right.v1'
+ 
++const workbenchPreference = 'yourbuddy.workbench.expanded'
++
++/** @returns Whether a new wide Session starts with its workbench open. */
++export function prefersWorkbench(): boolean {
++  try { return localStorage.getItem(workbenchPreference) !== 'false' }
++  catch (_storageUnavailable) { return true }
++}
++
+ const paneId = z.string().regex(/^(?:pane|float)[1-9][0-9]*$/u)
+ const splitId = z.string().regex(/^split[1-9][0-9]*$/u)
+ const tabId = z.string().regex(/^tab[1-9][0-9]*$/u)
+@@ -96,12 +104,17 @@ export function readSidebarLayout(sessionId: string): SurfaceState | undefined {
+  * Persist current layout and identity allocation without retaining undo entries.
+  * @param sessionId - storage scope.
+  * @param surface - current in-memory surface.
++ * @param previousExpansion - last committed visibility for this Session.
+  */
+-export function writeSidebarLayout(sessionId: string, surface: SurfaceState): void {
++export function writeSidebarLayout(sessionId: string, surface: SurfaceState, previousExpansion?: boolean): void {
+   if (typeof localStorage === 'undefined') return
+   const saved = { bySession: { [sessionId]: { layout: surface.layout, minted: surface.minted } } }
+-  try { localStorage.setItem(`${sidebarPersistence}.${sessionId}`, JSON.stringify(saved)) }
+-  catch (error) { console.error('Sidebar layout persistence failed:', error) }
++  try {
++    if (typeof window !== 'undefined' && 'yourBuddyDesktop' in window && window.innerWidth >= 1024 && surface.layout.expanded !== previousExpansion) {
++      localStorage.setItem(workbenchPreference, String(surface.layout.expanded))
++    }
++    localStorage.setItem(`${sidebarPersistence}.${sessionId}`, JSON.stringify(saved))
++  } catch (error) { console.error('Sidebar layout persistence failed:', error) }
+ }
+ 
+ /**
+diff --git a/packages/client/ui-sidebar-right/src/client/shell/ExpandButton.module.css b/packages/client/ui-sidebar-right/src/client/shell/ExpandButton.module.css
+index 77f7f4af7f..4546c27a47 100644
+--- a/packages/client/ui-sidebar-right/src/client/shell/ExpandButton.module.css
++++ b/packages/client/ui-sidebar-right/src/client/shell/ExpandButton.module.css
+@@ -15,7 +15,7 @@
+   visibility: hidden;
+ }
+ 
+-/* The left sidebar's panel icon, mirrored: the divider moves to the right side. */
++/* The workbench opens to the left of the conversation. */
+ .icon {
+-  transform: scaleX(-1);
++  transform: none;
+ }
+diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
+index c1d72cec1c..cbdcffd103 100644
+--- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
++++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
+@@ -179,7 +179,7 @@
+ 
+ /* The expand button's glyph, so collapse and expand share one affordance. */
+ .collapseGlyph {
+-  transform: scaleX(-1);
++  transform: none;
+ }
+ 
+ .panelBody {
+diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+index 6e680cab23..ce4624b680 100644
+--- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
++++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+@@ -47,6 +47,7 @@ import { dockLabels } from '../labels.ts'
+ import type { SidebarRightFlash, SidebarRightOpenTabOptions } from '../service.ts'
+ import type { SidebarRightTabDefinition } from '../tab-registry.ts'
+ import type { createSidebarRightStore, SurfaceState } from '../stores.ts'
++import { prefersWorkbench } from '../persistence.ts'
+ import { canCloseTab } from '../stores.ts'
+ import type { TabOccurrence } from '../tab-domain.ts'
+ import type { SidebarRightTabNavigation } from '../contract/slots.ts'
+@@ -406,7 +407,7 @@ export function RightbarSeat({
+   const shortcuts = useShortcuts(entries => entries)
+   const surface = useStore(state => state.bySession[sessionId])
+   const shown = active && surface !== undefined && surface.layout.expanded
+-  const autoFullscreen = viewportWidth < 768
++  const autoFullscreen = viewportWidth < 768 || ('yourBuddyDesktop' in window && !canShow)
+   const fullscreen = autoFullscreen || surface?.layout.mode === 'fullscreen'
+   const panelRef = useRef<HTMLDivElement | null>(null)
+   // A reading never re-renders anything: the service applies it when it splits.
+@@ -416,8 +417,13 @@ export function RightbarSeat({
+   const track = shown && !autoFullscreen
+ 
+   useEffect(() => {
+-    if (active && surface === undefined) actions.open(sessionId)
+-  }, [actions, sessionId, surface, active])
++    if (!active || surface !== undefined) return
++    if ('yourBuddyDesktop' in window && viewportWidth >= 1024 && canShow && prefersWorkbench()) {
++      actions.setExpanded(sessionId, true)
++    } else {
++      actions.open(sessionId)
++    }
++  }, [actions, sessionId, surface, active, viewportWidth, canShow])
+ 
+   useLayoutEffect(() => {
+     if (shown && !fullscreen && !canShow) actions.setExpanded(sessionId, false)
+diff --git a/packages/client/ui-sidebar-right/src/client/stores.ts b/packages/client/ui-sidebar-right/src/client/stores.ts
+index 164b58b6f0..18a4803450 100644
+--- a/packages/client/ui-sidebar-right/src/client/stores.ts
++++ b/packages/client/ui-sidebar-right/src/client/stores.ts
+@@ -529,10 +529,16 @@ export function createSidebarRightStore(
+     const instance = handle.create(scopeKey)
+     if (scopeKey === undefined) return instance
+     const saved = readSidebarLayout(scopeKey)
+-    if (saved !== undefined) instance.store.set({ bySession: { [scopeKey]: saved } })
++    // A never-opened Session from an earlier build has only an empty root pane.
++    const untouched = typeof window !== 'undefined' && 'yourBuddyDesktop' in window
++      && saved?.minted === 1 && !saved.layout.expanded && Object.keys(saved.layout.tabs).length === 0
++    if (saved !== undefined && !untouched) instance.store.set({ bySession: { [scopeKey]: saved } })
++    let expanded = saved?.layout.expanded
+     instance.subscribe(() => {
+       const surface = instance.getSnapshot().bySession[scopeKey]
+-      if (surface !== undefined) writeSidebarLayout(scopeKey, surface)
++      if (surface === undefined) return
++      writeSidebarLayout(scopeKey, surface, expanded)
++      expanded = surface.layout.expanded
+     })
+     return { ...instance, clearPersisted: () => { clearSidebarLayout(scopeKey) } }
+   } }
+diff --git a/packages/client/ui-sidebar-right/tests/persistence.client.spec.ts b/packages/client/ui-sidebar-right/tests/persistence.client.spec.ts
+index fc2428f3d4..cfa07b3b00 100644
+--- a/packages/client/ui-sidebar-right/tests/persistence.client.spec.ts
++++ b/packages/client/ui-sidebar-right/tests/persistence.client.spec.ts
+@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
+ import { Context } from '@deepseek-ai/cordis'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
++import { prefersWorkbench } from '../src/client/persistence.ts'
+ import { createSidebarRightStore } from '../src/client/stores.ts'
+ import { createSidebarRightController } from '../src/client/service.ts'
+ import { SidebarRightTabRegistry } from '../src/client/tab-registry.ts'
+@@ -122,3 +123,18 @@ it('starts from an empty layout when stored JSON is corrupt and keeps working wh
+   instance.actions.setExpanded(sessionId, true)
+   expect(instance.getSnapshot().bySession[sessionId]!.layout.expanded).toBe(true)
+ })
++
++it('remembers a collapsed desktop workbench for new wide sessions without a narrow window overriding it', () => {
++  storage()
++  vi.stubGlobal('window', { yourBuddyDesktop: {}, innerWidth: 1280 })
++  const first = createSidebarRightStore(seed).create(sessionId)
++  expect(prefersWorkbench()).toBe(true)
++  first.actions.open(sessionId)
++  expect(createSidebarRightStore(seed).create(sessionId).getSnapshot().bySession[sessionId]).toBeUndefined()
++  first.actions.setExpanded(sessionId, true)
++  first.actions.toggleExpanded(sessionId)
++  expect(prefersWorkbench()).toBe(false)
++  window.innerWidth = 760
++  first.actions.toggleExpanded(sessionId)
++  expect(prefersWorkbench()).toBe(false)
++})

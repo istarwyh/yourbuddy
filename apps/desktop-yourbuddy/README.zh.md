@@ -23,7 +23,7 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 
 ## 验证全新安装
 
-向[安装版冒烟测试](smoke-install.mjs)传入 DMG 和 Playwright 模块目录。测试挂载镜像，复制并校验应用，再用临时主目录启动。检查范围包括帮助、双预设、番茄钟、品牌保存、侧栏文件服务、原生设置、Codex 可用性、插件市场、两个上下文插件、浏览器后台进程、Harbor、片库脚本和未发送的设计草稿。
+向[安装版冒烟测试](smoke-install.mjs)传入 DMG 和 Playwright 模块目录。测试挂载镜像，复制并校验应用，再用临时主目录启动。它检查工作台分栏、收起和恢复、全屏、文件保存、Git 差异和终端命令，还检查帮助、双预设、番茄钟、品牌保存、原生设置、Codex 可用性、插件市场、两个上下文插件、浏览器设置与后台进程、Harbor、片库脚本、设计草稿与预览。
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \
@@ -32,6 +32,13 @@ node apps/desktop-yourbuddy/smoke-install.mjs \
 ```
 
 测试保留 Chromium 沙箱，并通过本地代理拒绝外部 HTTP 请求。加上 `--media-desk`，可验证带有本地图片的日程草稿和重启后重新打开。加上 `--sign-in`，可用回环平台验收浏览器授权回跳和重启后的登录状态。加上 `--after-update 0.1.3`，可在隔离环境预置上一版的安装交接记录，并验证工作台首启确认。
+
+对解包后的应用单独检查菜单栏和 Codex。菜单栏测试拦截退出与重启请求。Codex 测试用本地服务模拟授权和模型响应。
+
+```sh
+node apps/desktop-yourbuddy/product/tray-smoke.mjs "/Applications/YourBuddy Desktop.app" /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+node apps/desktop-yourbuddy/product/codex-auth-smoke.mjs "/Applications/YourBuddy Desktop.app"
+```
 
 ## 测试本地更新
 

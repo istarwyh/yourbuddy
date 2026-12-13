@@ -19,4 +19,11 @@ export function prepareSidebar(directory, upstream) {
     '@deepseek-ai/dsh-client-ui-primitives/client',
   ]
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+  // The conversation header now ends at the window edge. The old anchor
+  // would cover the macOS navigation controls when the workbench is open.
+  const entry = join(directory, 'lib/client.js')
+  const source = readFileSync(entry, 'utf8')
+  const anchor = 'left: rect.left - GAP - BUTTON_SIZE'
+  if (source.split(anchor).length !== 2) throw new Error('Better Sidebar bottom toggle anchor changed')
+  writeFileSync(entry, source.replace(anchor, 'left: window.innerWidth - 12 - BUTTON_SIZE'))
 }

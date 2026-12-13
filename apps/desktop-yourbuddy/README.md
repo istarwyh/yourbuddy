@@ -23,7 +23,7 @@ The build applies the ordered patches to the pinned checkout and stages the upst
 
 ## Verify a clean install
 
-Run the [installed-app smoke test](smoke-install.mjs) with the DMG and a Playwright module directory. It mounts the image, copies and verifies the app and launches it with a temporary home. It checks Help, both presets, Pomodoro, saved branding, the sidebar file service, native settings, Codex availability, the marketplace, both context plugins, the browser worker, Harbor, an Oil Creator script and an unsent Design draft.
+Run the [installed-app smoke test](smoke-install.mjs) with the DMG and a Playwright module directory. It mounts the image, copies and verifies the app and launches it with a temporary home. It checks workbench resizing, collapse and restore, fullscreen, file saves, Git diffs and terminal commands. It also covers Help, both presets, Pomodoro, saved branding, native settings, Codex availability, the marketplace, both context plugins, browser settings and worker, Harbor, library scripts, Design drafts and previews.
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \
@@ -32,6 +32,13 @@ node apps/desktop-yourbuddy/smoke-install.mjs \
 ```
 
 The test retains the Chromium sandbox and routes external HTTP traffic to a rejecting proxy. Add `--media-desk` to verify that a scheduled draft with a local image can be reopened after restart. Add `--sign-in` to verify the browser authorization callback against a loopback Platform and reopen the signed-in workspace on restart. Add `--after-update 0.1.3` to seed the prior version in the disposable profile and verify the packaged workspace boot acknowledgement.
+
+Check the menu bar and Codex separately on the extracted app. The menu test intercepts quit and restart requests. The Codex test uses local fixtures for authorization and model responses.
+
+```sh
+node apps/desktop-yourbuddy/product/tray-smoke.mjs "/Applications/YourBuddy Desktop.app" /tmp/yourbuddy-dsh/node_modules/.pnpm/node_modules/playwright
+node apps/desktop-yourbuddy/product/codex-auth-smoke.mjs "/Applications/YourBuddy Desktop.app"
+```
 
 ## Test a local update
 

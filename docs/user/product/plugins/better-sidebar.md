@@ -10,7 +10,9 @@ Users can inspect a file tree, editor, image and Markdown previews, real termina
 
 ## Usage
 
-In YourBuddy Desktop, open the right sidebar beside a conversation. Use Files or Git to review a change, open a terminal in the bottom panel, or choose Agent Browser to watch the browser. In the Tauri edition, the split pane appears to the left of the conversation on wide screens.
+On wide screens YourBuddy Desktop opens the workbench in the center with the conversation on the right. Choose **Files** to edit a file, **Git** to review changes or **New terminal** to run commands. Open **Library** from the left navigation. Drag the divider to resize the panes.
+
+Choose **Collapse workbench** in the upper right of the workbench to give the conversation all space beside navigation. Choose **Open workbench** to restore the width and tabs. Press **⌥⌘B** to toggle the workbench. The app remembers your wide-screen preference. On narrow screens the workbench can open fullscreen. Collapse it to return to chat.
 
 YourBuddy 0.3.10 records the file and Browser checks in its [verification record](../../../releases/yourbuddy-v0.3.10/README.md).
 
