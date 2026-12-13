@@ -1,103 +1,37 @@
-# DeepSeek Harness Desktop
+# YourBuddy Desktop
 
 [English](README.md) | 中文
 
-<p align="center">
-  <img src="apps/desktop-tauri/app-icon.png" width="120" height="120" alt="DeepSeek Harness" />
-</p>
+<img src="apps/desktop-tauri/app-icon.png" width="96" height="96" alt="YourBuddy" />
 
-<h1 align="center">DeepSeek Harness</h1>
+YourBuddy 把 [DeepSeek Harness 桌面端](https://github.com/deepseek-ai/deepseek-harness)、运行时和[内置插件](docs/user/product/plugins/index.zh.md)打包进一个适用于 Apple Silicon Mac 的 DMG。宽屏下，文件、预览和工具在中间打开，对话留在右侧。按 **⌥⌘B** 可完全收起工作台，再按一次即可恢复。
 
-<p align="center">跨平台桌面发行版 · 自定义标题栏 · 托盘 · 签名自动更新 · 任务完成提醒</p>
-
-<p align="center">
-  <a href="https://github.com/Sakana-yuyu/deepseek-harness-desktop/releases"><img src="https://img.shields.io/github/v/release/Sakana-yuyu/deepseek-harness-desktop?display_name=tag&logo=github&label=Release" alt="Latest release" /></a>
-  <a href="https://github.com/Sakana-yuyu/deepseek-harness-desktop/actions/workflows/desktop-release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sakana-yuyu/deepseek-harness-desktop/desktop-release.yml?logo=githubactions&label=Desktop" alt="Desktop build" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Sakana-yuyu/deepseek-harness-desktop?logo=opensourceinitiative&label=License" alt="License" /></a>
-  <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2" /></a>
-  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-native-DEA584?logo=rust&logoColor=white" alt="Rust" /></a>
-  <a href="docs/i18n/root-readme.md"><img src="https://img.shields.io/badge/docs-English-9aa3b5" alt="English" /></a>
-</p>
-
-<p align="center">
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#功能概览">功能概览</a> ·
-  <a href="#界面">界面</a> ·
-  <a href="#社区与反馈">社区与反馈</a>
-</p>
-
-![主窗口](apps/desktop-tauri/screenshots/main.png)
-
-> 把 DeepSeek Harness 的 `dsh web` 装进轻量 Tauri 壳：自己画标题栏，托盘常驻，签名更新，任务完成会弹通知、会响。
-
-本仓库是 [Sakana-yuyu](https://github.com/Sakana-yuyu) 维护的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 跨平台桌面发行版。DeepSeek Harness 是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness。双语桌面概览见 [桌面说明](docs/i18n/root-readme.zh.md)。
-
-## 仓库导航
-
-| 位置 | 内容 |
-| --- | --- |
-| [apps/](apps/)、[packages/](packages/README.zh.md) | 桌面、CLI、Web 入口与框架包；包分组以 packages 的索引为准。 |
-| [docs/](docs/development.zh.md) | 开发指南、架构、用户文档与发布记录。 |
-| [config/](config/README.zh.md) | Vitest 测试与构建工具配置；根目录保留工具自动发现所需的入口。 |
-| [scripts/](scripts/)、[.github/](.github/) | 构建、生成器、检查与 GitHub 自动化。 |
-| [贡献指南](.github/CONTRIBUTING.zh.md)、[安全说明](docs/project/SAFETY.zh.md)、[品牌指南](docs/brand/BRAND_GUIDELINES.zh.md) | 上游贡献政策、使用风险与品牌要求。 |
-| [LICENSE](LICENSE)、[第三方声明](THIRD_PARTY_NOTICES.md)、[产品声明](YOURBUDDY_NOTICES.md) | 许可与归属；声明保留在根目录，供分发和打包直接使用。 |
-| [桌面英文概览](docs/i18n/root-readme.zh.md) | 原有英文桌面说明及其中文配对；完整仓库入口以本页为准。 |
-
-## 为什么使用桌面版
-
-上游负责 agent 循环、工具和 Web UI。这个发行版只补桌面该有的东西：无边框窗口、按操作系统放置的最小化/最大化/关闭、托盘、自动更新、完成提醒。框架代码仍在 `packages/`，同步上游时不用改那些包。
-
-## 功能概览
-
-| 图标 | 能力 | 说明 |
-| :---: | --- | --- |
-| <img src="apps/desktop-tauri/app-icon.png" width="22" height="22" alt="DeepSeek" /> | 原生桌面壳 | Tauri 2 / Rust 窗口承载现有 `dsh web`，不把业务搬进 Electron。 |
-| <img src="https://cdn.simpleicons.org/tauri/24C8DB" width="22" alt="Title bar" /> | 自定义标题栏 | 取消系统原生按钮。Windows 在右，macOS 在左，Linux 读窗口管理器布局。 |
-| <img src="https://cdn.simpleicons.org/apple/000000" width="22" alt="Tray" /> | 系统托盘 | 第一次关闭询问最小化到托盘还是退出，并记住选择。菜单可改该偏好、显示窗口、检查更新或退出。 |
-| <img src="https://cdn.simpleicons.org/github/111827" width="22" alt="Update" /> | 签名自动更新 | 主窗口打开后检查 `desktop-updater` 通道，校验签名后再安装。发布说明为中英双语。 |
-| <img src="https://cdn.simpleicons.org/googlechat/34A853" width="22" alt="Notify" /> | 任务完成提醒 | 一轮 `turn/end` 完成且窗口不在前台时，弹出系统通知并播放完成音。 |
-| <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" width="22" alt="Node" /> | 镜像预配 | 安装包只带源码。首次启动先扫描本机 Node / pnpm 和 `~/.dsh`，只在缺失时从 npmmirror 拉取。 |
-| <img src="https://cdn.simpleicons.org/rust/000000" width="22" alt="Overlay" /> | Overlay 插件 | 和 Host 协作的功能写成 Cordis overlay，经 `dsh web --patch` 植入，不改 `packages/`。 |
-
-### 支持的平台
-
-- Windows x64、Windows x86
-- macOS Intel、macOS Apple Silicon
-- Linux x64（AppImage、deb）
-
-发布包由 GitHub Actions 构建，前往 [Releases](https://github.com/Sakana-yuyu/deepseek-harness-desktop/releases) 下载对应平台版本。
-
-## 界面
-
-自定义标题栏取消系统原生最大化、最小化和关闭按钮。第一次关闭询问最小化到托盘还是退出，并写入 `desktop-settings.json`。
-
-![任务完成通知](apps/desktop-tauri/screenshots/notify.png)
-
-任务完成后，若主窗口不在前台，会弹出系统通知并播放完成音。
+[下载最新发行版](https://github.com/istarwyh/yourbuddy/releases/latest) · [英文官网](https://istarwyh.github.io/yourbuddy/en/) · [中文官网](https://istarwyh.github.io/yourbuddy/) · [反馈问题](https://github.com/istarwyh/yourbuddy/issues)
 
 ## 快速开始
 
-### 1. 下载并安装
+1. 打开 DMG，把 **YourBuddy Desktop.app** 拖进「应用程序」。当前版本采用临时签名，未经 Apple 公证。首次打开前请阅读[安装指引](docs/user/product/download.zh.md)和发行说明。
+2. 从「应用程序」打开应用。离线时也可以打开本地工作区。使用在线模型前需连接相应账号。
+3. 应用会检查更高的稳定版并在后台下载完整更新包。更新就绪后，等任务完成，按 **⌘Q** 正常退出即可安装。也可以在菜单中选择 **YourBuddy Desktop → 检查更新**。
 
-1. 打开 [GitHub Releases](https://github.com/Sakana-yuyu/deepseek-harness-desktop/releases)。
-2. 下载当前 **0.2.0-rc.1-0.3** 对应平台的安装包。
-3. Windows 如果出现 SmartScreen 提示，确认来源后选择“更多信息”并继续运行。
-4. 首次启动先扫描本机 Node / pnpm 和已有 `~/.dsh` 对话与密钥，只在缺失时下载运行时和生产依赖，后续启动复用已匹配的环境。
+如果已安装的 0.5.0 没有「检查更新」菜单，请用最新版 DMG 手动覆盖一次。旧版 Tauri 使用独立的配置档，如需查看旧会话请保留原配置档。
 
-桌面更新在安装前验证签名；Windows 升级会先关闭已有应用进程，再替换文件。已安装的 rc.5 之后会自动发现更高版本。
+## 仓库导航
 
-### 2. 同步上游时只动壳
-
-Harness 框架代码在 `packages/`、`apps/cli`、`apps/web`。桌面能力全部留在 `apps/desktop-tauri/`。同步上游时拉取框架目录即可，不要把桌面改动写进 `packages/`。
-
-实现与构建细节见[桌面端 README](apps/desktop-tauri/README.zh.md)。
+| 位置 | 用途 |
+| --- | --- |
+| [桌面打包](apps/desktop-yourbuddy/README.zh.md) | 构建 Electron 应用、测试升级、签署发行版。 |
+| [桌面集成](docs/tech/202612/README.zh.md) | 了解如何跟进上游桌面端和维护 YourBuddy 扩展。 |
+| [发行归档](docs/releases/README.zh.md) | 查看实测版本、校验值和已知限制。 |
+| [应用](apps/)与[框架包](packages/README.zh.md) | 查找 CLI、Web 界面和框架代码。 |
+| [配置](config/README.zh.md)、[脚本](scripts/)与[工作流](.github/) | 查找构建、测试和自动化工具。 |
+| [旧版 Tauri 应用](apps/desktop-tauri/README.zh.md) | 查看基于 [Sakana-yuyu 桌面发行版](https://github.com/Sakana-yuyu/deepseek-harness-desktop)的早期实现。 |
 
 <a id="run"></a>
 
-## 运行
+## 运行 DSH Web 界面
 
-安装 Node.js，然后运行上游 npm 包：
+安装 Node.js 后，在终端启动上游 Web 界面。
 
 ```sh
 npx @deepseek-ai/dsh web
@@ -107,33 +41,18 @@ npx @deepseek-ai/dsh web
 
 ### 从源码运行
 
-从源码构建本 fork：
+开发 Web 界面时，请先按[开发指南](docs/development.zh.md)准备环境，再执行以下命令。构建桌面 DMG 请参考[桌面打包指南](apps/desktop-yourbuddy/README.zh.md)。
 
 ```sh
-git clone https://github.com/Sakana-yuyu/deepseek-harness-desktop.git
-cd deepseek-harness-desktop
+git clone https://github.com/istarwyh/yourbuddy.git
+cd yourbuddy
 pnpm install
 pnpm run build
-pnpm --dir apps/desktop-tauri run build
+pnpm run start:web
 ```
 
-## 社区与反馈
+## 贡献与许可
 
-- <img src="https://cdn.simpleicons.org/github/111827" width="16" alt="GitHub" /> [GitHub 仓库](https://github.com/Sakana-yuyu/deepseek-harness-desktop)
-- <img src="https://cdn.simpleicons.org/github/111827" width="16" alt="Releases" /> [GitHub Releases](https://github.com/Sakana-yuyu/deepseek-harness-desktop/releases)
-- <img src="https://cdn.simpleicons.org/github/111827" width="16" alt="Upstream" /> [上游 DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-- <img src="https://cdn.simpleicons.org/discourse/111827" width="16" alt="Linux.do" /> [Linux.do 社区](https://linux.do/)
+请参阅[贡献指南](.github/CONTRIBUTING.zh.md)、[架构说明](docs/architecture.zh.md)、[安全说明](docs/project/SAFETY.zh.md)和[品牌指南](docs/brand/BRAND_GUIDELINES.zh.md)。
 
-桌面端问题请提到本 fork。Harness 框架问题请走上游仓库。
-
-## 参与贡献
-
-桌面端问题与贡献请提交到本 fork。Harness 框架贡献请遵循上游的[贡献指南](.github/CONTRIBUTING.zh.md)、[开发指南](docs/development.zh.md)和[架构文档](docs/architecture.zh.md)。
-
-<p align="center">
-  <a href="https://github.com/Sakana-yuyu"><img src="https://avatars.githubusercontent.com/Sakana-yuyu?s=80" width="48" height="48" alt="Sakana-yuyu" title="Sakana-yuyu" /></a>
-</p>
-
-## 许可证
-
-DeepSeek Harness 和此桌面发行版均使用 [MIT 许可证](LICENSE)。第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目使用 [MIT 许可证](LICENSE)。随包组件的许可和归属见[第三方声明](THIRD_PARTY_NOTICES.md)及 [YourBuddy 产品声明](YOURBUDDY_NOTICES.md)。
