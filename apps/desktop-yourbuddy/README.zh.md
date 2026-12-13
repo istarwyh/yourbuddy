@@ -19,11 +19,11 @@ git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deep
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0
 ```
 
-构建检查源码修订，按顺序应用补丁，按冻结的锁文件安装工作区依赖，并准备上游和产品的 tarball。打包前构建并检查匹配的运行时。构建会打印上游检出目录中 `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/` 下按版本存放的产物目录。
+构建将补丁依次应用到固定版本的源码，准备上游软件包。产品装配使用仓库快照、锁定版本的 npm 包和 YourBuddy 0.4.19 的可迁移 Harbor 运行环境。在 DSH 记录运行时文件清单前，构建会将插件组合包写入随包 CLI 的依赖。不要直接改生成的运行时。修改上游源码后完整构建，仅修改产品插件时可使用 `--refresh-product`。
 
 ## 验证全新安装
 
-向[安装版冒烟测试](smoke-install.mjs)传入 DMG 路径和已安装的 Playwright 模块目录。测试会挂载 DMG，把应用复制到隔离目录，验证应用签名，再用一次性配置档启动。测试拒绝外部代理请求，检查随包帮助、预设与番茄钟，然后使用同一个配置档再次启动。
+向[安装版冒烟测试](smoke-install.mjs)传入 DMG 和 Playwright 模块目录。测试挂载镜像，复制并校验应用，再用临时主目录启动。检查范围包括帮助、双预设、番茄钟、品牌保存、侧栏文件服务、原生设置、Codex 可用性、插件市场、两个上下文插件、浏览器后台进程、Harbor、片库脚本和未发送的设计草稿。
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \

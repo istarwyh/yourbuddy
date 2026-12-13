@@ -8,7 +8,7 @@ description: "YourBuddy Electron Apple Silicon 本地安装、插件验证及自
 
 ## 交付范围
 
-YourBuddy 从固定的 DSH `dsh-v0.3.0-rc.1` 构建 Apple Silicon DMG 和配套更新 ZIP。产品配置档独立初始化，按顺序加载官方桌面、YourBuddy 工作台和 Codex 子代理。工作台组合包内含编码、内容创作预设、番茄钟和 Media Desk。原生菜单保留 YourBuddy 应用身份，外部命令注册留待后续实现。[构建命令](../../../apps/desktop-yourbuddy/README.zh.md)
+YourBuddy Desktop 0.5.0 使用 DSH `dsh-v0.3.0-rc.1` 和独立的桌面配置档。Apple Silicon DMG 同时交付应用和[产品插件](../../user/product/plugins/index.zh.md)。托管 CLI 与桌面 Host 使用同一套内置包。手动安装版不配置更新源。[构建命令](../../../apps/desktop-yourbuddy/README.zh.md)
 
 GitHub Actions 每天检查官方 DSH Release，分别报告可跟进的稳定版和预发行版及提交。生产打包入口使用独立 HTTPS 更新源以及上游 Developer ID 签名与公证流程。自动建候选 PR、发布存储和批次放量仍待接入。[更新方案](release-updates.zh.md)
 
@@ -22,7 +22,7 @@ GitHub Actions 每天检查官方 DSH Release，分别报告可跟进的稳定�
 | 插件移植 | 0.1.3 已通过 Media Desk 的本地素材上传、显示日程草稿和冷重启后重新打开。组件测试另覆盖视频素材分段读取。0.1.3 内置的 Codex CLI 0.153.4 从应用资源启动并响应本地 app-server 初始化请求。 |
 | 文档和代码 | 仓库文档检查通过 44 项。配置档聚焦测试通过 37 项。更新协调器、调度及 Host 任务保护通过 78 项，覆盖后台下载、退出交接、撤回和重启后的准备状态。 |
 
-同一 Developer ID 签名下的原生替换和真实在线模型仍待验收。Oil Creator 发布集成、Codex Auth 主模型、Context 系列、社区市场及 Harbor 等插件尚未装入本轮安装包。YourBuddy Design 的随包分发取决于许可或可分发的替代实现。[首发插件清单](extensions.zh.md)
+新版 0.5.0 DMG 的验收范围见[安装验证与限制](../../releases/yourbuddy-electron-v0.5.0/README.zh.md)。下文原型验证仅适用于所列构建。[扩展方案](extensions.zh.md)
 
 ## 0.1.4 优化
 

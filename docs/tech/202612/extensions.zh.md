@@ -41,20 +41,20 @@ description: "YourBuddy 全新 Electron 发行版的工作台、预设、随包�
 <a id="plugins"></a>
 ## 随包插件选型
 
-下表是建议的首发选择。**默认启用**项在全新产品配置档中直接可用；**内置可选**项将可分发的本地依赖装入安装包，用户可断网启用；**待确认**项保留在产品范围讨论中，列明实现或授权上的待决问题；冻结首发时落实原实现、可用替代，或明确约定延期。若上游已有可维护的等效实现，可直接承担表内任务。验证完成后，产品清单锁定实际包版本及许可。[组件来源参考](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/plugin-update-policy.json)、[归属与许可声明](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/YOURBUDDY_NOTICES.md)。
+新版 0.5.0 DMG 包含[工作台清单](../../user/product/plugins/index.zh.md)中的全部插件。默认启用指 DSH 会在新配置档中加载组合包。账号登录、外部工具和系统权限仍需单独准备。下表包含长期验收任务，本次通过的场景见[发行验证记录](../../releases/yourbuddy-electron-v0.5.0/README.zh.md)。参见[原版清单](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/plugin-update-policy.json)与[产品声明](../../../YOURBUDDY_NOTICES.md)。
 
-| 能力与候选实现 | 建议交付 | 验收任务 |
+| 功能与实现 | 0.5.0 交付方式 | 验收任务 |
 |---|---|---|
 | Personal Workbench | 默认启用 | 显示品牌与本地帮助，在本次安装内保存一项偏好并恢复默认。 |
 | 编码模型与委派 · Codex Auth 和上游 Codex 子代理 | 默认启用 | 预置模型提供方与子代理条目。断网打开账号设置查看连接状态；联网后用获授权账号完成一次真实对话与任务委派。若对外提供搜索、图像，分别验证。 |
 | 文件、终端、文档预览 · 上游面板或 Better Sidebar | 默认启用 | 打开源码及文档，在选定目录使用终端，切换会话并重开预览。由 Better Sidebar 提供其负责的工作台功能；若上游面板已能承接同一产品任务，则可验收后直接采用。 |
 | 本地内容创作 · Oil Creator、Media Desk | 默认启用 | 素材库、脚本、日历界面和静态资源一起交付。断网新建节目、编辑脚本、加入日历，重启后可重新打开。在线发布草稿按已配置账号、逐平台实测情况另行开放。 |
 | 番茄钟 · `@xiaohui-wang/dsh-pomodoro` | 默认启用 | 断网开始、暂停和继续计时。 |
-| 上下文诊断 · Context Doctor、Context Insights（`dsh-context`） | 内置可选 | 从本地资源启用，检查新建会话的重复指令及用量组成，再重新打开诊断结果。 |
-| Agent 浏览器 · Ego Browser | 内置可选 | 连同获准分发的浏览器引擎打包，或验证可等效工作的本地运行时。断网打开本地页面，验证实时画面和人工接管。需要登录的网站另行验收。 |
-| 任务评估 · Harbor Evolution | 内置可选 | 配套打入插件、Skill、Python 运行时、CLI 和适配器。断网启用，运行 Doctor，查看本地样例。依赖 Docker 或模型的评估列出前置条件，另行联网验证。 |
+| 上下文诊断 · Context Doctor、Context Insights（`dsh-context`） | 默认启用 | 检查新会话的指令链、用量组成与重复条目，再打开诊断结果。 |
+| Agent 浏览器 · Ego Browser | 默认启用 | 使用本机兼容的 Chromium 浏览器打开本地页面，验证实时画面和人工接管。需要登录的网站另行验收。 |
+| 任务评估 · Harbor Evolution | 默认启用 | 检查技能、Python 运行时、CLI 和适配器，运行 Doctor 并查看本地样例。依赖 Docker 或模型的评估另行验证。 |
 | 插件管理与发现 · 上游管理器、Plugin Marketplace | 默认提供本地管理，内置在线发现 | 断网配置、启停已装插件。将兼容的社区市场随包，用于 GitHub 主题搜索和模型解读，或对这两项能力采用等效实现。分别联网验收。用户也可在启动后通过上游索引发现额外扩展。 |
-| 可视化设计 · YourBuddy Design | 随包分发方式待确认 | 产品方案保留集成设计能力。`dsh-claude-design`、`dsh-claude-artifacts` 和编辑器涉及多种许可，须落实授权或采用可分发的等效编辑器。将 worker、静态资源共同打包，验证新建设计、重新打开、导出及评论送达所属会话。两条路径均未就绪时，应明确约定该能力的发布范围，再对外说明。[组件许可记录](https://github.com/istarwyh/yourbuddy/blob/yourbuddy-v0.4.19/apps/desktop-tauri/product/claude-design-adapter/UPSTREAM.json)。 |
+| 可视化设计 · YourBuddy Design | 默认启用 | 新建设计草稿并打开已有作品，另行验证导出及评论送达所属会话。保留两个上游包的混合许可声明，其中 Anthropic 来源材料的许可问题仍未解决。 |
 
 **客户端构建。** 首个候选使用宿主共享的 React 19。将 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client` 设为外部模块，使用匹配的类型编译，并在桌面端运行实际打包产物。通过 `/client` 导入 UI Slots、Primitives 与 Dockkit，使用上游默认组合提供的条目。DSH peer 范围按实际构建与实测版本声明。[React 指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.md)、[客户端模块指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/client-packages-dynamic-plugins/guide.md)。
 

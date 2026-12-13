@@ -19,11 +19,11 @@ git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deep
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0
 ```
 
-The build checks the source revision, applies the ordered patches, installs frozen workspace dependencies and stages the upstream and product tarballs. It builds and checks the matching runtime before packaging. The build prints the versioned output directory under `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/` in the upstream checkout.
+The build applies the ordered patches to the pinned checkout and stages the upstream packages. The product assembler uses tracked snapshots, pinned npm releases and the relocatable Harbor environment from YourBuddy 0.4.19. It binds the bundle roots to the packaged CLI before DSH records its runtime file inventory. Keep the generated runtime intact. Use a full build after changing upstream code, or `--refresh-product` for product-only changes.
 
 ## Verify a clean install
 
-Run the [installed-app smoke test](smoke-install.mjs) with the DMG path and an installed Playwright module directory. The smoke test mounts the DMG, copies the app to an isolated location, verifies its signature and launches it with a disposable profile. It checks bundled help, presets and Pomodoro with external proxy requests denied, then launches the same profile again.
+Run the [installed-app smoke test](smoke-install.mjs) with the DMG and a Playwright module directory. It mounts the image, copies and verifies the app and launches it with a temporary home. It checks Help, both presets, Pomodoro, saved branding, the sidebar file service, native settings, Codex availability, the marketplace, both context plugins, the browser worker, Harbor, an Oil Creator script and an unsent Design draft.
 
 ```sh
 node apps/desktop-yourbuddy/smoke-install.mjs \

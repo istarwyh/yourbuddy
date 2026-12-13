@@ -8,7 +8,7 @@ Open the sidebar's **Account menu**, then choose **Settings**.
 
 **YourBuddy Help** in the YourBuddy Desktop sidebar opens local guidance. See [download and update instructions](download.md) for the upgrade steps.
 
-The following controls apply to the Tauri edition.
+Under General, use Environment and permissions to inspect command availability, preview the shell environment and open macOS permission settings.
 
 ## Workbench identity
 
@@ -22,9 +22,9 @@ Test the desktop draft route and running Host route separately. Save and restart
 
 ## Application lifecycle
 
-Use Settings → General → Application lifecycle to check for updates, install the optional Harbor runtime, enable terminal commands, or restart. Restart after installing a new plugin so its Client can be discovered. Bundled plugins update with YourBuddy releases, while upstream version notices do not install anything automatically.
+In YourBuddy Desktop, open Settings → General → Application lifecycle to manage the bundled `dsh` command or restart after a plugin change. The 0.5.0 DMG includes Harbor. Install updates by replacing the app with a new DMG.
 
-**Enable terminal commands** adds YourBuddy's stable managed-bin directory to future terminal sessions. A plugin that explicitly declares a Capability Pack can then expose its package-owned CLI without a second global installation. Its plugin detail shows Package, CLI, Skill, and UI status; a same-name command already available elsewhere in `PATH` is reported as a conflict and is not replaced.
+In the Tauri edition, the lifecycle card also provides update checks, optional Harbor installation and **Enable terminal commands**. This last action adds the managed directory to future terminal sessions and preserves existing commands on your `PATH`.
 
 These controls come from the first-party Personal Workbench plugin. Native runtime installation, terminal setup, restart, proxy, and updater operations require the desktop shell and are unavailable in standalone DSH Web.
 

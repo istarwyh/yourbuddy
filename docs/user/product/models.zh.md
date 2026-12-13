@@ -6,7 +6,7 @@
 
 ## GPT Auth
 
-在内置 Codex Auth 的 Tauri 版中，打开设置 → GPT Auth，查看登录状态并按引导登录，然后在模型选择器中选择可用 Codex 模型。[Codex Auth](plugins/codex-auth.zh.md) 是使用非官方账号接口的社区集成，受账号可用性和额度限制，并复用原生 Codex 登录存储。
+在 YourBuddy Desktop 0.5.0 中打开设置 → GPT Auth，查看登录状态，选择浏览器或设备码登录，然后在模型选择器中选择可用的 Codex 模型。[Codex Auth](plugins/codex-auth.zh.md) 是使用非官方账号接口的社区集成，受账号可用性和额度限制，并复用原生 Codex 登录存储。
 
 ## API 提供方
 

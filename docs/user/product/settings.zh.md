@@ -8,7 +8,7 @@
 
 YourBuddy Desktop 侧栏的 **YourBuddy 帮助**可打开本地指引。升级步骤见[下载与更新说明](download.zh.md)。
 
-以下设置项适用于 Tauri 版。
+在通用设置的环境与权限区域查看可用命令，预览终端环境，并打开 macOS 权限设置。
 
 ## 工作台身份
 
@@ -22,9 +22,9 @@ YourBuddy Desktop 侧栏的 **YourBuddy 帮助**可打开本地指引。升级�
 
 ## 应用生命周期
 
-通过设置 → 通用设置 → 应用生命周期检查更新、安装可选的 Harbor 运行时、启用终端命令或重启。新装插件后重启，让 Client Plugin 被发现。内置插件随 YourBuddy 发行更新，上游版本提示不会自动安装任何内容。
+YourBuddy Desktop 的设置 → 通用设置 → 应用生命周期可以管理随包的 `dsh` 命令，或在插件变动后重启应用。0.5.0 的 DMG 已内置 Harbor。升级时使用新 DMG 替换应用。
 
-**启用终端命令**会把 YourBuddy 稳定的托管 Bin 目录加入后续终端会话。显式声明 Capability Pack 的插件随后可以公开其 Package 自带的 CLI，不需要再次全局安装。插件详情会分别显示 Package、CLI、Skill 与 UI 状态；如果 `PATH` 中已有同名命令，页面会报告冲突且不会替换它。
+Tauri 版的生命周期卡片另有检查更新、安装可选 Harbor 运行时和**启用终端命令**选项。启用命令会将托管目录加入后续终端会话，保留 `PATH` 中已有的同名命令。
 
 这些控件来自 YourBuddy 自有的 Personal Workbench 插件。原生 Runtime 安装、终端设置、重启、代理与更新操作需要桌面壳，在独立 DSH Web 中不可用。
 

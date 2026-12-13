@@ -1,5 +1,6 @@
 /** Build the pinned YourBuddy Desktop application and distribution assets. */
 
+import { prepareHarborRuntime } from './product/extensions.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -163,6 +164,8 @@ if (!reuse) {
   const inputs = [paths.packedDsh, paths.packedVendor, paths.packedLandlock, packedProduct]
   pnpm(desktop, 'run', 'prepare:packages', ...inputs.flatMap(input => ['--from', input]), ...roots.flatMap(name => ['--root', name]))
 }
+
+env.YOURBUDDY_HARBOR_RUNTIME = prepareHarborRuntime(paths.root)
 
 function packageApp(buildEnv) {
   if (!reuse) run('pnpm', ['run', 'prepare:dsh'], desktop, buildEnv)

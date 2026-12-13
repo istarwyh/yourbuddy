@@ -2,12 +2,15 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { verifyWorkbench } from './product/workbench-smoke.mjs'
+import { verifyExtensions } from './product/extensions-smoke.mjs'
+import { verifyCreator, verifyDesign } from './smoke-creator.mjs'
 import { verifyMediaDesk } from './product/media-desk-smoke.mjs'
 import { skipSignInOnboarding, startSignInFixture } from './product/sign-in-smoke.mjs'
 
@@ -27,7 +30,7 @@ if (positionals.length !== 2) {
 const { _electron } = createRequire(import.meta.url)(resolve(playwrightModule))
 const root = await mkdtemp(join(tmpdir(), 'yourbuddy-install-'))
 const mount = join(root, 'volume')
-const data = join(root, 'data')
+const data = join(root, 'Library', 'Application Support', 'YourBuddy Desktop')
 const appName = 'YourBuddy Desktop'
 const app = join(root, `${appName}.app`)
 const bundle = 'dsh-yourbuddy-workbench'
@@ -60,6 +63,8 @@ const proxy = `http://127.0.0.1:${denied.address().port}`
 const env = {
   PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
   LANG: 'en_US.UTF-8',
+  HOME: root,
+  CFFIXED_USER_HOME: root,
   YOURBUDDY_DATA_DIR: data,
   DSH_DESKTOP_DIAGNOSTIC_FILE: join(root, 'startup-error.log'),
   NODE_USE_ENV_PROXY: '1',
@@ -102,6 +107,8 @@ let signIn
 try {
   if (values['sign-in']) signIn = await startSignInFixture(data)
   electron = await launch()
+  const activeData = await electron.evaluate(({ app }) => app.getPath('userData'))
+  assert.equal(await realpath(activeData), await realpath(join(data, 'electron-user-data')))
   await signIn?.authorize(electron)
   const page = await workbench(electron)
   if (signIn !== undefined) {
@@ -123,10 +130,17 @@ try {
   const profileManifest = JSON.parse(await readFile(profile, 'utf8'))
   assert.ok(profileManifest.dsh.profile.bundles.includes(bundle))
   assert.ok(profileManifest.dsh.profile.bundles.includes(codex))
-  await button(page, /YourBuddy Help|YourBuddy 帮助/).click()
+  const helpButton = button(page, /YourBuddy Help|YourBuddy 帮助/)
+  assert.ok(await helpButton.evaluate(element => {
+    const bounds = element.getBoundingClientRect()
+    const target = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    return element.contains(target)
+  }), 'Help must be visible beside the workbench before any scrolling')
+  await helpButton.click()
   const help = page.getByRole('dialog', { name: /YourBuddy Help|YourBuddy 帮助/ })
   await help.waitFor()
   await button(help, /Close|关闭/).click()
+  await verifyWorkbench(page, root)
 
   await button(page, /^(New session|新建会话)$/i).click()
   await button(page, /^(Coding|编码)$/).click()
@@ -146,9 +160,15 @@ try {
     await page.screenshot({ path: join(root, 'media-desk.png') })
   }
 
+  if (!values['media-desk']) await button(page, /Close the Pomodoro panel|关闭番茄钟面板/).click()
+  await verifyExtensions(page)
+  await verifyCreator(page, root)
+  await verifyDesign(page)
+  console.log('PASS: desktop settings, Codex, context tools, sidebar, browser, marketplace, Harbor, Library and Design')
   await electron.close()
   electron = await launch()
   const reopened = await workbench(electron)
+  await verifyWorkbench(reopened, root, true)
   if (signIn !== undefined) {
     await button(reopened, /Account menu|账号菜单/).click()
     await reopened.getByRole('menuitem', { name: /Sign out|退出登录/ }).first().waitFor()
@@ -160,6 +180,19 @@ try {
     console.log('PASS: bundled Media Desk, local image upload and scheduled draft after cold restart')
   }
   assert.equal(JSON.parse(await readFile(profile, 'utf8')).dsh.profile.bundles.filter(name => name === bundle).length, 1)
+  await electron.close()
+  electron = undefined
+  const resources = join(app, 'Contents', 'Resources')
+  for (const [file, flag] of [
+    ['runtime/cli/bin/dsh', '--version'],
+    ['runtime/cli/host/pnpm', '--version'],
+    ['yourbuddy-harbor/venv/bin/harbor', '--version'],
+    ['yourbuddy-harbor/venv/bin/harbor-dsh', '--help'],
+  ]) {
+    execFileSync(join(resources, file), [flag], { env, cwd: root, timeout: 30000 })
+  }
+  execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app])
+  console.log('PASS: packaged dsh, pnpm and Harbor commands leave the application signature intact')
   console.log('PASS: DMG install, application signature and ID, first run with external proxy requests denied, bundled help, both presets, Pomodoro start and pause, cold restart')
 } finally {
   try {

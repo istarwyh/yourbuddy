@@ -4,6 +4,13 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { prepareExtensions } from './extensions.mjs'
+import { prepareCodexAuth } from './codex-auth.mjs'
+import { prepareCreator } from './creator.mjs'
+import { prepareDesign } from './design.mjs'
+import { prepareMarketplace } from './marketplace.mjs'
+import { prepareSidebar } from './sidebar.mjs'
+import { buildWorkbench } from './workbench.mjs'
 import { prepareMediaDesk } from './media-desk.mjs'
 
 const [upstreamArg, outputArg] = process.argv.slice(2)
@@ -112,12 +119,16 @@ function prepareWorkbench(directory, pomodoroVersion, mediaDeskVersion) {
   writeFileSync(join(directory, 'cordis.patch.yml'), dump(patch, { schema, lineWidth: -1, noRefs: true }))
 }
 
-function prepareWorkbenchClient(directory) {
+async function prepareWorkbenchClient(directory) {
   mkdirSync(directory)
   writeJson(join(directory, 'package.json'), {
     name: workbenchClient,
     version: productVersion,
-    description: 'YourBuddy branding and local workbench help',
+    description: 'YourBuddy branding, desktop settings and local workbench help',
+    peerDependencies: {
+      '@deepseek-ai/schemastery': '3.20.0',
+      '@deepseek-ai/dsh-http-proxy': hostVersion,
+    },
     license: 'MIT',
     type: 'module',
     main: './index.js',
@@ -130,16 +141,17 @@ function prepareWorkbenchClient(directory) {
           '@deepseek-ai/dsh-client-locale',
           '@deepseek-ai/dsh-client-ui-renderer',
           '@deepseek-ai/dsh-client-ui-sidebar',
+          '@deepseek-ai/dsh-client-ui-settings-general',
+          '@deepseek-ai/dsh-client-ui-settings',
+          '@deepseek-ai/dsh-client-ui-slots',
+          '@deepseek-ai/dsh-client-ui-conversation',
         ],
-        external: ['react'],
+        external: ['react', 'react/jsx-runtime'],
       },
     },
   })
   cpSync(join(legacyDesktop, 'product/personal-workbench/LICENSE'), join(directory, 'LICENSE'))
-  cpSync(join(import.meta.dirname, 'workbench.host.js'), join(directory, 'index.js'))
-  const client = readFileSync(join(import.meta.dirname, 'workbench.client.js'), 'utf8')
-  const icon = readFileSync(join(legacyDesktop, 'app-icon.svg')).toString('base64')
-  writeFileSync(join(directory, 'client.js'), client.replace('__YOURBUDDY_ICON__', `data:image/svg+xml;base64,${icon}`))
+  await buildWorkbench(directory, upstream)
 }
 
 function preparePomodoro(directory) {
@@ -166,13 +178,29 @@ try {
   const mediaDesk = join(staging, 'media-desk')
   const pomodoroVersion = preparePomodoro(pomodoro)
   prepareMediaDesk(mediaDesk)
-  prepareWorkbenchClient(client)
+  await prepareWorkbenchClient(client)
+  const sidebar = join(staging, 'sidebar')
+  prepareSidebar(sidebar, upstream)
+  const auth = join(staging, 'codex-auth')
+  prepareCodexAuth(auth, upstream)
+  const marketplace = join(staging, 'marketplace')
+  prepareMarketplace(marketplace, upstream)
+  const creator = join(staging, 'creator')
+  prepareCreator(creator, upstream)
+  const design = join(staging, 'design')
+  for (const directory of prepareDesign(design, upstream)) packPackage(directory)
+  const extensions = [sidebar, auth, ...prepareExtensions(staging, hostVersion), marketplace, creator, design]
   prepareWorkbench(workbench, pomodoroVersion, readJson(join(mediaDesk, 'package.json')).version)
   packPackage(workbench)
   packPackage(client)
   packPackage(pomodoro)
   packPackage(mediaDesk)
-  writeJson(join(output, 'roots.json'), [workbenchName, codexBundle])
+  const roots = [workbenchName, codexBundle]
+  for (const directory of extensions) {
+    packPackage(directory)
+    roots.push(readJson(join(directory, 'package.json')).name)
+  }
+  writeJson(join(output, 'roots.json'), roots)
 } finally {
   rmSync(staging, { recursive: true, force: true })
 }

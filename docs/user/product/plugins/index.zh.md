@@ -2,13 +2,13 @@
 
 [English](index.md) | 中文
 
-各桌面版本的内置插件不同。可在[下载页](../download.zh.md)核对已安装的应用。
+[下载页](../download.zh.md)列出了两款桌面应用和各自的配置档。
 
 ## YourBuddy Desktop
 
-Electron 版内置工作台、编码和内容创作预设、番茄钟、自媒体工作台及上游 Codex 子代理。安装包的具体内容以所选版本的发布说明为准。
+新版 0.5.0 DMG 内置下列插件、编码与内容创作预设、番茄钟和 Codex 子代理。已安装第一版 0.5.0 的用户请退出应用，下载并替换为新版。打开设置即可看到 GPT Auth 和插件市场。
 
-## Tauri 版
+## 内置插件
 
 | 插件 | 默认集成的理由 |
 |---|---|
@@ -27,9 +27,9 @@ Electron 版内置工作台、编码和内容创作预设、番茄钟、自媒�
 
 Claude Design 使用 YourBuddy 已配置的默认模型。预准备 Chromium 路径已验证；真实模型生成、原生导出/保存与冷启动 Session 恢复仍需验收。托管 LAN Share 不可用。使用前阅读适配器指南：内置包保留混合许可条款，上游关于 Anthropic 来源材料的许可声明仍未解决。
 
-## Tauri 版的其他组成
+## 工作台与运行环境
 
-YourBuddy 自有 Personal Workbench 提供[品牌、网络、更新与重启设置](../settings.zh.md)。仓库内 Codex Subagent 提供[明确任务委派](../workspace.zh.md)，与 Codex Auth 的主模型接入不同。Harbor Skill 与 Python Adapter 是配套组成，无需当作额外产品重复安装。
+[工作台设置](../settings.zh.md)提供品牌、网络与重启选项。Codex 子代理处理[明确委派的任务](../workspace.zh.md)，可独立于 GPT Auth 使用。DMG 已带齐 Harbor 技能、Python 运行时和适配器。部分评估仍需 Docker 引擎或模型账号。
 
 ## 更新与权限
 

@@ -1,0 +1,167 @@
+diff --git a/apps/desktop/cli/dsh b/apps/desktop/cli/dsh
+--- a/apps/desktop/cli/dsh
++++ b/apps/desktop/cli/dsh
+@@ -16,7 +16,9 @@
+   Darwin)
+     executable="$resources/../MacOS/YourBuddy Desktop"
+     root="$HOME/Library/Application Support/YourBuddy Desktop"
+-    export DSH_HOME="$root/dsh-home" DSH_AGENTS_HOME="$root/agents-home"
++    if [ "${YOURBUDDY_DESKTOP:-}" != 1 ]; then
++      export DSH_HOME="$root/dsh-home" DSH_AGENTS_HOME="$root/agents-home"
++    fi
+     ;;
+   *) executable="$resources/../MacOS/DeepSeek Harness" ;;
+ esac
+diff --git a/apps/desktop/cli/yourbuddy-pnpm b/apps/desktop/cli/yourbuddy-pnpm
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/cli/yourbuddy-pnpm
+@@ -0,0 +1,4 @@
++#!/bin/sh
++set -e
++dependencies=$(CDPATH= cd -- "$(dirname -- "$0")/../../primary-runtime/dependencies" && pwd -P)
++exec "$dependencies/node/bin/node" "$dependencies/pnpm/bin/pnpm.mjs" "$@"
+diff --git a/apps/desktop/scripts/prepare-cli.ts b/apps/desktop/scripts/prepare-cli.ts
+--- a/apps/desktop/scripts/prepare-cli.ts
++++ b/apps/desktop/scripts/prepare-cli.ts
+@@ -14,4 +14,10 @@
+   mkdirSync(join(destination, 'bin'), { recursive: true })
+   copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)
+   if (platform !== 'win32') chmodSync(command, 0o755)
++  if (platform === 'darwin' && process.env.YOURBUDDY_BUILD_ROOTS) {
++    const shim = join(destination, 'host', 'pnpm')
++    mkdirSync(join(destination, 'host'), { recursive: true })
++    copyFileSync(join(import.meta.dirname, '..', 'cli', 'yourbuddy-pnpm'), shim)
++    chmodSync(shim, 0o755)
++  }
+ }
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -21,6 +21,7 @@
+   powerMonitor,
+   nativeImage,
+   nativeTheme,
++  Notification,
+   protocol,
+   session,
+   shell,
+@@ -54,6 +55,7 @@
+ import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
+ import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
+ import { DesktopUpdateJournal } from './update-journal.ts'
++import { yourBuddyTaskChannel, yourBuddyTaskEnvironment } from './yourbuddy-tasks.ts'
+ import { YourBuddyWorkbench } from './yourbuddy-workbench.ts'
+ import { YourBuddyUpdateIntent, withinUpdateWindow } from './yourbuddy-update-intent.ts'
+ import { DesktopUpdatePreparationError } from './update-error.ts'
+@@ -575,14 +577,28 @@
+   const platformView = new DesktopPlatformView(join(app.getAppPath(), 'lib', 'preload-platform-account.cjs'),
+     () => locale.id === 'zh-CN' ? 'zh_CN' : 'en_US', process.platform === 'win32' || process.platform === 'linux' ? process.platform : 'darwin',
+     owner => isMandatory() || updateOverlays.input(owner).blocked)
++  const tasks = yourbuddy && app.isPackaged && process.platform === 'darwin'
++    ? yourBuddyTaskChannel(() => {
++      if (isQuitting() || !Notification.isSupported()) return
++      const zh = currentDesktopLocale().id === 'zh-CN'
++      const notice = new Notification({
++        title: zh ? '任务完成' : 'Task complete',
++        body: zh ? 'YourBuddy 已完成本轮任务' : 'YourBuddy has finished this turn.',
++      })
++      notice.once('click', () => { if (!isQuitting()) focusPrimaryWindow() })
++      notice.show()
++    }) : undefined
+   const backend = new DesktopBackendController((onFailure) => {
+     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
+       inspectPort: developmentHostInspectPort(development),
+-      environment: { ...hostEnvironment, ...yourbuddyEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() },
++      environment: {
++        ...tasks === undefined ? hostEnvironment : yourBuddyTaskEnvironment(hostEnvironment, process.resourcesPath),
++        ...yourbuddyEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(),
++      },
+       primaryRuntime,
+       packageManager: resources,
+       frameReceiverPath: resources.frameReceiverPath,
+-      channels: [textures.channel],
++      channels: tasks === undefined ? [textures.channel] : [textures.channel, tasks],
+       onFailure(error) {
+         void textures.dispose().catch((closeError: unknown) => { console.error('Shared texture cleanup failed', closeError) })
+         onFailure(error)
+diff --git a/apps/desktop/src/yourbuddy-tasks.ts b/apps/desktop/src/yourbuddy-tasks.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/src/yourbuddy-tasks.ts
+@@ -0,0 +1,42 @@
++/** YourBuddy's packaged Host owns its tool PATH and completion signal. */
++import { delimiter, join } from 'node:path'
++import type { DesktopHostChannel } from './host-process.ts'
++
++/**
++ * Add the private launchers and native Node runtime only to this Host's process tree.
++ * @param environment - Captured shell environment.
++ * @param resources - Physical Resources directory of the running application.
++ * @returns Host environment with its private tools before shell commands.
++ */
++export function yourBuddyTaskEnvironment(environment: NodeJS.ProcessEnv, resources: string): NodeJS.ProcessEnv {
++  const runtime = join(resources, 'runtime')
++  return {
++    ...environment,
++    YOURBUDDY_TASK_NOTIFICATIONS: '1',
++    PATH: [
++      join(runtime, 'cli', 'bin'),
++      join(runtime, 'cli', 'host'),
++      join(runtime, 'primary-runtime', 'dependencies', 'node', 'bin'),
++      environment.PATH,
++    ].filter(Boolean).join(delimiter),
++  }
++}
++
++/**
++ * Claim only the workbench's completed-turn message, including while the Host stops.
++ * @param notify - Notify the user through the active Desktop shell.
++ * @returns IPC channel for the current Host generation.
++ */
++export function yourBuddyTaskChannel(notify: () => void): DesktopHostChannel {
++  return {
++    attach: (_child, host) => message => {
++      if (typeof message !== 'object' || message === null || !('type' in message)
++        || message.type !== 'yourbuddy-turn-completed') return false
++      if (!host.stopping()) {
++        try { notify() }
++        catch (error) { console.warn('YourBuddy task notification unavailable', error) }
++      }
++      return true
++    },
++  }
++}
+diff --git a/apps/desktop/tests/yourbuddy-tasks.spec.ts b/apps/desktop/tests/yourbuddy-tasks.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/tests/yourbuddy-tasks.spec.ts
+@@ -0,0 +1,28 @@
++/** Private shell tools and native notifications belong to one running YourBuddy Host. */
++import { delimiter, join } from 'node:path'
++import { expect, it, vi } from 'vitest'
++import { yourBuddyTaskChannel, yourBuddyTaskEnvironment } from '../src/yourbuddy-tasks.ts'
++
++it('keeps private tools inside the running app and delivers only live completion notices', () => {
++  const shell = { PATH: '/custom/bin' }
++  const resources = '/Applications/YourBuddy Desktop.app/Contents/Resources'
++  const env = yourBuddyTaskEnvironment(shell, resources)
++  expect(env.PATH?.split(delimiter)).toEqual([
++    join(resources, 'runtime/cli/bin'),
++    join(resources, 'runtime/cli/host'),
++    join(resources, 'runtime/primary-runtime/dependencies/node/bin'),
++    shell.PATH,
++  ])
++  expect(shell.PATH).toBe('/custom/bin')
++  const notify = vi.fn()
++  let stopping = false
++  const receive = yourBuddyTaskChannel(notify).attach(
++    { connected: true, send: () => true, kill: () => true },
++    { fail: error => { throw error }, stopping: () => stopping },
++  )
++  expect(receive({ type: 'ready' })).toBe(false)
++  expect(receive({ type: 'yourbuddy-turn-completed' })).toBe(true)
++  stopping = true
++  expect(receive({ type: 'yourbuddy-turn-completed' })).toBe(true)
++  expect(notify).toHaveBeenCalledOnce()
++})

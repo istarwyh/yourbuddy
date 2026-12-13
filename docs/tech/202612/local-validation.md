@@ -8,7 +8,7 @@ English | [中文](local-validation.zh.md)
 
 ## Delivery scope
 
-YourBuddy builds an Apple Silicon DMG and the corresponding update ZIP from the pinned DSH `dsh-v0.3.0-rc.1` source. The product initializes a separate profile and loads the official Desktop, the YourBuddy workbench and the Codex subagent in order. The workbench bundle includes the Coding and Content creation presets, Pomodoro and Media Desk. The app uses the YourBuddy identity in native packaging. Registration of an external command remains a separate task. [Build commands](../../../apps/desktop-yourbuddy/README.md)
+YourBuddy Desktop 0.5.0 uses DSH `dsh-v0.3.0-rc.1` and a separate Desktop profile. The Apple Silicon DMG bundles the [product plugins](../../user/product/plugins/index.md) with the application. The managed CLI resolves the same product packages as the Desktop Host. The manual build omits the update feed. [Build commands](../../../apps/desktop-yourbuddy/README.md)
 
 GitHub Actions checks official DSH releases daily and reports eligible stable and prerelease tags with their commits. The production build entry uses a separate HTTPS feed and the upstream Developer ID signing and notarization steps. Candidate PR creation, artifact publication and gradual rollout remain to be connected. [Update design](release-updates.md)
 
@@ -22,7 +22,7 @@ GitHub Actions checks official DSH releases daily and reports eligible stable an
 | Plugin ports | In 0.1.3, Media Desk uploaded a local asset, displayed a scheduled draft and reopened it after a cold restart. The component test also covers video ranges. The bundled Codex CLI 0.153.4 starts from the 0.1.3 app resources and responds to local app-server initialization. |
 | Docs and code | Forty-four documentation checks and 37 focused profile checks passed. Another 78 coordinator, scheduler and Host task protection tests passed, covering background download, quit handoff, withdrawal and prepared updates across app restarts. |
 
-Replacement between releases signed by the same Developer ID and remote model requests still need qualification. This installer leaves the Oil Creator publishing integration, Codex Auth main provider, Context plugins, community marketplace and Harbor for later ports. Bundling YourBuddy Design depends on licensing or a redistributable replacement. [Launch extensions](extensions.md)
+For the refreshed 0.5.0 DMG, see the [installation checks and limitations](../../releases/yourbuddy-electron-v0.5.0/README.md). Earlier prototype results below only apply to their named builds. [Extension plan](extensions.md)
 
 ## 0.1.4 refinements
 

@@ -1,6 +1,6 @@
 /** Adapt upstream Electron packaging to the first YourBuddy Desktop product lane. */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -44,10 +44,17 @@ export default {
   },
   asarUnpack: [
     ...base.asarUnpack,
+    '**/node_modules/dsh-claude-design/**/*',
+    '**/node_modules/dsh-claude-artifacts/**/*',
+    '**/node_modules/dsh-yourbuddy-design/**/*',
+    '**/node_modules/dsh-oil-creator/**/*',
+    '**/node_modules/dsh-ego-browser/bin/**/*',
+    '**/node_modules/dsh-ego-browser/runtime/**/*',
     '**/node_modules/@openai/codex/**/*',
     '**/node_modules/@openai/codex-darwin-arm64/**/*',
   ],
   extraResources: [
+    { from: env.YOURBUDDY_HARBOR_RUNTIME, to: 'yourbuddy-harbor', filter: ['**/*', '!**/__pycache__/**'] },
     ...base.extraResources.filter(resource => resource.to !== 'icon.png'),
     { from: join(root, '../desktop-tauri/app-icon.png'), to: 'icon.png' },
     { from: join(root, '../../YOURBUDDY_NOTICES.md'), to: 'YOURBUDDY_NOTICES.md' },
@@ -67,8 +74,16 @@ export default {
   dmg: { ...base.dmg, sign: release },
   afterPack: async context => {
     await base.afterPack(context)
+    const resources = context.packager.getResourcesDir(context.appOutDir)
+    // A Python bytecode cache inside the signed .app invalidates its resource seal.
+    for (const command of ['harbor', 'harbor-dsh']) {
+      const file = join(resources, 'yourbuddy-harbor/venv/bin', command)
+      const launcher = readFileSync(file, 'utf8')
+      const prefix = "'''exec' env PYTHONHOME="
+      if (!launcher.includes(prefix)) throw new Error(`Unexpected Harbor launcher: ${command}`)
+      writeFileSync(file, launcher.replace(prefix, "'''exec' env PYTHONDONTWRITEBYTECODE=1 PYTHONHOME="))
+    }
     if (feed !== undefined) {
-      const resources = context.packager.getResourcesDir(context.appOutDir)
       await writeMacOSAppUpdateConfig(resources, feed, updaterCache)
     }
   },

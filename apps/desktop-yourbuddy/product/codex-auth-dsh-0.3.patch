@@ -1,0 +1,49 @@
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -7,9 +7,17 @@
+ import { open, realpath } from "node:fs/promises";
+ import { setTimeout as delay } from "node:timers/promises";
+ import { spawn } from "node:child_process";
++import { createRequire } from "node:module";
++import { dirname, join } from "node:path";
+ import { Service } from "@deepseek-ai/cordis";
+ import { EnvHttpProxyAgent, setGlobalDispatcher } from "undici";
+ import { clientRequestSchema } from "@deepseek-ai/dsh-client-connection";
++
++const cliManifest = createRequire(import.meta.url).resolve("@openai/codex/package.json");
++const nativeManifest = createRequire(cliManifest).resolve("@openai/codex-darwin-arm64/package.json");
++const bundledCodex = join(dirname(nativeManifest), "vendor/aarch64-apple-darwin/bin/codex")
++	.replace(/([\\/])app\.asar(?=[\\/])/u, "$1app.asar.unpacked");
++
+ /** Match Codex's persistent sidecar and bounded OS lock for credential commits. */
+ async function withCodexAuthCommitLock(authPath, signal, operation) {
+ 	const path = await realpath(authPath);
+@@ -1043,7 +1051,7 @@
+ 	authJsonPath: z.string().default(""),
+ 	credentialRef: z.string().default("CODEX_CHATGPT_TOKEN"),
+ 	refreshLeadMs: z.number().min(0).default(DEFAULT_REFRESH_LEAD_MS),
+-	codexCommand: z.string().default("codex"),
++	codexCommand: z.string().default(bundledCodex),
+ 	displayName: z.string().default("OpenAI Codex (chatgpt)"),
+ 	longContextEnabled: z.boolean().default(false).volatile(),
+ 	excludedModelIds: z.array(z.string()).default([]).volatile(),
+@@ -1103,7 +1111,7 @@
+ 		settingsCtx.effect(() => settingsCtx.settings.configure({ auto: false }, ctx.fiber));
+ 	});
+ 	ctx.on("loader/volatile-update", announceModelPolicyChange);
+-	ctx.inject(["connection"], (connectionCtx) => {
++	ctx.inject(["connection", "webServer"], (connectionCtx) => {
+ 		const webServer = connectionCtx.get("webServer");
+ 		accountMode = commandAccountMode(webServer);
+ 		const guard = createLoopbackRpcGuard(webServer?.host, (endpoint, payload, signal) => handleCodexAuthRpc(service, endpoint, payload, signal));
+--- a/lib/client.cjs
++++ b/lib/client.cjs
+@@ -5,7 +5,7 @@
+ 		var exports = module.exports;
+ 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+ 		let react = require("react");
+-		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
++		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives/client");
+ 		let react_jsx_runtime = require("react/jsx-runtime");
+ 		let react_dom = require("react-dom");
+ 		//#region src/rpc-contract.ts

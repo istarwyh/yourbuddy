@@ -8,4 +8,6 @@ The bundled Codex Auth, Better Sidebar, Ego Browser, Plugin Marketplace, Pomodor
 
 The bundled Media Desk and Context Insights snapshots retain their upstream MIT and Apache-2.0 licenses, respectively. [dsh-media-desk](https://github.com/woniuniuniu/dsh-media-desk), [dsh-context](https://github.com/bowenliang123/dsh-context).
 
+Context Doctor carries its BSD-3-Clause license in `dsh-context-doctor/LICENSE`. The YourBuddy Design adapter includes [baoyu-design](https://github.com/JimLiu/baoyu-design) 2.11.1. See the bundled `dsh-claude-design` and `dsh-claude-artifacts` packages for their licenses and notices. The upstream notice distinguishes the maintainer's MIT code from Anthropic-origin material without a published license and separately credited third-party components. The editor includes its third-party license inventory.
+
 Tauri, Rust crates, Node packages, Python packages, and their transitive dependencies retain their respective licenses. [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) remains the generated notice inventory for the Harness package closure.

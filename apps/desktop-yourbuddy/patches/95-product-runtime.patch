@@ -1,0 +1,20 @@
+--- a/apps/desktop/scripts/prepare-dsh.ts
++++ b/apps/desktop/scripts/prepare-dsh.ts
+@@ -166,6 +166,17 @@
+       name: '@deepseek-ai/dsh-desktop-runtime', private: true, version: release.version, type: 'module',
+       dependencies: Object.fromEntries(packageSet.packages.map(entry => [entry.name, entry.version])),
+     }, undefined, 2)}\n`)
++    // Desktop resolves self-inserting profile bundles through the CLI installation graph.
++    const roots = process.env.YOURBUDDY_BUILD_ROOTS
++    if (roots !== undefined) {
++      const anchor = join(DSH_OUTPUT_ROOT, 'node_modules/@deepseek-ai/dsh/package.json')
++      const cli = JSON.parse(readFileSync(anchor, 'utf8'))
++      for (const name of JSON.parse(readFileSync(roots, 'utf8')) as string[]) {
++        const file = join(DSH_OUTPUT_ROOT, 'node_modules', name, 'package.json')
++        cli.dependencies[name] = manifestVersion(file, name)
++      }
++      writeFileSync(anchor, `${JSON.stringify(cli, null, 2)}\n`)
++    }
+     for (const file of DESKTOP_HOST_RUNTIME_FILES) {
+       if (!existsSync(join(DSH_OUTPUT_ROOT, 'node_modules', DESKTOP_HOST_PACKAGE, file))) {
+         throw new Error(`desktop runtime: missing private Host file ${file}`)
