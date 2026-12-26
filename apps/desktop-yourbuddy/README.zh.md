@@ -31,7 +31,7 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 
 新建桌面配置档默认启用自动电脑操作。[配置档更新逻辑](patches/60-product-profile-reconciliation.patch)将旧插件的启用状态迁移到内置的自动电脑操作开关。已关闭的插件仍保持关闭。可在**插件 → 内置插件配置**中调整。
 
-Ego Browser 使用上游插件设置页。[Electron 打包配置](electron-builder.mjs)将 Chrome 扩展、画面采集进程和浏览器命令行程序放在 ASAR 归档之外，[产品适配器](product/extensions.mjs)向 Host 提供它们的磁盘路径。
+Ego Browser 使用上游插件设置页。[Electron 打包配置](electron-builder.mjs)将 Chrome 扩展、画面采集进程和浏览器命令行程序放在 ASAR 归档之外，[产品适配器](product/extensions.mjs)向 Host 提供它们的磁盘路径。原始脚本与结构化工具共用浏览器执行锁。切换工具模式时，插件更新可用工具，并移除上一模式为各智能体注册的工具。
 
 打包自动电脑操作功能时，[构建脚本](build.mjs)在 DSH 生成运行时文件清单前，用同版本的官方 `@deepseek-ai/dsh-cua-macos` npm 发行包替换缺少原生助手的本地包。这样可保留 `DSH Computer Use.app` 的上游签名和 macOS 授权时识别的应用身份。DMG 已包含该辅助程序，用户无需另行安装，使用前仍需在 macOS 中授权。
 

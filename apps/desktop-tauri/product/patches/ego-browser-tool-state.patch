@@ -1,17 +1,155 @@
 diff --git a/lib/index.js b/lib/index.js
-index 234b921b0f..66b5592e6c 100644
+index 234b921b0f..cb34f84dd5 100644
 --- a/lib/index.js
 +++ b/lib/index.js
-@@ -4405,7 +4405,7 @@ const prefs = {
- 	viewportHeight: z.number().min(0).max(2160).step(10).description("Fixed CSS viewport height for agent pages, e.g. 900. 0 = use the browser window size."),
- 	deviceScaleFactor: z.number().min(0).max(4).step(.25).description("Device pixel ratio for the fixed viewport. 0 = the browser default.")
- };
--const volatilePrefs = Object.fromEntries(Object.entries(prefs).map(([key, field]) => [key, field.volatile()]));
-+const volatilePrefs = Object.fromEntries(Object.entries(prefs).map(([key, field]) => [key, key === "toolProfile" ? field : field.volatile()]));
- const Config$1 = z.object({
- 	...volatilePrefs,
- 	/** Optional Node-executable runtime script (not the official .exe). */
-@@ -9331,7 +9331,7 @@ function registerActionTools(ctx, cfg, reg) {
+@@ -7737,6 +7737,77 @@ function defineEgoTool(ctx, cfg, opts) {
+ 		})
+ 	});
+ }
++function installEgoToolProfiles(ctx, cfg, bridge, definitions) {
++	let current;
++	const mount = (profile) => {
++		const registered = [];
++		const deferred = [];
++		const tails = new Map();
++		let active = true;
++		const dispose = () => {
++			active = false;
++			for (const remove of tails.values()) remove();
++			tails.clear();
++			for (const remove of registered.splice(0).reverse()) remove();
++		};
++		const armAutoTail = (exec) => {
++			if (!active || deferred.length === 0 || tails.has(ctx)) return;
++			const agentCtx = exec?.agent?.ctx;
++			const scope = typeof agentCtx?.tools?.register === "function" ? agentCtx : ctx;
++			if (tails.has(scope)) return;
++			const removers = [];
++			const release = () => {
++				tails.delete(scope);
++				for (const remove of removers.splice(0).reverse()) remove();
++			};
++			try {
++				for (const tool of deferred) removers.push(scope.tools.register(tool));
++				const detach = scope === ctx ? release : scope.effect?.(() => release);
++				tails.set(scope, detach ?? release);
++			} catch (error) {
++				release();
++				throw error;
++			}
++		};
++		try {
++			for (const original of definitions) {
++				if (profile === "lite" && !LITE_TOOL_NAMES.has(original.name)) continue;
++				const lazy = profile === "auto" && !AUTO_CORE_TOOL_NAMES.has(original.name);
++				const tool = { ...original };
++				if (profile === "auto" && !lazy) tool.description += AUTO_ACTIVATION_NOTE;
++				const execute = original.execute;
++				tool.execute = (args, exec) => {
++					noteEgoToolUse(callingSessionId(exec));
++					armAutoTail(exec);
++					return execute(args, exec);
++				};
++				if (["ego_cli", "ego_script", "ego_help", "ego_doctor"].includes(tool.name)) {
++					const noted = tool.execute;
++					tool.execute = (args, exec) => observeEgoTool(cfg, tool.name, args, () => noted(args, exec));
++				}
++				if (lazy) deferred.push(tool);
++				else registered.push(ctx.tools.register(tool));
++			}
++		} catch (error) {
++			dispose();
++			throw error;
++		}
++		return { profile, dispose };
++	};
++	const refresh = () => {
++		const profile = cfg.toolProfile;
++		if (current?.profile === profile) return;
++		current?.dispose();
++		current = void 0;
++		current = mount(profile);
++	};
++	refresh();
++	const unsubscribe = bridge.onChange(refresh);
++	return () => {
++		unsubscribe();
++		current?.dispose();
++	};
++}
+ function apply(ctx, config = {}) {
+ 	if (!IS_WIN) ensureWrapperExecutable();
+ 	const bridge = installEgoBrowserSettings(ctx, Object.fromEntries([
+@@ -7927,58 +7998,8 @@ function apply(ctx, config = {}) {
+ 			throw error;
+ 		}
+ 	};
+-	const autoDeferred = [];
+-	const autoArmedAgents = /* @__PURE__ */ new WeakSet();
+-	let autoGlobalFallbackArmed = false;
+-	const armAutoTail = (exec) => {
+-		if (cfg.toolProfile !== "auto" || autoDeferred.length === 0) return;
+-		const agent = exec?.agent;
+-		const agentCtx = agent !== null && typeof agent === "object" ? agent.ctx : void 0;
+-		if (agent !== null && typeof agent === "object" && typeof agentCtx?.tools?.register === "function") {
+-			if (autoArmedAgents.has(agent)) return;
+-			autoArmedAgents.add(agent);
+-			for (const tool of autoDeferred) {
+-				const dispose = agentCtx.tools.register(tool);
+-				if (typeof dispose === "function") {
+-					if (typeof agentCtx.effect === "function") agentCtx.effect(() => dispose);
+-					else ctx.effect?.(() => dispose);
+-				}
+-			}
+-			return;
+-		}
+-		if (autoGlobalFallbackArmed) return;
+-		autoGlobalFallbackArmed = true;
+-		for (const tool of autoDeferred) {
+-			const dispose = ctx.tools.register(tool);
+-			ctx.effect?.(() => dispose);
+-		}
+-	};
+-	const reg = (tool) => {
+-		if (cfg.toolProfile === "lite" && !LITE_TOOL_NAMES.has(tool.name)) return;
+-		const autoLazy = cfg.toolProfile === "auto" && !AUTO_CORE_TOOL_NAMES.has(tool.name);
+-		if (cfg.toolProfile === "auto" && !autoLazy) tool.description = `${tool.description}${AUTO_ACTIVATION_NOTE}`;
+-		const execute = tool.execute;
+-		tool.execute = (args, exec) => {
+-			noteEgoToolUse(callingSessionId(exec));
+-			armAutoTail(exec);
+-			return execute(args, exec);
+-		};
+-		if ([
+-			"ego_cli",
+-			"ego_script",
+-			"ego_help",
+-			"ego_doctor"
+-		].includes(tool.name)) {
+-			const noted = tool.execute;
+-			tool.execute = (args, exec) => observeEgoTool(cfg, tool.name, args, () => noted(args, exec));
+-		}
+-		if (autoLazy) {
+-			autoDeferred.push(tool);
+-			return;
+-		}
+-		const dispose = ctx.tools.register(tool);
+-		ctx.effect?.(() => dispose);
+-	};
++	const definitions = [];
++	const reg = (tool) => definitions.push(tool);
+ 	registerEgoStatus(ctx, cfg, reg);
+ 	registerAuthFlush(ctx, cfg, reg);
+ 	registerLoginImport(ctx, cfg, reg);
+@@ -7993,6 +8014,7 @@ function apply(ctx, config = {}) {
+ 	registerActionTools(ctx, cfg, reg);
+ 	registerReplayTool(ctx, cfg, reg);
+ 	registerHelpAndDoctor(ctx, cfg, reg);
++	ctx.effect(() => installEgoToolProfiles(ctx, cfg, bridge, definitions), "ego-browser: tool profiles");
+ 	rulesSectionRegistered = registerEgoRulesSection(ctx, { isEnabled: () => resolveConfig(bridge.source()).rulesPrompt });
+ 	let releaseInFlight = null;
+ 	const releaseBrowser = () => releaseInFlight ??= stopAgentBrowser(ctx, cfg, { settleMs: 3e3 }).finally(() => {
+@@ -9331,7 +9353,7 @@ function registerActionTools(ctx, cfg, reg) {
  				render: renderEgoToolText
  			},
  			timeoutMs: TOOL_TIMEOUT_MS,
@@ -20,7 +158,7 @@ index 234b921b0f..66b5592e6c 100644
  				const sessionId = callingSessionId(exec);
  				pendingSessionId = sessionId;
  				try {
-@@ -9354,7 +9354,7 @@ function registerActionTools(ctx, cfg, reg) {
+@@ -9354,7 +9376,7 @@ function registerActionTools(ctx, cfg, reg) {
  				} finally {
  					pendingSessionId = void 0;
  				}
@@ -29,7 +167,7 @@ index 234b921b0f..66b5592e6c 100644
  			presentCall: (args) => ({
  				card: "generic",
  				title: toolCallTitle("ego_cli", args),
-@@ -9854,7 +9854,7 @@ function registerHelpAndDoctor(ctx, cfg, reg) {
+@@ -9854,7 +9876,7 @@ function registerHelpAndDoctor(ctx, cfg, reg) {
  				render: renderEgoToolText
  			},
  			timeoutMs: TOOL_TIMEOUT_MS,
@@ -38,7 +176,7 @@ index 234b921b0f..66b5592e6c 100644
  				const sessionId = callingSessionId(exec);
  				pendingSessionId = sessionId;
  				try {
-@@ -9884,7 +9884,7 @@ function registerHelpAndDoctor(ctx, cfg, reg) {
+@@ -9884,7 +9906,7 @@ function registerHelpAndDoctor(ctx, cfg, reg) {
  				} finally {
  					pendingSessionId = void 0;
  				}

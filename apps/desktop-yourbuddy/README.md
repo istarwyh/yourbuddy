@@ -31,7 +31,7 @@ The build compiles [the swap helper](update/Swap.swift) into `Contents/Resources
 
 Computer use is on by default for new desktop profiles. [Profile reconciliation](patches/60-product-profile-reconciliation.patch) transfers the previous plugin selection to the built-in switch. A disabled plugin stays off. Use **Plugins → Built-in plugin settings** to change it.
 
-Ego Browser uses the upstream plugin settings page. [The Electron configuration](electron-builder.mjs) keeps the Chrome extension, capture worker and browser CLI outside the ASAR archive. [The product adapter](product/extensions.mjs) supplies their on-disk paths to the Host.
+Ego Browser uses the upstream plugin settings page. [The Electron configuration](electron-builder.mjs) keeps the Chrome extension, capture worker and browser CLI outside the ASAR archive. [The product adapter](product/extensions.mjs) supplies their on-disk paths to the Host. Raw scripts and structured tools share the browser execution lock. Changing the tool profile updates the available tools and removes agent-specific registrations from the previous profile.
 
 For Computer use, [the build script](build.mjs) replaces the local package with the matching official `@deepseek-ai/dsh-cua-macos` npm release before DSH inventories its runtime. This preserves the signature of `DSH Computer Use.app` and its identity for macOS permissions. The DMG includes the helper, so users only need to grant permissions in macOS.
 
