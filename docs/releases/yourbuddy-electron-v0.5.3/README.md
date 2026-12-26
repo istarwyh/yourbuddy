@@ -28,6 +28,14 @@ Checks started at 2026-12-26 23:23 (Asia/Shanghai) on macOS 27.3 arm64. Local ch
 
 The [Ego Browser source archive](yourbuddy-0.5.3-ego-browser-0.18.0-source.tar.gz) includes the upstream source, modifications, licenses and build instructions. All 268 checksums matched. The rebuilt package was byte-identical to the plugin used to build this DMG. The plugin uses GPL-3.0-only and the embedded Ego Lite runtime retains MIT. See [third-party notices](../../../YOURBUDDY_NOTICES.md).
 
-The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.3.zip) includes this record in `docs/releases/yourbuddy-electron-v0.5.3/`. This archive records pre-publication checks. Public download and website ([中文](https://istarwyh.github.io/yourbuddy/plugins/ego-browser/) and [English](https://istarwyh.github.io/yourbuddy/en/plugins/ego-browser/)) deployment require verification after publication. Testing excluded live account imports, paid model calls, system permission grants and personal app control. Intel Macs, Windows and Linux were not verified.
+The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.3.zip) includes this record in `docs/releases/yourbuddy-electron-v0.5.3/`.
+
+## Post-publication verification
+
+GitHub Latest points to 0.5.3. The anonymously downloaded [public DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.3/yourbuddy-desktop-0.5.3-mac-arm64.dmg) matched the tested file byte for byte and passed disk image verification. The update reader accepted the public signature with the same version selection as step 5. The notes, screenshot and plugin source bundle in the public source ZIP matched the [tagged commit](https://github.com/istarwyh/yourbuddy/commit/485cfb382be167cd17321e47352e6472619bf039).
+
+The [website deployment](https://github.com/istarwyh/yourbuddy/actions/runs/51968709871) completed. Verified the [Chinese](https://istarwyh.github.io/yourbuddy/plugins/ego-browser/) and [English](https://istarwyh.github.io/yourbuddy/en/plugins/ego-browser/) browser guides, download pages and release status pages.
+
+Testing excluded live account imports, paid model calls, system permission grants and personal app control. Intel Macs, Windows and Linux were not verified.
 
 `yourbuddy-desktop-0.5.3-mac-arm64.dmg` · 464,711,879 bytes · SHA-256 `63bd73de425660ce6f8ee393dc4059dd3473dda06bb7791910b606985276110e`

@@ -28,6 +28,14 @@ Ego Browser 从 0.8.5 升级到 0.18.0。桌面端随包提供配套的 Ego Lite
 
 [Ego Browser 对应源码](yourbuddy-0.5.3-ego-browser-0.18.0-source.tar.gz)包含上游源码、修改、许可证与构建说明。268 项文件校验通过，重建的插件包与本次打包输入逐字节相同。本体采用 GPL-3.0-only，内置 Ego Lite 保留 MIT，详见[第三方声明](../../../YOURBUDDY_NOTICES.md)。
 
-本记录随标签保存在[源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.3.zip) 的 `docs/releases/yourbuddy-electron-v0.5.3/`。归档时记录的是发布前检查。公开下载和官网（[中文](https://istarwyh.github.io/yourbuddy/plugins/ego-browser/)与[英文](https://istarwyh.github.io/yourbuddy/en/plugins/ego-browser/)）部署结果需在上线后核对。没有使用真实账号导入登录态、调用付费模型、授予系统权限或操作个人应用。未验证 Intel Mac、Windows 或 Linux。
+本记录随标签保存在[源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.3.zip) 的 `docs/releases/yourbuddy-electron-v0.5.3/`。
+
+## 发布后验证
+
+GitHub Latest 已指向 0.5.3。[公开 DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.3/yourbuddy-desktop-0.5.3-mac-arm64.dmg) 匿名下载后与测试包逐字节一致，磁盘镜像校验通过。更新读取器接受了公开签名，版本选择与第 5 项相同。公开源码 ZIP 中的说明、截图和插件源码包均与[标签提交](https://github.com/istarwyh/yourbuddy/commit/485cfb382be167cd17321e47352e6472619bf039)一致。
+
+[官网部署](https://github.com/istarwyh/yourbuddy/actions/runs/51968709871)已完成。已核对[中文](https://istarwyh.github.io/yourbuddy/plugins/ego-browser/)和[英文](https://istarwyh.github.io/yourbuddy/en/plugins/ego-browser/)浏览器指南、下载页和发行状态页。
+
+没有使用真实账号导入登录态、调用付费模型、授予系统权限或操作个人应用。未验证 Intel Mac、Windows 或 Linux。
 
 `yourbuddy-desktop-0.5.3-mac-arm64.dmg` · 464,711,879 字节 · SHA-256 `63bd73de425660ce6f8ee393dc4059dd3473dda06bb7791910b606985276110e`
