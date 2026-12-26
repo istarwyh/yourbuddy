@@ -8,9 +8,11 @@ Install from a single DMG. Builds with **Check for Updates** download future ver
 
 [Open the latest release](https://github.com/istarwyh/yourbuddy/releases/latest) for the complete Apple Silicon installer. When an update is ready and tasks have finished, quit with **⌘Q** and reopen the app. If your menu lacks **Check for Updates**, [replace the app once](download.md).
 
-## What changes in 0.5.2?
+## How do I check my plugins after upgrading?
 
-The workbench can enable the official side conversation plugin again. Six [official plugins](plugins/index.md) are enabled by default, including side conversations, task tracking, voice input, read aloud, session search and computer use. Review permissions and charges before using them. You can turn each one off in **Plugins**.
+Open [Agent Browser](plugins/ego-browser.md) in **Settings** to select an installed browser and set its idle timeout. Ask the agent to open a public page, then follow the session in the sidebar.
+
+New profiles enable six [official plugins](plugins/index.md) by default. Open **Plugins** to review permissions and charges or turn individual plugins off. If you previously disabled computer use, the upgrade keeps it off.
 
 ## Where are my conversations after upgrading?
 
