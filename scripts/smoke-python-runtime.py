@@ -1126,14 +1126,17 @@ def smoke_sdk_office(executable: Path) -> None:
         adapter = office / "node_modules/@deepseek-ai/libreoffice-kit/package.json"
         native = stem.removeprefix("deepseek-harness-sdk-runtime-").replace("win-", "win32-").replace("macos-", "darwin-")
         declared = json.loads(adapter.read_text(encoding="utf-8")).get("optionalDependencies", {})
+        if native.startswith("linux-") and f"@deepseek-ai/libreoffice-kit-{native}-glibc" in declared:
+            native += "-glibc"
         selected = native if f"@deepseek-ai/libreoffice-kit-{native}" in declared else "wasm"
         expected_backend = "wasm" if selected == "wasm" else "native"
         engines = [
-            json.loads(manifest.read_text())["engine"]["kind"]
+            (manifest.parent.name, json.loads(manifest.read_text(encoding="utf-8"))["engine"]["kind"])
             for manifest in (office / "node_modules/@deepseek-ai").glob("libreoffice-kit-*/prebuilds.json")
         ]
-        if engines != [expected_backend]:
-            raise AssertionError(f"Office sidecar must contain only {expected_backend}: {engines}")
+        expected_engine = (f"libreoffice-kit-{selected}", expected_backend)
+        if engines != [expected_engine]:
+            raise AssertionError(f"Office sidecar must contain only {expected_engine}: {engines}")
         plugin = root / "office.mjs"
         shutil.copy2(Path(__file__).resolve().parent / "fixtures/python-sdk-office.mjs", plugin)
         documents = checks["copy_documents"](root)

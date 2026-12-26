@@ -83,10 +83,10 @@ it.each([true, false])('requires a staged WASM engine when declared=%s even when
 it.each([
   ['darwin', 'arm64', 'darwin-arm64'], ['darwin', 'x64', 'darwin-x64'],
   ['win32', 'arm64', 'win32-arm64'], ['win32', 'x64', 'win32-x64'],
-  ['linux', 'x64', 'linux-x64'], ['linux', 'arm64', 'wasm'], ['freebsd', 'x64', 'wasm'],
+  ['linux', 'x64', 'linux-x64-glibc'], ['linux', 'arm64', 'linux-arm64-glibc'], ['freebsd', 'x64', 'wasm'],
 ])('locates only the %s/%s engine even when other engines are staged', async (platform, arch, selected) => {
   const { staging, packageAt } = await fixture()
-  const targets = ['darwin-arm64', 'darwin-x64', 'win32-arm64', 'win32-x64', 'linux-x64', 'wasm']
+  const targets = ['darwin-arm64', 'darwin-x64', 'win32-arm64', 'win32-x64', 'linux-x64', 'linux-x64-glibc', 'linux-arm64-glibc', 'wasm']
   const names = targets.map(target => `@deepseek-ai/libreoffice-kit-${target}`)
   await packageAt('@deepseek-ai/libreoffice-kit', { optionalDependencies: Object.fromEntries(names.map(name => [name, '0.0.1'])) })
   for (const name of names) await packageAt(name)
