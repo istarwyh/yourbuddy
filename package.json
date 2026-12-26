@@ -276,7 +276,7 @@
     "fflate": "^0.8.4",
     "istanbul-lib-report": "^3.0.1",
     "js-yaml": "^4.3.2",
-    "jscpd": "^5.4.4",
+    "jscpd": "5.4.3",
     "jsdom": "31.3.0",
     "lefthook": "^2.3.3",
     "lightningcss": "^1.33.0",
