@@ -20,7 +20,7 @@
   "patches": [
     {
       "file": "patches/dsh-claude-design-2.12.3-yourbuddy.patch",
-      "sha256": "bc70ce9a97035c5287c5152c13ee8f277a17539bfc2b1caf6fe3735800608598"
+      "sha256": "316757a998898fbcc56fed842dbf228dc74302352da86e041807700105cae2e8"
     },
     {
       "file": "patches/dsh-claude-artifacts-2.12.3-yourbuddy.patch",

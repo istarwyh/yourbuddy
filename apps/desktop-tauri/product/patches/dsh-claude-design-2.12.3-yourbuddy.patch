@@ -31,7 +31,7 @@
      "bundle": {
 --- a/skills/claude-design/scripts/artifact.mjs
 +++ b/skills/claude-design/scripts/artifact.mjs
-@@ -3683,6 +3683,7 @@
+@@ -3726,6 +3726,7 @@
  async function main() {
    const [command, ...rest] = process.argv.slice(2);
    const { positional, flags } = parseArgs(rest);
@@ -104,7 +104,7 @@
      if (!presence().available) throw new CommentsError("AGENT_UNAVAILABLE", "no agent is waiting: copy the request for the chat instead", 409);
      const queued = { id: newId("r"), ...input, sentAt: now() };
      requests.push(queued);
-@@ -3220,6 +3228,7 @@
+@@ -3247,6 +3255,7 @@
    }
    /** The hub took the artifact: open to the network now with `lan`, or if it was left shared. */
    async start(lan = false) {
@@ -112,7 +112,7 @@
      const { state } = this.sharing;
      if (!lan && !state.lan) return;
      if (state.port && state.port !== this.port) this.options.log(`port ${state.port} (the shared links') is not this server's; it is on ${this.port}: give the new links out again`);
-@@ -3242,6 +3251,7 @@
+@@ -3269,6 +3278,7 @@
     * their place for when it opens again.
     */
    async setLan(on) {
@@ -120,7 +120,7 @@
      if (!on) {
        this.on = false;
        this.network.release();
-@@ -3458,7 +3468,7 @@
+@@ -3486,7 +3496,7 @@
      const online = /* @__PURE__ */ new Set();
      for (const live of this.live) if (live.viewer.guest) online.add(live.viewer.guest.id);
      const { links, guests } = this.sharing.state;
@@ -129,7 +129,7 @@
      const network = lan.length ? `http://${lan[0]}:${this.port}` : base;
      return {
        title: this.options.title(),
-@@ -5214,5 +5224,6 @@
+@@ -5244,5 +5254,6 @@
    mountSite2 as mountSite,
    readState2 as readState,
    runningServer3 as runningServer,
