@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-YourBuddy bundles `dsh-claude-design` and `dsh-claude-artifacts` at 2.11.1 through exact dependencies and the frozen Harness lockfile. The offline Store contains the published payloads; the repository keeps only integration patches and [source records](UPSTREAM.json). The packages retain their own LICENSE, NOTICE.md and editor third-party notices. Their mixed terms are not collectively MIT, and the source record does not resolve the upstream notice's unlicensed Anthropic-origin material.
+YourBuddy bundles `dsh-claude-design` and `dsh-claude-artifacts` at 2.12.3 through exact dependencies and the frozen Harness lockfile. The offline Store contains the published payloads; the repository keeps only integration patches and [source records](UPSTREAM.json). The packages retain their own LICENSE, NOTICE.md and editor third-party notices. Their mixed terms are not collectively MIT, and the source record does not resolve the upstream notice's unlicensed Anthropic-origin material.
 
 ## Use
 

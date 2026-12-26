@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { isJsonValue } from '@deepseek-ai/dsh-util-values'
 import { parameterSchemaSpecToJsonSchema, validateArgs } from '@deepseek-ai/dsh-tools'
 import type { ParameterPropertySpec, ParameterSchemaSpec, ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
@@ -112,8 +112,8 @@ function requiredKeys(spec: ParameterSchemaSpec): string[] {
 }
 
 describe('schema DSL properties', () => {
-  it('JSON Schema `required` equals the required:true keys at every level', () => {
-    fc.assert(fc.property(specArb(2), (spec) => {
+  it('JSON Schema `required` equals the required:true keys at every level', async () => {
+    await fc.assert(fc.property(specArb(2), (spec) => {
       const checkLevel = (s: ParameterSchemaSpec, json: { required?: string[]; properties: Record<string, unknown> }) => {
         expect(new Set(json.required ?? [])).toEqual(new Set(requiredKeys(s)))
         for (const [key, prop] of Object.entries(s)) {
@@ -127,20 +127,20 @@ describe('schema DSL properties', () => {
     }))
   })
 
-  it('conversion is total (never throws) for any spec', () => {
-    fc.assert(fc.property(specArb(3), (spec) => {
+  it('conversion is total (never throws) for any spec', async () => {
+    await fc.assert(fc.property(specArb(3), (spec) => {
       expect(() => parameterSchemaSpecToJsonSchema(spec)).not.toThrow()
     }))
   })
 
-  it('validateArgs is total (never throws) for any spec and any input', () => {
-    fc.assert(fc.property(specArb(2), fc.anything(), (spec, args) => {
+  it('validateArgs is total (never throws) for any spec and any input', async () => {
+    await fc.assert(fc.property(specArb(2), fc.anything(), (spec, args) => {
       expect(() => validateArgs(spec, args)).not.toThrow()
     }))
   })
 
-  it('the property-testing ↔ runtime-validation composition: args satisfying the spec pass validateArgs', () => {
-    fc.assert(fc.property(
+  it('the property-testing ↔ runtime-validation composition: args satisfying the spec pass validateArgs', async () => {
+    await fc.assert(fc.property(
       specArb(2).chain(spec => fc.tuple(fc.constant(spec), validArgsForSpec(spec))),
       ([spec, args]) => {
         expect(validateArgs(spec, args)).toEqual([])
@@ -148,8 +148,8 @@ describe('schema DSL properties', () => {
     ))
   })
 
-  it('the property-testing ↔ runtime-validation composition: dropping a required key is always rejected', () => {
-    fc.assert(fc.property(
+  it('the property-testing ↔ runtime-validation composition: dropping a required key is always rejected', async () => {
+    await fc.assert(fc.property(
       specArb(1)
         .filter(spec => requiredKeys(spec).length > 0)
         .chain(spec => fc.tuple(fc.constant(spec), validArgsForSpec(spec))),
@@ -163,8 +163,8 @@ describe('schema DSL properties', () => {
     ))
   })
 
-  it('the property-testing ↔ runtime-validation composition: a non-object top level is always rejected', () => {
-    fc.assert(fc.property(
+  it('the property-testing ↔ runtime-validation composition: a non-object top level is always rejected', async () => {
+    await fc.assert(fc.property(
       specArb(1),
       fc.oneof(fc.string(), fc.integer(), fc.boolean(), fc.constant(null), fc.array(fc.anything())),
       (spec, notAnObject) => {

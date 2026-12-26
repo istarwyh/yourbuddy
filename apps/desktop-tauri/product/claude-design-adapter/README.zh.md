@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-YourBuddy 通过精确依赖和冻结的 Harness 锁文件内置 2.11.1 版 `dsh-claude-design` 与 `dsh-claude-artifacts`。离线 Store 包含发布包，仓库只保留接入补丁和[来源记录](UPSTREAM.json)。各包的 LICENSE、NOTICE.md 和编辑器第三方声明均保留。混合许可不能统称为 MIT，来源记录也不解决上游声明中来自 Anthropic 且未公开许可的材料问题。
+YourBuddy 通过精确依赖和冻结的 Harness 锁文件内置 2.12.3 版 `dsh-claude-design` 与 `dsh-claude-artifacts`。离线 Store 包含发布包，仓库只保留接入补丁和[来源记录](UPSTREAM.json)。各包的 LICENSE、NOTICE.md 和编辑器第三方声明均保留。混合许可不能统称为 MIT，来源记录也不解决上游声明中来自 Anthropic 且未公开许可的材料问题。
 
 ## Use
 

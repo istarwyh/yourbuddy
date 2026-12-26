@@ -24,18 +24,19 @@ export function createEventLogExporter(options: LogExporterOptions, signal: Abor
       const headers = await config.headers()
       signal.throwIfAborted()
       const compressed = config.compression === 'gzip'
+      const bodyLimit = new AbortController()
       const request = got.post(config.url, {
         body: compressed ? gzipSync(data) : Buffer.from(data),
         headers: { ...headers, ...(compressed ? { 'content-encoding': 'gzip' } : {}),
           ...(config.userAgent === undefined ? {} : { 'user-agent': config.userAgent }) },
         agent: new URL(config.url).protocol === 'https:' ? { https: selectedAgent as HttpsAgent } : { http: selectedAgent },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMillis)]),
+        signal: AbortSignal.any([signal, bodyLimit.signal, AbortSignal.timeout(timeoutMillis)]),
         followRedirect: false,
         retry: { limit: 5, methods: ['POST'], statusCodes: [429, 502, 503, 504], errorCodes: [], backoffLimit: 5000 },
         responseType: 'buffer',
       })
       // Match the SDK's OTLP response-body limit, including chunked responses.
-      void request.on('downloadProgress', ({ transferred }) => { if (transferred > 4 * 1024 * 1024) request.cancel() })
+      void request.on('downloadProgress', ({ transferred }) => { if (transferred > 4 * 1024 * 1024) bodyLimit.abort() })
       const response = await request
       if (response.statusCode >= 300) throw new Error(`OTLP collector returned HTTP ${response.statusCode}`)
       return { status: 'success', data: response.body }

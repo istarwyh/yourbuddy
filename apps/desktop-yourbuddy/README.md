@@ -14,20 +14,24 @@ Starting with 0.5.1, the packaged Host and `dsh` command share `~/Library/Applic
 
 ## Build the DMG with automatic updates
 
-Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.22.3 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.
+Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.24.0 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.
 
 ```sh
-git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
+git clone --branch dsh-v0.3.0-rc.5 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.2 --dmg
 ```
 
-The build applies the ordered patches to the pinned checkout and stages the upstream packages. The product assembler uses tracked snapshots, pinned npm releases and the relocatable Harbor environment from YourBuddy 0.4.19. It binds the bundle roots to the packaged CLI before DSH records its runtime file inventory. Keep the generated runtime intact. Use a full build after changing upstream code, or `--refresh-product` for product-only changes.
+The build applies the ordered patches to the pinned checkout and stages the upstream packages. The product assembler uses tracked snapshots, pinned npm releases and the relocatable Harbor environment from YourBuddy 0.4.19. The build uses pip in that environment to install the matching Harbor adapter wheel from PyPI. It binds the bundle roots to the packaged CLI before DSH records its runtime file inventory. Keep the generated runtime intact. Use a full build after changing upstream code, or `--refresh-product` for product-only changes.
 
 The build compiles [the swap helper](update/Swap.swift) into `Contents/Resources/yourbuddy-swap`. Use `--reuse-prepared` only when the upstream source, patches, plugins and runtime are unchanged. The separate `--manual` option disables updates. Use `--dmg` for public releases.
 
 ## Default plugins
 
 [The official bundle list](product/official-bundles.mjs) supplies both the desktop profile defaults and the component diagnostics. The [Better Sidebar adapter](product/sidebar.mjs) queries the pinned plugin manager with the side conversation package name. The [plugin list patch](patches/99d-sidechat-plugin-list.patch) adds a switch for side conversations on the Plugins page. The adapter reuses the bundled copy when available and retains the install target for missing packages. Check [plugin prerequisites](../../docs/user/product/plugins/index.md) and [profile upgrade behavior](../../docs/tech/202612/local-validation.md) when changing this list or the DSH version.
+
+Computer use is on by default for new desktop profiles. [Profile reconciliation](patches/60-product-profile-reconciliation.patch) transfers the previous plugin selection to the built-in switch. A disabled plugin stays off. Use **Plugins → Built-in plugin settings** to change it.
+
+Ego Browser uses the upstream plugin settings page. [The Electron configuration](electron-builder.mjs) keeps the Chrome extension, capture worker and browser CLI outside the ASAR archive. [The product adapter](product/extensions.mjs) supplies their on-disk paths to the Host. Raw scripts and structured tools share the browser execution lock. Changing the tool profile updates the available tools and removes agent-specific registrations from the previous profile.
 
 For Computer use, [the build script](build.mjs) replaces the local package with the matching official `@deepseek-ai/dsh-cua-macos` npm release before DSH inventories its runtime. This preserves the signature of `DSH Computer Use.app` and its identity for macOS permissions. The DMG includes the helper, so users only need to grant permissions in macOS.
 
@@ -97,7 +101,7 @@ With `--publish`, the script mounts the image and checks the app, update setting
 
 ## Separate Apple Developer ID and notarization build
 
-Provide an Apple Developer ID Application p12 with `CSC_LINK` and `CSC_KEY_PASSWORD` and set `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` and `DSH_DESKTOP_MACOS_TEAM_ID`. Set one Apple notarization credential group from the [upstream configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-release-environment.mjs). The build imports the certificate into a temporary keychain and uses the upstream macOS runtime signing and notarization steps.
+Provide an Apple Developer ID Application p12 with `CSC_LINK` and `CSC_KEY_PASSWORD` and set `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` and `DSH_DESKTOP_MACOS_TEAM_ID`. Set one Apple notarization credential group from the [upstream configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/apps/desktop/scripts/desktop-release-environment.mjs). The build imports the certificate into a temporary keychain and uses the upstream macOS runtime signing and notarization steps.
 
 ```sh
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0 --release --feed https://updates.example.com/yourbuddy/mac-arm64/

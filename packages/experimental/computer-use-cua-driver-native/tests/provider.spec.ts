@@ -42,6 +42,7 @@ describe('Cua Driver native provider', () => {
   it('registers the upstream catalog and calls its raw names', async () => {
     const fiber = ctx.plugin(NativeProvider)
     await fiber
+    expect(fixture.options).toEqual({ embedded: true, claudeCodeCompatibility: false })
     expect(ctx.computerUse.providerName).toBe('cua-driver-native')
     expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(catalog.tools.map(tool => `cua_driver_native__${tool.name}`))
     const result = await execute('click', { pid: 9, window_id: 7 })

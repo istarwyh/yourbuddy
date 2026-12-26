@@ -9,7 +9,8 @@ case "$(uname -m)" in
 esac
 addon_dir="$(realpath packages/subprocess/subprocess-local/node_modules/node-pty)"
 pnpm_setup_root="$(realpath "$(dirname "$(dirname "$PNPM_HOME")")")"
-(cd "$addon_dir" && npm_config_build_from_source=true pnpm run install)
+# Run from the consumer because node-pty requires npm for its own development commands.
+npm_config_build_from_source=true pnpm --dir packages/subprocess/subprocess-local rebuild node-pty
 addon="$addon_dir/build/Release/pty.node"
 test -f "$addon_dir/build/Makefile"
 docker run --rm \

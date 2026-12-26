@@ -231,8 +231,8 @@ describe('skill-filesystem watcher failures', () => {
       atomic: true,
       depth: 1,
       followSymlinks: false,
-      usePolling: true,
-      interval: 10,
+      backend: 'polling',
+      pollingInterval: 10,
       awaitWriteFinish: {
         stabilityThreshold: 20,
         pollInterval: 10,

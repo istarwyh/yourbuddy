@@ -20,8 +20,8 @@
     "UPSTREAM.json"
   ],
   "dependencies": {
-    "dsh-claude-design": "2.11.1",
-    "dsh-claude-artifacts": "2.11.1"
+    "dsh-claude-design": "2.12.3",
+    "dsh-claude-artifacts": "2.12.3"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "0.2.2-rc.5",

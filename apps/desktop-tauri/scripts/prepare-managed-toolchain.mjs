@@ -9,20 +9,20 @@ const outRoot = join(desktopRoot, 'bundled', 'toolchain')
 
 /** Fixed pnpm package embedded in Bootstrap and Offline resources. */
 export const PNPM_ARTIFACT = {
-  file: 'pnpm-11.28.5.tgz',
-  url: 'https://registry.npmjs.org/pnpm/-/pnpm-11.28.5.tgz',
+  file: 'pnpm-11.29.1.tgz',
+  url: 'https://registry.npmjs.org/pnpm/-/pnpm-11.29.1.tgz',
   algorithm: 'sha512',
   encoding: 'base64',
-  digest: 'SEVj0wtMKtJ8tIqpT/KzAtvOvI/2vyiBbCWJiG4UbOf3bzVPO8GkOOb16XaMMCqgpvet2CMpA81M+BQmy8FNng==',
+  digest: 'wTrf2/a6mt25cUyk3JU4gZ1JwW7T8UL/HVCcJZ34JTePaISqbGc7DGfe1dCOfKXgUjk6TWOPcu85gUcpiYNscw==',
 }
 
 export const TOOLCHAIN_ARTIFACTS = [
   {
-    file: 'node-v24.22.3-darwin-arm64.tar.gz',
-    url: 'https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.gz',
+    file: 'node-v24.24.0-darwin-arm64.tar.gz',
+    url: 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz',
     algorithm: 'sha256',
     encoding: 'hex',
-    digest: 'ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd',
+    digest: 'a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14',
   },
   PNPM_ARTIFACT,
 ]
@@ -53,8 +53,8 @@ export async function prepareManagedToolchain() {
   for (const artifact of TOOLCHAIN_ARTIFACTS) await ensureArtifact(artifact)
   const manifest = {
     platform: 'darwin-arm64',
-    nodeVersion: '24.22.3',
-    pnpmVersion: '11.28.5',
+    nodeVersion: '24.24.0',
+    pnpmVersion: '11.29.1',
     artifacts: TOOLCHAIN_ARTIFACTS.map(({ file, url, algorithm, encoding, digest }) => ({
       file, url, algorithm, encoding, digest,
     })),

@@ -76,7 +76,7 @@ const env = {
   NO_PROXY: '127.0.0.1,localhost,::1',
 }
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
-async function workbench(electron) {
+async function workbench(electron, needsSetup = false) {
   const deadline = Date.now() + 60000
   while (Date.now() < deadline) {
     for (const page of electron.windows()) {
@@ -85,9 +85,10 @@ async function workbench(electron) {
       if (await button(page, /Add API Key|添加 API Key/).isVisible()) {
         await button(page, /Add API Key|添加 API Key/).click()
         await button(page, /Set up later|稍后配置/).click()
+        needsSetup = false
         continue
       }
-      if (await button(page, /YourBuddy Help|YourBuddy 帮助/).isVisible()) return page
+      if (!needsSetup && await button(page, /YourBuddy Help|YourBuddy 帮助/).isVisible()) return page
     }
     await new Promise(resolve => setTimeout(resolve, 500))
   }
@@ -116,7 +117,8 @@ try {
   assert.equal(dshHome, join(dirname(dirname(activeData)), 'YourBuddy', 'dsh-home'))
   assert.equal(await realpath(activeData), await realpath(join(data, 'electron-user-data')))
   await signIn?.authorize(electron)
-  const page = await workbench(electron)
+  // On the first launch the sidebar can render before the API key onboarding dialog.
+  const page = await workbench(electron, signIn === undefined)
   if (signIn !== undefined) {
     await skipSignInOnboarding(page)
     console.log('PASS: loopback account authorization returns to YourBuddy Desktop')

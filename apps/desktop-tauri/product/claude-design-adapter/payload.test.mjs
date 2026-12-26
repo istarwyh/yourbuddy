@@ -14,7 +14,7 @@ test('installed pair preserves pinned metadata and upstream mixed-license notice
   for (const [name, root] of [['dsh-claude-design', design], ['dsh-claude-artifacts', artifacts]]) {
     const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
     assert.equal(pkg.name, name)
-    assert.equal(pkg.version, '2.11.1')
+    assert.equal(pkg.version, '2.12.3')
     assert.match(await readFile(join(root, 'LICENSE'), 'utf8'), /MIT/u)
     assert.match(await readFile(join(root, 'NOTICE.md'), 'utf8'), /Anthropic/u)
   }

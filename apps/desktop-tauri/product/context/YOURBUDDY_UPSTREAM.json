@@ -1,16 +1,16 @@
 {
   "package": "dsh-context",
-  "version": "0.87.0",
+  "version": "0.100.1",
   "sourceKind": "npm-version",
-  "channel": "0.87.0",
-  "source": "https://registry.npmjs.org/dsh-context/-/dsh-context-0.87.0.tgz",
-  "integrity": "sha512-7k/wVxWVj1Au9iJMPL4RCAypKGWaBHoELRxFt/z++ygj7xYBNszsvaTe/to7IiZqbvBSYrCcaJJec2Qfjm3m0w==",
-  "archiveSha256": "e348b86bfee38d28ce4ead9918d7e065f4690bb1d3f8806714f1a296d0d51ce0",
-  "upstreamTreeSha256": "5d94f12bbe45bb8c2bf3e84c961fb63c3dc0bc0adb3dee32f14ea95713e030b2",
+  "channel": "0.100.1",
+  "source": "https://registry.npmjs.org/dsh-context/-/dsh-context-0.100.1.tgz",
+  "integrity": "sha512-bJyMJsG9acc3DE+J2UR/S0uU0a6lbWyCFqaJGTXDHGN2RhW63+c/+wP0vLKdR4AWlEETAFq4QTmQMJAjRlHsiA==",
+  "archiveSha256": "3db8da6b488ab84db7b8e98af0f4a9ca856a5dd5ce84da55206f68940bd334ab",
+  "upstreamTreeSha256": "512c5b596c0cbbf8acc05e82cfe31f77a335cfa600eec1fd6a0f580210445c88",
   "patches": [
     "Remove package lifecycle script prepare."
   ],
   "repository": "https://github.com/bowenliang123/dsh-context",
   "license": "Apache-2.0",
-  "treeSha256": "5d94f12bbe45bb8c2bf3e84c961fb63c3dc0bc0adb3dee32f14ea95713e030b2"
+  "treeSha256": "5d639787bf557aa434dccba66036d6743c53f352993a79d833d499a1fcee9c2d"
 }

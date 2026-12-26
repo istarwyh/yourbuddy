@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "BSD-3-Clause",
-  "packageManager": "pnpm@11.28.5",
+  "packageManager": "pnpm@11.29.1",
   "scripts": {
     "build": "pnpm build:ts",
     "build:ts": "tsc -b",
@@ -27,8 +27,8 @@
   },
   "devDependencies": {
     "@deepseek-ai/node-addon-system": "workspace:~",
-    "@types/node": "^26.4.1",
-    "tsx": "^4.23.13",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }

@@ -22,7 +22,7 @@ function patchedClientInject(): string[] {
     source = readFileSync(join(dirname(resolved), 'client.js'), 'utf8')
   } else {
     // Only resulting Client lines count: exclude deleted lines and later Host hunks.
-    const patch = readFileSync(new URL('../patches/dsh-claude-artifacts-2.11.1-yourbuddy.patch', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../patches/dsh-claude-artifacts-2.12.3-yourbuddy.patch', import.meta.url), 'utf8')
     const client = patch.split('--- a/lib/client.js\n')[1]?.split('\n--- a/')[0]
     if (client === undefined) throw new Error('The artifacts patch has no Client section')
     source = client.split('\n').filter(line => line.startsWith('+') || line.startsWith(' '))

@@ -18,10 +18,10 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
  import { readDesktopRuntime } from './runtime-tree.ts'
 -import { initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
 +import {
-+  initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile, type ProfileManifest,
++  initProfile, seedComputerUse, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile, type ProfileManifest,
 +} from '@deepseek-ai/dsh-app-boot'
  import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
- 
+
  const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 @@ -30,6 +34,17 @@
  const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
@@ -54,7 +54,7 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
 -    readonly productBundles: readonly string[] = [],
 +    readonly productBundles?: readonly string[],
    ) {}
- 
+
    /**
 @@ -76,23 +91,27 @@
     * @returns Backup path after the locked profile write, or undefined if the patch was absent.
@@ -66,7 +66,7 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
 +      return sanitizeProfile('dsh', this.paths.profile, DESKTOP_BUNDLES)
 +    })
    }
- 
+
    /**
     * Load application metadata and prepare the external plugin profile without installing packages.
     */
@@ -82,7 +82,7 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
        removeLinkProjections(this.paths.profile)
      })
    }
- 
+
 -  private async withLock<T>(operation: () => T | Promise<T>): Promise<T> {
 +  private async withLock<T>(operation: () => Promise<T>): Promise<T> {
      mkdirSync(this.paths.profile, { recursive: true, mode: 0o700 })
@@ -99,10 +99,10 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
        return await operation()
      } finally {
        closeSync(descriptor)
-@@ -172,18 +195,82 @@
+@@ -172,18 +195,88 @@
    writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
  }
- 
+
 +function withDesktopHost(bundles: readonly string[]): readonly string[] {
 +  if (bundles.includes(DESKTOP_HOST_PACKAGE)) return bundles
 +  const hostIndex = bundles.findLastIndex(name => WEB_PROFILE.bundles.includes(name)) + 1
@@ -149,6 +149,9 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
 +  }
 +  const retired = new Set(previous.filter(name => !defaults.includes(name)
 +    && manifest.dependencies?.[name] === undefined && manifest.optionalDependencies?.[name] === undefined))
++  // DSH migrates an active Computer use bundle into the profile's built-in switch when the Host loads it.
++  const computerUse = '@deepseek-ai/dsh-cua-bundle'
++  retired.delete(computerUse)
 +  const bundles = [...withDesktopHost(active.filter(name => !retired.has(name)))]
 +  defaults.forEach((name, index) => {
 +    if (disabled.has(name) || bundles.includes(name)) return
@@ -156,6 +159,9 @@ diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-mana
 +    const lastProduct = bundles.findLastIndex(bundle => bundle === DESKTOP_HOST_PACKAGE || defaults.includes(bundle))
 +    bundles.splice(successor === -1 ? lastProduct + 1 : successor, 0, name)
 +  })
++  if (previous.includes(computerUse) && !defaults.includes(computerUse) && disabled.has(computerUse)) {
++    seedComputerUse(profileDir, false)
++  }
 +  const disabledNames = [...disabled]
 +  if (stored !== undefined && sameList(previous, defaults) && sameList(stored.disabled, disabledNames) && sameList(active, bundles)) return
 +  await writeProductProfile(profileDir, manifest, bundles, { version: 1, defaults: [...defaults], disabled: disabledNames })
@@ -201,17 +207,43 @@ diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/pro
  import { resolveDesktopPaths } from '../src/paths.ts'
  import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
 -import { readProfileManifest, writeProfileManifest, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
-+import { readProfileManifest, writeProfileManifest, readProfilePlugins, writeProfileBundles } from '@deepseek-ai/dsh-app-boot'
++import { loadProfileDirectory, readProfileManifest, writeProfileManifest, readProfilePlugins, writeProfileBundles } from '@deepseek-ai/dsh-app-boot'
  import { runtimeFixture } from './runtime-fixture.ts'
- 
+
  const roots: string[] = []
-@@ -354,4 +355,87 @@
-   await product.applyRelease()
+@@ -355,3 +356,113 @@
    expect(bundles()).not.toContain('dsh-yourbuddy-workbench')
    expect(bundles()).toContain('@deepseek-ai/dsh-desktop-host')
-+})
+ })
 +
 +describe('YourBuddy product bundles across Electron releases', () => {
++  it.each(['fresh', 'selected', 'disabled', 'overridden'])('keeps the Computer use setting on a %s profile', async (state) => {
++    const { manager } = setup()
++    const profile = manager.paths.profile
++    const retired = '@deepseek-ai/dsh-cua-bundle'
++    const patch = join(profile, 'cordis.patch.yml')
++    if (state !== 'fresh') {
++      await new DesktopProjectManager(manager.paths, manager.runtime, [retired]).applyRelease()
++      writeFileSync(patch, state === 'overridden' ? '- id: ui-cua\n  config: {enabled: false}\n' : '[]\n')
++      if (state === 'disabled') {
++        const manifest = readProfileManifest('test', profile)
++        writeProfileBundles(profile, manifest, (manifest.dsh?.profile?.bundles ?? []).filter(name => name !== retired))
++      }
++    }
++    const product = new DesktopProjectManager(manager.paths, manager.runtime, ['dsh-yourbuddy-workbench'])
++    const anchor = join(manager.runtime.dsh, 'node_modules/@deepseek-ai/dsh/package.json')
++    await product.applyRelease()
++    const loaded = loadProfileDirectory('test', profile, anchor)
++    const selection = loaded.patches.find(row => row.id === 'ui-cua')
++    if (state === 'fresh') expect(selection).toBeUndefined()
++    else expect(selection).toMatchObject({ config: { enabled: state === 'selected' } })
++    expect(readProfileManifest('test', profile).dsh?.profile?.bundles).not.toContain(retired)
++    if (state === 'disabled') writeFileSync(patch, '- id: ui-cua\n  config: {enabled: true}\n')
++    const saved = existsSync(patch) ? readFileSync(patch, 'utf8') : undefined
++    await product.applyRelease()
++    expect(existsSync(patch) ? readFileSync(patch, 'utf8') : undefined).toBe(saved)
++  })
++
 +  it('adds new defaults in layer order while preserving own choices and separately installed bundles', async () => {
 +    const { manager } = setup()
 +    const profile = manager.paths.profile
@@ -292,4 +324,90 @@ diff --git a/apps/desktop/tests/project-manager.spec.ts b/apps/desktop/tests/pro
 +    expect(active).not.toContain('previous-root')
 +    expect(active).not.toContain('new-root')
 +  })
- })
++})
+diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
+--- a/packages/boot/app-boot/src/index.ts
++++ b/packages/boot/app-boot/src/index.ts
+@@ -20,6 +20,7 @@
+ import Group from '@deepseek-ai/cordis-plugin-group'
+ import { dshHomePath, dshPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+ import { createLaunchEnvironmentSnapshot, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
++export { seedComputerUse } from './migrate-cua.ts'
+ export { readBundlePatches, readProfilePatches, resolveTelemetryPatch, type ProfileContext, type ProfilePnpmInvocation } from './profile-context.ts'
+ export { sanitizeProfile } from './profile-sanitize.ts'
+ export { getDshRuntimeVersion, evaluatePluginCompatibility, pluginCompatibilityWarning, type PluginCompatibility } from './plugin-compatibility.ts'
+diff --git a/packages/boot/app-boot/src/migrate-cua.ts b/packages/boot/app-boot/src/migrate-cua.ts
+--- a/packages/boot/app-boot/src/migrate-cua.ts
++++ b/packages/boot/app-boot/src/migrate-cua.ts
+@@ -30,6 +30,38 @@
+   return { document, rows: document.contents }
+ }
+
++/**
++ * Set the initial Computer use switch without replacing an explicit profile setting.
++ * @param dir Profile directory.
++ * @param enabled Prior selection.
++ * @param webDirectory Resolve the Web composition when a custom profile lacks the built-in rows.
++ */
++export function seedComputerUse(dir: string, enabled: boolean, webDirectory?: () => string): void {
++  const path = join(dir, 'cordis.patch.yml')
++  const { document, rows } = sequence(existsSync(path) ? readFileSync(path, 'utf8') : '[]', path)
++  rows.flow = false
++  const hasRows = rows.items.some((item) => {
++    const insert = isMap(item) && item.get('insert')
++    return isSeq(insert) && insert.items.some(row => isMap(row) && row.get('id') === 'cua-runtime')
++  })
++  if (webDirectory && !hasRows) {
++    const source = join(webDirectory(), 'cua.patch.yml')
++    rows.items.unshift(...sequence(readFileSync(source, 'utf8'), source).rows.items)
++  }
++  const overrides = rows.items.findLast(item => isMap(item) && item.get('id') === 'ui-cua'
++    && (!item.has('name') || item.get('name') === '@deepseek-ai/dsh-cua') && item.has('config'))
++  if (isMap(overrides)) {
++    const config = overrides.get('config')
++    if (!isMap(config)) {
++      throw /* plain-error: invalid local profile setting at startup. */ new Error(`Cannot migrate ui-cua.config in ${path}: expected a mapping`)
++    }
++    if (!config.has('enabled')) config.set('enabled', enabled)
++  } else {
++    rows.add(document.createNode({ id: 'ui-cua', name: '@deepseek-ai/dsh-cua', config: { enabled } }))
++  }
++  replaceFile(path, String(document))
++}
++
+ /**
+  * Preserve an enabled installation before removing its old package reference. A custom profile without
+  * the Web composition receives the native rows in its own patch. Retried loads recognize those rows.
+@@ -42,31 +74,7 @@
+   const bundles = manifest.dsh?.profile?.bundles ?? []
+   const selected = bundles.includes(retired)
+   if (!selected && !Object.hasOwn(manifest.dependencies ?? {}, retired)) return manifest
+-  if (selected) {
+-    const path = join(dir, 'cordis.patch.yml')
+-    const { document, rows } = sequence(existsSync(path) ? readFileSync(path, 'utf8') : '[]', path)
+-    rows.flow = false
+-    const hasRows = rows.items.some((item) => {
+-      const insert = isMap(item) && item.get('insert')
+-      return isSeq(insert) && insert.items.some(row => isMap(row) && row.get('id') === 'cua-runtime')
+-    })
+-    if (!bundles.includes(web) && !hasRows) {
+-      const source = join(webDirectory(), 'cua.patch.yml')
+-      rows.items.unshift(...sequence(readFileSync(source, 'utf8'), source).rows.items)
+-    }
+-    const overrides = rows.items.findLast(item => isMap(item) && item.get('id') === 'ui-cua'
+-      && (!item.has('name') || item.get('name') === '@deepseek-ai/dsh-cua') && item.has('config'))
+-    if (isMap(overrides)) {
+-      const config = overrides.get('config')
+-      if (!isMap(config)) {
+-        throw /* plain-error: invalid local profile setting at startup. */ new Error(`Cannot migrate ui-cua.config in ${path}: expected a mapping`)
+-      }
+-      if (!config.has('enabled')) config.set('enabled', true)
+-    } else {
+-      rows.add(document.createNode({ id: 'ui-cua', name: '@deepseek-ai/dsh-cua', config: { enabled: true } }))
+-    }
+-    replaceFile(path, String(document))
+-  }
++  if (selected) seedComputerUse(dir, true, bundles.includes(web) ? undefined : webDirectory)
+   const next = { ...manifest }
+   if (selected) next.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: bundles.filter(name => name !== retired) } }
+   if (manifest.dependencies && Object.hasOwn(manifest.dependencies, retired)) {

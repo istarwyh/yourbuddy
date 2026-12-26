@@ -201,7 +201,7 @@
     "@deepseek-ai/dsh-workspace": "workspace:*",
     "@deepseek-ai/dsh-workspace-changes": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "open": "^11.0.2"
   },
   "peerDependencies": {
@@ -229,7 +229,7 @@
     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-typert-registry": "workspace:*",
-    "@deepseek-ai/libreoffice-kit": "0.2.3",
+    "@deepseek-ai/libreoffice-kit": "0.2.5",
     "@deepseek-ai/dsh-otel": "workspace:*"
   }
 }

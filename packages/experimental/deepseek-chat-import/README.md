@@ -49,7 +49,7 @@ The Host half injects `typert`, `connection`, `sessionPersistence`, and `workspa
 |---|---|---|
 | `maxSessions` | `1000` | Most Sessions one import writes, choosing the conversations the export index lists as most recently updated. |
 | `maxUploadBytes` | `536870912` (512 MiB) | Largest export archive one upload may carry; the whole archive is held in memory while it is imported. |
-| `maxEntryBytes` | `268435456` (256 MiB) | Largest declared uncompressed size of one archive entry; a larger entry is never decompressed. |
+| `maxEntryBytes` | `268435456` (256 MiB) | Maximum declared compressed or uncompressed size of one entry. The importer skips oversized entries, reports decompression errors per entry and continues the scan. |
 | `maxTitleBytes` | `80` | Largest UTF-8 size of an imported title; keep it equal to the session-title `maxTitleBytes` of the composition. |
 
 ### Import results

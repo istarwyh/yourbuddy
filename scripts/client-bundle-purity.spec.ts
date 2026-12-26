@@ -112,10 +112,10 @@ describe('client bundle build faces', () => {
 async function clientChunkOutput(root: string, config: UserConfig, fileName: string): Promise<string> {
   let builds: TsdownBundle[] = []
   try {
-    builds = await build({
+    builds = (await build({
       ...config, cwd: root, config: false, tsconfig: false,
       write: false, clean: false, exports: false, report: false, logLevel: 'silent',
-    })
+    })).bundles
     const chunks = builds.flatMap(bundle => bundle.chunks).filter(chunk => chunk.type === 'chunk')
     const output = chunks.find(chunk => chunk.fileName === fileName)?.code
     if (output === undefined) throw new Error(`client output missing: ${fileName}`)
@@ -186,7 +186,7 @@ describe('client bundle dynamic imports', () => {
     for (const platform of ['node', 'browser'] as const) {
       const config = configs.find(config => config.name?.endsWith(platform === 'node' ? '/client-node' : '/client'))
       if (config === undefined) throw new Error(`${platform} config missing`)
-      const builds = await build({
+      const { bundles: builds } = await build({
         ...config, cwd: root, config: false, tsconfig: false,
         write: false, clean: false, exports: false, report: false, logLevel: 'silent',
       })
@@ -277,7 +277,7 @@ describe('client bundle purity gate', () => {
   })
 
   it('omits unused RRULE code from a Cron-only browser import', async () => {
-    const builds = await build({
+    const { bundles: builds } = await build({
       config: false, platform: 'browser', format: ['esm'], entry: ['cron-only'],
       write: false, clean: false, exports: false, report: false, logLevel: 'silent',
       plugins: [{
@@ -391,10 +391,10 @@ describe('client bundle experimental input isolation', () => {
   async function bundle(owner: string, config: UserConfig): Promise<string> {
     let builds: TsdownBundle[] = []
     try {
-      builds = await build({
+      builds = (await build({
         ...config, cwd: owner, config: false, tsconfig: false,
         write: false, clean: false, exports: false, report: false, logLevel: 'silent',
-      })
+      })).bundles
       return builds.flatMap(build => build.chunks.filter(chunk => chunk.type === 'chunk').map(chunk => chunk.code)).join('\n')
     } finally {
       for (const build of builds) await build[Symbol.asyncDispose]()

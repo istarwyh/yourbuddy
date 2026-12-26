@@ -68,8 +68,8 @@
     "@deepseek-ai/dsh-session": "workspace:*",
     "@deepseek-ai/dsh-typert-protocol": "workspace:*",
     "@deepseek-ai/dsh-util-values": "workspace:*",
-    "undici": "8.11.2",
-    "ws": "^8.18.3",
+    "undici": "8.14.1",
+    "ws": "^8.23.4",
     "zod": "4.6.6"
   },
   "peerDependencies": {
@@ -145,7 +145,7 @@
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-typert-registry": "workspace:*",
     "@deepseek-ai/dsh-workspace": "workspace:*",
-    "@types/ws": "^8.18.1",
+    "@types/ws": "^8.18.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

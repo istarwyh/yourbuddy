@@ -507,8 +507,8 @@ class SkillWatchManager {
         stabilityThreshold: this.config.stabilityThresholdMs,
         pollInterval: this.config.pollIntervalMs,
       },
-      usePolling: this.config.usePolling,
-      interval: this.config.pollIntervalMs,
+      backend: this.config.usePolling ? 'polling' : 'auto',
+      pollingInterval: this.config.pollIntervalMs,
     })
     let ready = false
     const readiness = Promise.withResolvers<undefined>()

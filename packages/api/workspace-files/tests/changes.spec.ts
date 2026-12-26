@@ -529,7 +529,7 @@ describe('workspaceFiles.changes — backends and access', () => {
       receipt.parentTracked = children !== undefined
       receipt.targetInitiallyTracked = children?.includes(basename(targetPath)) ?? false
       // Fixed counters keep failure output bounded and omit paths, contents and errors.
-      const raw = (event: string, entry: string): void => {
+      const raw = (event: string, entry: string | null): void => {
         const kind = event === 'rename' || event === 'change' ? event : 'other'
         receipt.raw[kind] = increment(receipt.raw[kind])
         if (entry === basename(targetPath) || entry === targetPath) receipt.rawTarget = increment(receipt.rawTarget)

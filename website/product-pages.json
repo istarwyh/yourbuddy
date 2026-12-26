@@ -103,6 +103,12 @@
       "section": false
     },
     {
+      "source": "docs/user/product/plugins/ego-browser.md",
+      "route": "plugins/ego-browser",
+      "weight": 25,
+      "section": false
+    },
+    {
       "source": "docs/user/product/plugins/context-doctor.md",
       "route": "plugins/context-doctor",
       "weight": 30,

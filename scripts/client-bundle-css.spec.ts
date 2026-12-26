@@ -254,10 +254,10 @@ describe('client bundle package asset imports', () => {
 
     let builds: TsdownBundle[] = []
     try {
-      builds = await build({
+      builds = (await build({
         ...config, cwd: root, config: false, tsconfig: false,
         write: false, clean: false, exports: false, report: false, logLevel: 'silent',
-      })
+      })).bundles
       const output = builds.flatMap(bundle => bundle.chunks).find(chunk => chunk.type === 'chunk' && chunk.fileName === 'client.js')
       const code = output?.type === 'chunk' ? output.code : ''
       // The minifier may print either string quote.

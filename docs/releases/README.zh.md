@@ -10,6 +10,7 @@
 
 | 发布版本 | 渠道 | 用户说明 | 验证资料 | 产品状态 |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.3](yourbuddy-electron-v0.5.3/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | Agent 浏览器设置、插件源码、安装及更新签名 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.2](yourbuddy-electron-v0.5.2/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 侧边对话分支、六项默认插件、原生助手与更新签名 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.1](yourbuddy-electron-v0.5.1/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 共用会话目录、安装包与更新签名 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.0](yourbuddy-electron-v0.5.0/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 更新后的 DMG、插件验收与冷重启 | 单个 Apple Silicon DMG |

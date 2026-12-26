@@ -97,10 +97,13 @@ describe('product identifiers', () => {
   it.each([
     'apps/cli/tests/optional-bundle-transitions.e2e.ts',
     'apps/web/tests/agent-preset-selection.e2e.ts',
+    'apps/web/tests/creator-persona.e2e.ts',
     'apps/web/tests/developer-tools-settings.e2e.ts',
     'docs/subsystems/extensions.md',
     'docs/subsystems/extensions.zh.md',
     'docs/tool-catalog.md',
+    'docs/tech/202612/extensions.md',
+    'docs/tech/202612/extensions.zh.md',
     'docs/tool-catalog.zh.md',
     'docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.md',
     'docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.zh.md',
@@ -108,6 +111,8 @@ describe('product identifiers', () => {
     'docs/upgrade-guide/v0.2.1-alpha.1/subagent-preset-composition/guide.zh.md',
     'docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.md',
     'docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.zh.md',
+    'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md',
+    'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.zh.md',
     'docs/user/guide/schedule.md',
     'docs/user/guide/schedule.zh.md',
     'packages/bundle/web-app/cordis.patch.yml',
@@ -131,6 +136,12 @@ describe('product identifiers', () => {
     expect(text).toMatch(/(['"`])cordis(?:\/inspect-query(?:-resolved)?)?\1/)
     expect(isRescopeExcluded(file)).toBe(false)
     expect(rescopeText(text, file)).toEqual({ text, lines: 0 })
+  })
+
+  it('keeps the Context keyword and rescopes dependency keys', () => {
+    const file = 'apps/desktop-tauri/product/context/package.json'
+    const text = '"keywords": [\n  "cordis",\n  "dsh"\n],\n"dependencies": { "cordis": "4" }'
+    expect(rescopeText(text, file)).toEqual({ text: text.replace('"cordis":', '"@deepseek-ai/cordis":'), lines: 1 })
   })
 
   it('still renames other libraries in a preset consumer and reverses them', () => {

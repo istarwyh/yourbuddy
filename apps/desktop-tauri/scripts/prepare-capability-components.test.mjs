@@ -66,7 +66,7 @@ test('rejects absent ordinary dependencies and a bundled second Cordis', t => {
 function coreFixture(root) {
   const harnessRoot = join(root, 'core')
   mkdirSync(harnessRoot)
-  writeJson(join(harnessRoot, 'package.json'), { name: 'core', private: true, packageManager: 'pnpm@11.28.5' })
+  writeJson(join(harnessRoot, 'package.json'), { name: 'core', private: true, packageManager: 'pnpm@11.29.1' })
   writeFileSync(join(harnessRoot, 'pnpm-workspace.yaml'), buildTrimmedWorkspaceYaml(readFileSync(join(repoRoot, 'pnpm-workspace.yaml'), 'utf8')))
   cpSync(join(desktopRoot, 'product/harness-pnpm-lock.yaml'), join(harnessRoot, 'pnpm-lock.yaml'))
   cpSync(join(repoRoot, 'patches'), join(harnessRoot, 'patches'), { recursive: true })
@@ -164,7 +164,7 @@ test('materializes the frozen package and loads its built entry through out-of-t
   const options = { harnessRoot, outputRoot: join(root, 'capabilities'), storeRoot: process.env.YOURBUDDY_CAPABILITY_TEST_STORE ?? join(root, 'store'), offline: Boolean(process.env.YOURBUDDY_CAPABILITY_TEST_STORE) }
   const [entry] = prepareCapabilityComponents(options)
   const manifest = assertPreparedCapability(entry.root)
-  assert.equal(manifest.version, '0.10.3')
+  assert.equal(manifest.version, readJson(join(desktopRoot, 'product/harbor-evolution/package.json')).version)
   assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-tools'], readJson(join(repoRoot, 'packages/core/tools/package.json')).version)
   assert.ok(existsSync(join(entry.root, 'node_modules/@deepseek-ai/schemastery/lib/index.mjs')))
   assert.equal(readJson(join(entry.root, 'node_modules/@deepseek-ai/schemastery/node_modules/@standard-schema/spec/package.json')).version, '1.1.0')
@@ -231,7 +231,7 @@ test('materializes the frozen package and loads its built entry through out-of-t
     writeFileSync(path, '{}\n' + JSON.stringify(alternate))
   }
   const unconstrained = join(root, 'unconstrained')
-  writeJson(join(unconstrained, 'package.json'), { private: true, packageManager: 'pnpm@11.28.5', dependencies: { '@standard-schema/spec': '^1.1.0' } })
+  writeJson(join(unconstrained, 'package.json'), { private: true, packageManager: 'pnpm@11.29.1', dependencies: { '@standard-schema/spec': '^1.1.0' } })
   const pnpmPath = join(repoRoot, 'node_modules/pnpm/bin/pnpm.mjs')
   assertSmoke(spawnSync(process.execPath, [pnpmPath, '--pm-on-fail=ignore', '--store-dir', options.storeRoot,
     'install', '--lockfile-only', '--offline', '--ignore-scripts', '--no-frozen-lockfile'], {
@@ -301,7 +301,7 @@ test('materializes the frozen package and loads its built entry through out-of-t
 
   const wrongPnpm = join(root, 'wrong-pnpm.mjs')
   writeFileSync(wrongPnpm, 'console.log("11.25.0")\n')
-  assert.throws(() => prepareCapabilityComponents({ ...options, pnpmPath: wrongPnpm }), /requires pnpm 11.28.5/)
+  assert.throws(() => prepareCapabilityComponents({ ...options, pnpmPath: wrongPnpm }), /requires pnpm 11.29.1/)
   assert.deepEqual(readJson(join(entry.root, 'package.json')), retainedManifest)
   assert.deepEqual(readFileSync(join(harnessRoot, 'pnpm-lock.yaml')), originalLock)
 })

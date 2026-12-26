@@ -12,11 +12,11 @@
   en: 365950b7ba1c300e
   zh: a45fec086dc5fc63
 /yourbuddy-desktop-packaging/build-the-dmg-with-automatic-updates:
-  en: 669ff272de015321
-  zh: 390fcd370d03cdc6
+  en: c3f3d7c84ff63eb0
+  zh: 8abfe2926e4e9c1a
 /yourbuddy-desktop-packaging/default-plugins:
-  en: 642efb38677f8693
-  zh: 454ebfa26a3db837
+  en: 14ac4e414d4ed98c
+  zh: 15bab6e8b03f3a90
 /yourbuddy-desktop-packaging/verify-a-clean-install:
   en: ec27ba0bc06d7981
   zh: 3dee8a63fba9d91f
@@ -27,8 +27,8 @@
   en: 878a873a267a1e8d
   zh: 0f14a14c8215d60a
 /yourbuddy-desktop-packaging/separate-apple-developer-id-and-notarization-build:
-  en: a8a8b31db9567b05
-  zh: 24f6f5ee806bc9ab
+  en: 23cbc443467768be
+  zh: bb4ceb0ac9a35265
 /yourbuddy-desktop-packaging/separate-apple-developer-id-and-notarization-build/github-actions-for-the-apple-build:
   en: 9c7ea6dd68e5e85c
   zh: 56a2fcbe5d7f3f20

@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/plugins/ego-browser.md
 /ego-browser:
-  en: 67e62e047e56e06f
-  zh: cdce2405781d0f5b
+  en: 9089bcc14d40195b
+  zh: b51ac77d7abf54ac
 /ego-browser/problem-addressed:
   en: 9c4da08d71b47bb1
   zh: c27ac70c8218a82b
 /ego-browser/usage:
-  en: 27a4a60806cdd378
-  zh: 95e1f13fdfbaefe2
+  en: 5e51db2c2e660903
+  zh: 164843535cb359e9
 /ego-browser/reason-for-default-inclusion:
   en: cd330c1ed51dfa18
   zh: c071c86009fdac5f
 /ego-browser/delivery-choice-and-trade-offs:
-  en: f387c9d13a2940f0
-  zh: a8947daf0a69dc3b
+  en: 0df9ccd6851967c9
+  zh: 577098346c639d4e
 /ego-browser/limits:
   en: 2b754ceb312c5b1b
   zh: c8a15885347f3802

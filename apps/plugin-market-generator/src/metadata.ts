@@ -138,7 +138,7 @@ function localized(field: keyof Fields, locales: Map<string, Fields>, fallback: 
 function repositoryUrl(declared: string): string | undefined {
   // A committish such as `#semver:^1` names a revision, not the repository page.
   const hosted = hostedGitInfo.fromUrl(declared.replace(/#.*$/u, ''))
-  if (hosted !== undefined) return hosted.browse()
+  if (hosted !== undefined) return hosted.browse() ?? undefined
   const plain = declared.replace(/^git\+/u, '')
   if (!URL.canParse(plain)) return undefined
   const url = new URL(plain)

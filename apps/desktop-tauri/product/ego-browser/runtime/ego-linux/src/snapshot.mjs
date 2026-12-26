@@ -4,7 +4,7 @@ import { createSessionResolver } from "./session.mjs";
  * snapshot() — the semantic page view the agent reads.
  *
  * Contract (package/ego-browser/src/driver/observe.ts + browser-runtime.ts:309):
- *   snapshot(options) -> { content: string, refs: [{ backendNodeId, role, name }] }
+ *   snapshot(options) -> { content: string, refs: [{ backendNodeId, role, name, locator }], url }
  *
  * `refs` is the load-bearing half: browserSnapshotRefsToRefMap() keys the ref map
  * by String(backendNodeId), which is exactly what `@N` / `ref=N` resolve against.
@@ -321,8 +321,14 @@ function renderDocument(doc, documents, options, out, refs, depth, seenDocs) {
     // node is in scope there anyway.
     const name =
       shouldEmit || addressable ? accessibleName(doc, node, role) : "";
+    // #141: carry the stable locator alongside each ref. The harness keeps
+    // refs across snapshots of the same document, and a dead backendNodeId
+    // has to be re-bound by something more specific than role+name alone
+    // (which may match several elements). It also lets the plugin map an old
+    // snapshot's ref onto the element's new ref when it still matches.
+    const locator = shouldEmit || addressable ? stableLocator(node, role, name) : null;
     if (addressable) {
-      refs.push({ backendNodeId: node.backendNodeId, role, name });
+      refs.push({ backendNodeId: node.backendNodeId, role, name, locator });
     }
 
     if (shouldEmit) {
@@ -331,15 +337,23 @@ function renderDocument(doc, documents, options, out, refs, depth, seenDocs) {
       if (addressable) {
         marks.push(`ref=${node.backendNodeId}`);
       }
-      if (includeStableLocator) {
-        const locator = stableLocator(node, role, name);
-        if (locator) marks.push(`loc=${locator}`);
+      if (includeStableLocator && locator) {
+        marks.push(`loc=${locator}`);
       }
       if (role === "link" && node.attributes.href) marks.push(`url=${node.attributes.href}`);
       if (includeActionMarks && interactive) {
         marks.push(role === "textbox" || role === "searchbox" ? "action=type" : "action=click");
       }
-      if (node.inputValue) marks.push(`value=${squash(node.inputValue, 40)}`);
+      if (node.inputValue) {
+        // Never echo a password field's value into the semantic tree: the
+        // snapshot text goes to the model and the session log, and browser
+        // autofill can put a real credential in it. Mask instead of omitting so
+        // the line still shows that the field has content.
+        const isPassword =
+          node.tag === "input" &&
+          String(node.attributes?.type || "").toLowerCase() === "password";
+        marks.push(`value=${isPassword ? "••••••" : squash(node.inputValue, 40)}`);
+      }
       if (node.inputChecked) marks.push("checked");
       if (node.attributes.disabled !== undefined) marks.push("disabled");
 
@@ -400,7 +414,7 @@ export function createSnapshotApi(cdp, { listTabs }) {
       const documents = (captured.documents || []).map((document) =>
         decodeDocument(document, strings),
       );
-      if (!documents.length) return { content: "", refs: [] };
+      if (!documents.length) return { content: "", refs: [], url: "" };
 
       const out = [];
       const refs = [];
@@ -418,7 +432,10 @@ export function createSnapshotApi(cdp, { listTabs }) {
         new Set([0]),
       );
 
-      return { content: out.join("\n"), refs };
+      // #141: the document URL lets the harness tell "same document, new
+      // snapshot" (keep the ref map) from "new document" (drop it). Without
+      // it the only safe option was to clear the map on every snapshot.
+      return { content: out.join("\n"), refs, url: documents[0].url || "" };
     },
   };
 }

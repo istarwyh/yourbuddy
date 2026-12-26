@@ -87,13 +87,13 @@ const skipFileSuffixes = ['.spec.ts', '.e2e.ts', '.snapshot.ts']
  * @returns {string}
  */
 export function buildTrimmedWorkspaceYaml(sourceYaml) {
-  const designAgeExclusions = "minimumReleaseAgeExclude:\n  - dsh-claude-design@2.11.1\n  - dsh-claude-artifacts@2.11.1"
+  const designAgeExclusions = "minimumReleaseAgeExclude:\n  - dsh-claude-design@2.12.3\n  - dsh-claude-artifacts@2.12.3"
   sourceYaml = sourceYaml.includes('minimumReleaseAgeExclude:')
     ? sourceYaml.replace('minimumReleaseAgeExclude:', designAgeExclusions)
     : `${sourceYaml}\n${designAgeExclusions}\n`
-  sourceYaml = sourceYaml.replace('overrides:', "overrides:\n  'dsh-claude-design>dsh-claude-artifacts': '2.11.1'")
+  sourceYaml = sourceYaml.replace('overrides:', "overrides:\n  'dsh-claude-design>dsh-claude-artifacts': '2.12.3'")
   const productPatches = ['dsh-claude-design', 'dsh-claude-artifacts']
-    .map(name => `  '${name}@2.11.1': patches/${name}-2.11.1-yourbuddy.patch`)
+    .map(name => `  '${name}@2.12.3': patches/${name}-2.12.3-yourbuddy.patch`)
   sourceYaml = sourceYaml.includes('patchedDependencies:')
     ? sourceYaml.replace('patchedDependencies:', ['patchedDependencies:', ...productPatches].join('\n'))
     : `${sourceYaml}\npatchedDependencies:\n${productPatches.join('\n')}\n`
@@ -196,7 +196,7 @@ function hashBundledContent(trimmedWorkspace, bundlePkg, productLock, dshUpstrea
   }
 
   for (const name of ['dsh-claude-design', 'dsh-claude-artifacts']) {
-    hasher.update(readFileSync(join(desktopRoot, 'product', 'patches', `${name}-2.11.1-yourbuddy.patch`)))
+    hasher.update(readFileSync(join(desktopRoot, 'product', 'patches', `${name}-2.12.3-yourbuddy.patch`)))
   }
   for (const plugin of productPlugins) {
     hashSourceWalk(plugin.root, plugin.root, hasher, plugin.destination)
@@ -359,9 +359,9 @@ export function installProductPlugins(bundleRoot) {
 
   // The raw Cordis rows resolve both pinned upstream entries from the CLI.
   for (const name of ['dsh-claude-design', 'dsh-claude-artifacts']) {
-    cliManifest.dependencies[name] = '2.11.1'
-    copyTree(join(desktopRoot, 'product', 'patches', `${name}-2.11.1-yourbuddy.patch`),
-      join(bundleRoot, 'patches', `${name}-2.11.1-yourbuddy.patch`))
+    cliManifest.dependencies[name] = '2.12.3'
+    copyTree(join(desktopRoot, 'product', 'patches', `${name}-2.12.3-yourbuddy.patch`),
+      join(bundleRoot, 'patches', `${name}-2.12.3-yourbuddy.patch`))
   }
   const workspaceNames = bundledWorkspacePackageNames(bundleRoot)
   for (const plugin of defaultHarnessPlugins) {
@@ -713,7 +713,7 @@ const bundlePkg = {
   name: '@deepseek-ai/dsh-desktop-bundle',
   private: true,
   version: rootPkg.version,
-  packageManager: rootPkg.packageManager ?? 'pnpm@11.28.5',
+  packageManager: rootPkg.packageManager ?? 'pnpm@11.29.1',
 }
 writeFileSync(join(outRoot, 'package.json'), `${JSON.stringify(bundlePkg, null, 2)}\n`)
 

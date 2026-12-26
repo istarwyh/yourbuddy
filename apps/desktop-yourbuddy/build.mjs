@@ -175,8 +175,8 @@ if (!reuse) {
   const roots = JSON.parse(readFileSync(env.YOURBUDDY_BUILD_ROOTS, 'utf8'))
   // Replace the source-only provider before DSH inventories the runtime. The matching release
   // contains the signed Computer Use app that macOS associates with user permissions.
-  const cua = JSON.parse(readFileSync(join(upstream, 'packages/experimental/cua-macos/package.json'), 'utf8'))
-  run('npm', ['pack', `${cua.name}@${cua.version}`, '--prefer-offline', '--silent', '--ignore-scripts'], paths.packedDsh)
+  const cua = JSON.parse(readFileSync(join(upstream, 'packages/computer-use/cua-macos/package.json'), 'utf8'))
+  run('npm', ['pack', `${cua.name}@${cua.version}`, '--ignore-scripts'], paths.packedDsh)
   const inputs = [paths.packedDsh, paths.packedVendor, paths.packedLandlock, packedProduct]
   pnpm(desktop, 'run', 'prepare:packages', ...inputs.flatMap(input => ['--from', input]), ...roots.flatMap(name => ['--root', name]))
 }

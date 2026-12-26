@@ -110,7 +110,8 @@ describe('page Markdown actions', () => {
     document.body.append(anchor)
     const url = location.href
     const state: unknown = history.state
-    history.replaceState(null, '', '#after-table')
+    // Fragment navigation updates :target, while replaceState only changes the URL.
+    location.replace('#after-table')
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(42)
     const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})

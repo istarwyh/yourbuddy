@@ -11,6 +11,7 @@ function evaluateRunsOn(selector: unknown, context: Record<string, unknown>): un
 }
 
 const root = resolve(import.meta.dirname, '..')
+const linuxPtyRebuild = 'npm_config_build_from_source=true pnpm --dir packages/subprocess/subprocess-local rebuild node-pty'
 const runnerPrivatePnpmDestination = /^\$\{\{ runner\.temp \}\}\/setup-pnpm-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}$/
 const nativeWindowsPnpmDestination = '${{ runner.temp }}/setup-pnpm-js-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}'
 
@@ -1079,6 +1080,7 @@ describe('CI workflow', () => {
     const build = workflowJob(workflow, 'build')
     if (!Array.isArray(build.steps)) throw new Error('SSH build must define its verification steps')
     const steps = build.steps.filter(isRecord)
+    expect(readFileSync(resolve(root, 'scripts/prepare-linux-node-pty.sh'), 'utf8')).toContain(linuxPtyRebuild)
     const artifact = steps.findIndex(step => String(step.run).includes('scripts/verify-ssh-helper-artifact.ts'))
     const transport = steps.findIndex(step => String(step.run).includes('scripts/verify-ssh-helper-ssh.ts'))
     const landlock = steps.findIndex(step => String(step.run).includes('--backend=landlock-run'))
@@ -1464,7 +1466,7 @@ describe('Python release workflows', () => {
     expect(manylinuxAddon).toMatchObject({ if: "runner.os == 'Linux'" })
     expect(JSON.stringify(manylinuxAddon)).toContain('manylinux_2_28_x86_64')
     expect(JSON.stringify(manylinuxAddon)).toContain('manylinux_2_28_aarch64')
-    expect(JSON.stringify(manylinuxAddon)).toContain('npm_config_build_from_source=true pnpm --config.verifyDepsBeforeRun=false run install')
+    expect(JSON.stringify(manylinuxAddon)).toContain(linuxPtyRebuild)
     expect(JSON.stringify(manylinuxAddon)).toContain('pnpm_setup_root')
     expect(JSON.stringify(manylinuxAddon)).toContain('$pnpm_setup_root:$pnpm_setup_root:ro')
     expect(JSON.stringify(manylinuxAddon)).toContain('node-pty-glibc-versions.txt')

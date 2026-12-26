@@ -41,9 +41,9 @@
     "@deepseek-ai/dsh-cmdline": "workspace:*"
   },
   "dependencies": {
-    "@babel/code-frame": "^7.29.0",
-    "chokidar": "5.0.0",
-    "node-addon-require-builtin": "^0.1.9",
+    "@babel/code-frame": "^8.1.8",
+    "chokidar": "6.0.1",
+    "node-addon-require-builtin": "^0.1.10",
     "picomatch": "^4.0.7",
     "@deepseek-ai/schemastery": "workspace:~"
   },

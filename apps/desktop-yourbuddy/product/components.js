@@ -42,9 +42,11 @@ async function inspect(remote, only) {
   const entries = new Map(inventory.value.entries.map(entry => [entry.entryId, entry]))
   const report = []
   for (const pkg of bundles.value) {
-    if (only ? pkg.name !== only : !pkg.name.startsWith('dsh-') && !officialBundles.includes(pkg.name)) continue
+    const web = pkg.name === '@deepseek-ai/dsh-web-app'
+    if (only ? pkg.name !== only : !web && !pkg.name.startsWith('dsh-') && !officialBundles.includes(pkg.name)) continue
     const states = {}
     for (const row of pkg.rows) {
+      if (web && row.rowId !== 'ui-cua' && row.rowId !== 'cua-macos') continue
       const entry = entries.get(row.entryId)
       states[row.rowId] = !pkg.enabled || entry?.enabled === false ? 'disabled' : entry?.fiberPhase ?? 'inactive'
     }

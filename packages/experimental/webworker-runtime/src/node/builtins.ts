@@ -38,6 +38,7 @@ import * as nodePerfHooks from './builtin_modules/implemented/perf_hooks.ts'
 import * as nodeStream from './builtin_modules/implemented/stream.ts'
 import * as nodeStringDecoder from './builtin_modules/implemented/string_decoder.ts'
 import * as nodeStreamPromises from './builtin_modules/implemented/stream/promises.ts'
+import * as nodeTimers from './builtin_modules/implemented/timers.ts'
 import * as nodeTimersPromises from './builtin_modules/implemented/timers/promises.ts'
 import * as nodeTty from './builtin_modules/implemented/tty.ts'
 import * as nodeUrl from './builtin_modules/implemented/url.ts'
@@ -89,6 +90,7 @@ const BUILTINS: Record<string, StaticModuleFactory> = {
   stream: () => nodeStream,
   string_decoder: () => nodeStringDecoder,
   'stream/promises': () => nodeStreamPromises,
+  timers: () => nodeTimers,
   'timers/promises': () => nodeTimersPromises,
   tty: () => nodeTty,
   url: () => nodeUrl,

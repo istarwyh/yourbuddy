@@ -35,6 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const root of nativeRoots.splice(0)) rmSync(root, { recursive: true, force: true })
+  if (vi.isFakeTimers()) vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -591,7 +592,8 @@ describe('watchers', () => {
     workerFs.unwatchFile(path)
   })
 
-  it('reports direct and recursive names, then reaches quiescence on close', async () => {
+  it('reports direct and recursive names after microtasks, then reaches quiescence on close', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const root = `${VFS_ROOT}/tree`
     vfs.mkdirSync(`${root}/nested`, { recursive: true })
     const directEvents: Array<[string, string]> = []
@@ -604,6 +606,9 @@ describe('watchers', () => {
     vfs.writeFileSync(`${root}/top.txt`, 'top')
     vfs.writeFileSync(`${root}/nested/deep.txt`, 'deep')
     await Promise.resolve()
+    expect(directEvents).toEqual([])
+    expect(recursiveEvents).toEqual([])
+    await vi.runAllTimersAsync()
     expect(directEvents).toEqual([['rename', 'top.txt']])
     expect(recursiveEvents).toEqual([
       ['rename', 'top.txt'],
@@ -612,7 +617,7 @@ describe('watchers', () => {
     direct.close()
     recursive.close()
     vfs.writeFileSync(`${root}/after.txt`, 'after')
-    await Promise.resolve()
+    await vi.runAllTimersAsync()
     expect(directEvents).toHaveLength(1)
     expect(recursiveEvents).toHaveLength(2)
   })
@@ -662,11 +667,12 @@ describe('watchers', () => {
     vfs.writeFileSync(`${VFS_ROOT}/buffer-name.txt`, 'x')
     await expect(encoded).resolves.toEqual(Buffer.from('buffer-name.txt'))
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     let calls = 0
     const closed = workerFs.watch(VFS_ROOT, () => { calls += 1 })
     vfs.writeFileSync(`${VFS_ROOT}/queued.txt`, 'x')
     closed.close()
-    await Promise.resolve()
+    await vi.runAllTimersAsync()
     expect(calls).toBe(0)
   })
 

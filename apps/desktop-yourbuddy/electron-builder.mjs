@@ -60,6 +60,7 @@ export default {
     '**/node_modules/dsh-oil-creator/**/*',
     '**/node_modules/dsh-ego-browser/bin/**/*',
     '**/node_modules/dsh-ego-browser/runtime/**/*',
+    '**/node_modules/dsh-ego-browser/extension/**/*',
     '**/node_modules/@openai/codex/**/*',
     '**/node_modules/@openai/codex-darwin-arm64/**/*',
   ],

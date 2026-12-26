@@ -50,6 +50,7 @@ export const MODULE_PROXIES: Record<string, string> = {
   'node:util/types': './node/builtin_modules/implemented/util/types.ts',
   'node:events': './node/builtin_modules/implemented/events.ts',
   'node:timers/promises': './node/builtin_modules/implemented/timers/promises.ts',
+  'node:timers': './node/builtin_modules/implemented/timers.ts',
   'node:perf_hooks': './node/builtin_modules/implemented/perf_hooks.ts',
   'node:tty': './node/builtin_modules/implemented/tty.ts',
   'tty': './node/builtin_modules/implemented/tty.ts',

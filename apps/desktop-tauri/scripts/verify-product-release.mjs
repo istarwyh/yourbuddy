@@ -485,8 +485,8 @@ function installReleaseCapabilities(root, productRuntimeRoot, capabilities, worl
   const harbor = capabilities.find(entry => entry.key === 'harborPlugin')
   assertHarborPythonReady(productRuntimeRoot, harbor.version, world, env)
   const pnpm = join(desktopRoot, '..', '..', 'node_modules', 'pnpm', 'bin', 'pnpm.mjs')
-  if (run(process.execPath, [pnpm, '--version'], { cwd: world, env }).trim() !== '11.28.5') {
-    throw new Error('release capability installation requires pnpm 11.28.5')
+  if (run(process.execPath, [pnpm, '--version'], { cwd: world, env }).trim() !== '11.29.1') {
+    throw new Error('release capability installation requires pnpm 11.29.1')
   }
   const bin = join(world, 'bin')
   mkdirSync(bin)

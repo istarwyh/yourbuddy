@@ -781,7 +781,7 @@ pub fn apply_to_client(
     proxy: &ResolvedNetworkProxy,
 ) -> Result<ClientBuilder, String> {
     let tls = build_tls_config(proxy)?;
-    builder = builder.use_preconfigured_tls(tls).no_proxy();
+    builder = builder.tls_backend_preconfigured(tls).no_proxy();
     let no_proxy = NoProxy::from_string(&proxy.no_proxy);
     if let Some(url) = &proxy.http_proxy {
         let configured = Proxy::http(url.as_str())
@@ -798,8 +798,19 @@ pub fn apply_to_client(
     Ok(builder)
 }
 
+/// Build a direct client for local endpoints without a process-wide TLS provider.
+pub(crate) fn loopback_client_builder() -> Result<ClientBuilder, String> {
+    apply_to_client(
+        ClientBuilder::new(),
+        &ResolvedNetworkProxy::direct(None, NetworkCaSource::System),
+    )
+}
+
 fn build_tls_config(proxy: &ResolvedNetworkProxy) -> Result<ClientConfig, String> {
-    let tls_builder = ClientConfig::builder();
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let tls_builder = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|_| "network-proxy-client-config-invalid".to_string())?;
     let verifier = match proxy.ca_certificate_path() {
         Some(path) => Verifier::new_with_extra_roots(
             load_ca_certificates(path)?,
@@ -821,7 +832,7 @@ pub fn apply_to_updater(
     proxy: &ResolvedNetworkProxy,
 ) -> Result<UpdaterBuilder, String> {
     let tls = build_tls_config(proxy)?;
-    builder = builder.configure_client(move |client| client.use_preconfigured_tls(tls.clone()));
+    builder = builder.configure_client(move |client| client.tls_backend_preconfigured(tls.clone()));
     if let Some(url) = proxy.https_proxy.clone() {
         builder = builder.proxy(url);
     } else {
