@@ -96,9 +96,9 @@
     "@deepseek-ai/dsh-web-app": "workspace:*",
     "@deepseek-ai/dsh-workflow-ptc": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "js-yaml": "^4.3.2",
-    "node-addon-require-builtin": "^0.1.9",
+    "node-addon-require-builtin": "^0.1.10",
     "@deepseek-ai/dsh-http-proxy": "workspace:*",
     "@deepseek-ai/dsh-mcp-resources": "workspace:*",
     "@deepseek-ai/dsh-plugin-manager": "workspace:*",
@@ -171,10 +171,10 @@
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-user-approval": "workspace:*",
     "@types/js-yaml": "^4.0.9",
-    "@types/ws": "8.18.1",
+    "@types/ws": "8.18.2",
     "ajv": "^8.20.0",
-    "execa": "^10.0.1",
-    "ws": "8.21.3"
+    "execa": "^10.2.1",
+    "ws": "8.23.4"
   },
   "exports": {
     "./profile-boot": {

@@ -13,7 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-base64 = "0.22"
+base64 = "0.23"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-notification = "2"
@@ -23,21 +23,21 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 semver = "1"
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "gzip"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier = "0.7"
 rustls-pemfile = "2"
 x509-parser = "0.18"
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
-zip = "2"
-dirs = "6"
-which = "6"
+zip = "9"
+dirs = "7"
+which = "8"
 futures-util = "0.3"
 flate2 = "1"
 tar = "0.4"
-zstd = "0.13"
-minisign-verify = "0.2.5"
+zstd = "0.14"
+minisign-verify = "0.3"
 tauri-plugin-updater = "2"
 url = "2"
 sys-locale = "0.3"
@@ -47,10 +47,10 @@ tempfile = "3"
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 tokio = { version = "1", features = ["test-util"] }
-toml = "0.9"
+toml = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_Console",
@@ -58,7 +58,7 @@ windows = { version = "0.61", features = [
     "Win32_System_Threading",
     "Win32_UI_WindowsAndMessaging",
 ] }
-winreg = "0.55"
+winreg = "0.56"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

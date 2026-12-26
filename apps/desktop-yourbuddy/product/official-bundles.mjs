@@ -5,5 +5,4 @@ export const officialBundles = [
   '@deepseek-ai/dsh-experimental-voice-input-bundle',
   '@deepseek-ai/dsh-read-aloud-bundle',
   '@deepseek-ai/dsh-experimental-session-search',
-  '@deepseek-ai/dsh-cua-bundle',
 ]

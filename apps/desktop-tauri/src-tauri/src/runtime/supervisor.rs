@@ -756,9 +756,8 @@ async fn wait_for_host_ready(
         tokio::time::sleep(Duration::from_millis(50)).await;
     };
 
-    let client = reqwest::Client::builder()
+    let client = crate::network_proxy::loopback_client_builder()?
         .timeout(Duration::from_secs(5))
-        .no_proxy()
         .redirect(redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())?;

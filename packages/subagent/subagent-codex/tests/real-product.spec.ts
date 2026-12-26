@@ -88,7 +88,6 @@ async function realInstanceFixture(
     'model_provider = "fixture"',
     'approval_policy = "on-request"',
     'sandbox_mode = "read-only"',
-    'disable_response_storage = true',
     'check_for_update_on_startup = false',
     '',
     '[model_providers.fixture]',
@@ -97,6 +96,9 @@ async function realInstanceFixture(
     'env_key = "OPENAI_API_KEY"',
     'wire_api = "responses"',
     'requires_openai_auth = false',
+    '',
+    '[features]',
+    'plugins = false',
     '',
     '[analytics]',
     'enabled = false',
@@ -215,18 +217,18 @@ function responseInputTexts(body: Record<string, unknown>): string[] {
   })
 }
 
-describe('real @openai/codex 0.153.4 product', () => {
+describe('real @openai/codex 0.180.0 product', () => {
   it('starts approve-for-me through the real app-server and returns exact text', async () => {
     const sentinel = 'REAL_CODEX_SENTINEL_0_149_1'
     const task = 'Return the fixture sentinel exactly.'
     const { harness, fixture } = await realHarness([
       { kind: 'complete', text: sentinel },
     ], 'approve-for-me')
-    expect(codexPackage.version).toBe('0.153.4')
+    expect(codexPackage.version).toBe('0.180.0')
     const version = await execFileAsync(process.execPath, [codexEntry, '--version'], {
       env: { ...process.env, ...harness.env },
     })
-    expect(version.stdout.trim()).toBe('codex-cli 0.153.4')
+    expect(version.stdout.trim()).toBe('codex-cli 0.180.0')
     const schemaRoot = mkdtempSync(join(tmpdir(), 'dsh-codex-schema-'))
     roots.push(schemaRoot)
     await execFileAsync(process.execPath, [
@@ -273,6 +275,7 @@ describe('real @openai/codex 0.153.4 product', () => {
     expect(recorded.path).toBe('/v1/responses')
     expect(recorded.headers.authorization).toBe('Bearer dsh-fake-openai-key')
     expect(recorded.body.model).toBe('fixture-model')
+    expect(recorded.body.store).toBe(false)
     expect(responseInputTexts(recorded.body)).toContain(task)
     await expectQuiescent(harness.handles)
   }, REAL_PRODUCT_LIFECYCLE_TIMEOUT_MS)

@@ -1,30 +1,21 @@
 {
   "package": "dsh-plugin-marketplace",
-  "version": "0.5.10",
+  "version": "0.5.11",
   "sourceKind": "npm-latest",
   "channel": "latest",
-  "source": "https://registry.npmjs.org/dsh-plugin-marketplace/-/dsh-plugin-marketplace-0.5.10.tgz",
-  "integrity": "sha512-Wi9VIMR5wowTQ/La96aGpULBW/8rm1a7xVPCO5toqiIYp/fLKwpUpeZJfW9He7FXXKXbR1uAQ6ve1R8CUMsQVQ==",
-  "archiveSha256": "97f21d9839ae4c295c45f2adf3e66889d04944ad55cebf84d239b9d8aa11bed5",
-  "upstreamTreeSha256": "8d4aacf0821b48a1ccfb2fa5d27e738397316c8c0128b932706b34b57b4ee4ac",
+  "source": "https://registry.npmjs.org/dsh-plugin-marketplace/-/dsh-plugin-marketplace-0.5.11.tgz",
+  "integrity": "sha512-IFjXBvuT+NzcCKEfWCg5+ZQe9qJlwQuoZ1qI8OVMq/EzH3mo4Sy4E4ZK7XRnV54EXT2ElbQW8gsqUlp0cFjriw==",
+  "archiveSha256": "9025918d065bcd38f42e2cd6d99113eff556f2daa9194305a8b74569962bd4bd",
+  "upstreamTreeSha256": "dd573afe9eeca60d81f47e450df25f14343efdcf9ed740a4f50d08dc71f7be8b",
   "patches": [
     {
       "id": "yourbuddy-product-adaptations",
       "file": "patches/plugin-marketplace-yourbuddy.patch",
-      "sha256": "e15e05b262fd9bebc54a33b01e6f9347adbf4908dca817824476c54c4e4f8776",
+      "sha256": "f07d5c3ab518638a663b06f2606ce08f113ed89f56f870dac2a0e51002838c7a",
       "purpose": "Preserve verified bundle resolution, actionable install diagnostics, desktop link routing, and the packaged version badge."
-    },
-    "Document the YourBuddy product adaptations in the bilingual README projection.",
-    "Set @deepseek-ai/dsh-llm peer range from ^0.1.7-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-settings peer range from ^0.1.7-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-llm peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-settings peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-llm peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-settings peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-llm peer range from 0.2.0-rc.2 to 0.2.2-rc.5.",
-    "Set @deepseek-ai/dsh-settings peer range from 0.2.0-rc.2 to 0.2.2-rc.5."
+    }
   ],
   "repository": "https://github.com/Scorp1o117/dsh-plugin-marketplace",
   "license": "MIT",
-  "treeSha256": "a66937271e4f28c9c62a7470cf9702294b8affab357ee6168d270621e5d6fdac"
+  "treeSha256": "e69372030738dfe1757bfab94d13f1024f14213a290d5143d23d16aefe9320ea"
 }

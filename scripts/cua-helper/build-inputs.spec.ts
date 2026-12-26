@@ -12,7 +12,7 @@ function fixture() {
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   const git = (...args: string[]): void => { execFileSync('git', args, { cwd: root, stdio: 'pipe' }) }
   const files = {
-    'package.json': JSON.stringify({ version: '1.0.0', packageManager: 'pnpm@11.28.5' }),
+    'package.json': JSON.stringify({ version: '1.0.0', packageManager: 'pnpm@11.29.1' }),
     'pnpm-lock.yaml': 'lockfileVersion: 9.0\n',
     'packages/experimental/cua-macos/native/Package.swift': '// swift package\n',
     'packages/experimental/cua-macos/native/Sources/Main.swift': 'print("one")\n',
@@ -43,7 +43,7 @@ function copyHelperScripts(root: string): void {
 it('keeps identical source bytes across product versions and unrelated package edits', () => {
   const f = fixture()
   const before = cuaHelperSourceDigest(f.root)
-  writeFileSync(join(f.root, 'package.json'), JSON.stringify({ version: '2.0.0', packageManager: 'pnpm@11.28.5' }))
+  writeFileSync(join(f.root, 'package.json'), JSON.stringify({ version: '2.0.0', packageManager: 'pnpm@11.29.1' }))
   writeFileSync(join(f.root, 'packages/client/unrelated/src/index.ts'), 'another unrelated feature')
   utimesSync(f.source, new Date('2001-01-01'), new Date('2001-01-01'))
   expect(cuaHelperSourceDigest(f.root)).toBe(before)
@@ -158,7 +158,7 @@ it('compares GitHub commit objects independently of artifact claims while allowi
   const f = fixture()
   const previous = producerSnapshot(f.root)
   expect(await cuaHelperSourceMatches(f.root, repository, previous.commit, previous.api)).toBe(true)
-  writeFileSync(join(f.root, 'package.json'), JSON.stringify({ version: '2.0.0', packageManager: 'pnpm@11.28.5' }))
+  writeFileSync(join(f.root, 'package.json'), JSON.stringify({ version: '2.0.0', packageManager: 'pnpm@11.29.1' }))
   writeFileSync(join(f.root, 'packages/client/unrelated/src/index.ts'), 'another unrelated feature')
   expect(await cuaHelperSourceMatches(f.root, repository, previous.commit, previous.api)).toBe(true)
   writeFileSync(f.source, 'changed native code')
@@ -174,7 +174,7 @@ it.each(['helper workflow', 'publish workflow', 'packaging script', 'manifest li
     if (change === 'publish workflow') writeFileSync(join(f.root, '.github/workflows/release-publish.yml'), 'forged caller')
     if (change === 'packaging script') writeFileSync(join(f.root, 'scripts/cua-helper/package.ts'), 'forged metadata')
     if (change === 'manifest lifecycle') writeFileSync(join(f.root, 'package.json'), JSON.stringify({
-      version: '1.0.0', packageManager: 'pnpm@11.28.5', scripts: { postinstall: 'unexpected code' },
+      version: '1.0.0', packageManager: 'pnpm@11.29.1', scripts: { postinstall: 'unexpected code' },
     }))
     if (change === 'npm config') writeFileSync(join(f.root, '.npmrc'), 'node-options=--require=./unexpected.cjs')
     if (change === 'patch') {

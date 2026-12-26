@@ -17,7 +17,7 @@
 
 ```bash
 uv venv .venv
-uv pip install --python .venv/bin/python harbor-dsh-evolution==0.10.3
+uv pip install --python .venv/bin/python harbor-dsh-evolution==0.10.4
 source .venv/bin/activate
 harbor plugins list
 harbor-dsh --help

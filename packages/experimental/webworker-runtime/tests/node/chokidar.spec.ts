@@ -17,22 +17,16 @@ const openWatchers: import('chokidar').FSWatcher[] = []
 interface ChokidarFixture {
   readonly label: string
   readonly consumerManifest: string
-  readonly chokidarFiles: readonly string[]
-  readonly readdirpFiles: readonly string[]
 }
 
 const CHOKIDAR_FIXTURES: readonly ChokidarFixture[] = [
   {
-    label: 'Chokidar 5 from credentials',
+    label: 'Chokidar 6 from credentials',
     consumerManifest: 'packages/credentials/credentials-local/package.json',
-    chokidarFiles: ['package.json', 'index.js', 'handler.js'],
-    readdirpFiles: ['package.json', 'index.js'],
   },
   {
-    label: 'Chokidar 5 from skill-filesystem',
+    label: 'Chokidar 6 from skill-filesystem',
     consumerManifest: 'packages/skill/skill-filesystem/package.json',
-    chokidarFiles: ['package.json', 'index.js', 'handler.js'],
-    readdirpFiles: ['package.json', 'index.js'],
   },
 ]
 
@@ -64,8 +58,10 @@ function loadChokidar(fixture: ChokidarFixture): typeof import('chokidar') {
   const consumerManifest = join(process.cwd(), fixture.consumerManifest)
   const chokidarEntry = createRequire(consumerManifest).resolve('chokidar')
   const readdirpEntry = createRequire(chokidarEntry).resolve('readdirp')
-  mountPackage('chokidar', packageRoot('chokidar', chokidarEntry), fixture.chokidarFiles)
-  mountPackage('readdirp', packageRoot('readdirp', readdirpEntry), fixture.readdirpFiles)
+  mountPackage('chokidar', packageRoot('chokidar', chokidarEntry), [
+    'package.json', 'index.js', 'backend.js', 'policy.js', 'reconcile.js', 'runtime.js', 'tree.js',
+  ])
+  mountPackage('readdirp', packageRoot('readdirp', readdirpEntry), ['package.json', 'index.js'])
   const loader = new WorkerModuleLoader({ vfs, staticModules: createNodeBuiltins() })
   return loader.createRequire('/dsh/')('chokidar') as typeof import('chokidar')
 }
@@ -160,8 +156,8 @@ describe.each(CHOKIDAR_FIXTURES)('$label running unchanged', (fixture) => {
     await expect(removed).resolves.toBe(path)
   })
 
-  it('discovers directory children through watchFile polling mode', async () => {
-    const watcher = watchPath(ROOT, { usePolling: true, interval: 5 })
+  it('discovers directory children through the polling backend', async () => {
+    const watcher = watchPath(ROOT, { backend: 'polling', pollingInterval: 5 })
     await onceEvent(watcher, 'ready')
     const path = `${ROOT}/standalone.md`
     const added = onceEvent<string>(watcher, 'add')
@@ -220,9 +216,10 @@ describe.each(CHOKIDAR_FIXTURES)('$label running unchanged', (fixture) => {
     const events: string[] = []
     watcher.on('all', (event) => { events.push(event) })
     await onceEvent(watcher, 'ready')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await watcher.close()
     vfs.writeFileSync(`${ROOT}/after.md`, '# after\n')
-    await Promise.resolve()
+    await vi.runAllTimersAsync()
     expect(events).toEqual([])
   })
 })

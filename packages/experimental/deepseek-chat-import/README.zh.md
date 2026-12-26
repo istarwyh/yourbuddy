@@ -49,7 +49,7 @@ Host 半包注入 `typert`、`connection`、`sessionPersistence` 和 `workspaceR
 |---|---|---|
 | `maxSessions` | `1000` | 一次导入最多写入的会话数，按导出索引中最近更新的顺序取会话。 |
 | `maxUploadBytes` | `536870912`（512 MiB） | 一次上传可携带的最大导出压缩包；导入期间整个压缩包保存在内存中。 |
-| `maxEntryBytes` | `268435456`（256 MiB） | 压缩包中单个条目声明的最大解压后大小；更大的条目永远不会被解压。 |
+| `maxEntryBytes` | `268435456`（256 MiB） | 单个条目声明的压缩大小或解压后大小上限。导入器跳过超限条目，遇到解压错误会报告该条目并继续处理后续条目。 |
 | `maxTitleBytes` | `80` | 导入标题的最大 UTF-8 字节数；应与组合中 session-title 的 `maxTitleBytes` 保持一致。 |
 
 ### 导入结果

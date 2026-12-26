@@ -24,8 +24,8 @@
      "dsh": ">=0.2.0-0"
    },
    "dependencies": {
--    "dsh-claude-artifacts": "^2.11.1"
-+    "dsh-claude-artifacts": "2.11.1"
+-    "dsh-claude-artifacts": "^2.12.3"
++    "dsh-claude-artifacts": "2.12.3"
    },
    "dsh": {
      "bundle": {

@@ -635,3 +635,30 @@ index 0000000000..d2faa97370
 +    expect(() => readDmgOffer({ ...release, tag_name: 'yourbuddy-electron-v0.5.2' }, '0.5.0', pem)).toThrow()
 +  })
 +})
+diff --git a/apps/desktop/tests/preload-app.spec.ts b/apps/desktop/tests/preload-app.spec.ts
+--- a/apps/desktop/tests/preload-app.spec.ts
++++ b/apps/desktop/tests/preload-app.spec.ts
+@@ -330,5 +330,5 @@
+   await import('../src/preload-app.ts')
+   const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1] as DshDesktopProductApi
+-  assert(api.updates !== undefined)
++  assert(api.updates?.channels !== undefined)
+   await api.updates.channels.get()
+   await api.updates.channels.set('stable')
+@@ -350,5 +350,5 @@
+   await import('../src/preload-app.ts')
+   const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1] as DshDesktopProductApi
+-  assert(api.updates !== undefined)
++  assert(api.updates?.channels !== undefined)
+   await api.updates.channels.set('develop')
+   await api.updates.channels.unlockNightly()
+diff --git a/packages/client/ui-settings-general/src/types.ts b/packages/client/ui-settings-general/src/types.ts
+--- a/packages/client/ui-settings-general/src/types.ts
++++ b/packages/client/ui-settings-general/src/types.ts
+@@ -29,5 +29,5 @@
+ /** Optional carrier API; it cannot select artifacts or authorize installation. */
+ export interface DesktopUpdateBridge {
+-  readonly channels?: DesktopChannelBridge
++  readonly channels?: DesktopChannelBridge | undefined
+   status(): Promise<DesktopUpdatePresentation>
+   open(): Promise<void>

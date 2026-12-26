@@ -118,7 +118,9 @@ export class FSWatcher extends EventEmitter {
         ? 'change'
         : 'rename'
       const filename = this.filename(mutation.path)
-      queueMicrotask(() => {
+      // Node delivers watch notifications as I/O callbacks after the current
+      // microtask queue drains, including promise reactions from prior events.
+      setTimeout(() => {
         if (this.closed) return
         dispatchInWatcherContext(context, () => { this.emit('change', eventType, filename) })
       })

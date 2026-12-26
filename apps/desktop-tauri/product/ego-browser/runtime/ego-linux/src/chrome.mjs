@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { access, mkdir, readdir, readFile, readlink, writeFile, rm } from "node:fs/promises";
 import { constants } from "node:fs";
 import { isAbsolute, join } from "node:path";
@@ -13,17 +13,53 @@ const BINARY_CANDIDATES = [
   "chromium-browser",
   "brave-browser",
   "microsoft-edge",
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
-  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 ].filter(Boolean);
+
+/**
+ * Platform installation paths that PATH lookup cannot find (#95).
+ *
+ * macOS browsers live inside `.app` bundles; Windows installs under Program
+ * Files/LocalAppData. These paths are only checked after `which`/`where`
+ * misses, so a PATH-provided binary still wins.
+ */
+function installPathCandidates() {
+  const out = [];
+  const home = process.env.HOME || process.env.USERPROFILE || "";
+  if (process.platform === "darwin") {
+    const bundles = [
+      ["Google Chrome", "Google Chrome"],
+      ["Chromium", "Chromium"],
+      ["Microsoft Edge", "Microsoft Edge"],
+      ["Brave Browser", "Brave Browser"],
+      ["Tungsten Edge", "Tungsten Edge"],
+    ];
+    for (const base of ["/Applications", ...(home ? [join(home, "Applications")] : [])]) {
+      for (const [bundle, binary] of bundles) {
+        out.push(join(base, `${bundle}.app`, "Contents", "MacOS", binary));
+      }
+    }
+  } else if (process.platform === "win32") {
+    const roots = [
+      process.env.PROGRAMFILES,
+      process.env["PROGRAMFILES(X86)"],
+      process.env.LOCALAPPDATA,
+    ].filter(Boolean);
+    const relatives = [
+      ["Google", "Chrome", "Application", "chrome.exe"],
+      ["Microsoft", "Edge", "Application", "msedge.exe"],
+      ["BraveSoftware", "Brave-Browser", "Application", "brave.exe"],
+    ];
+    for (const root of roots) for (const rel of relatives) out.push(join(root, ...rel));
+  }
+  return out;
+}
 
 // Chrome writes the negotiated port here once the DevTools endpoint is live.
 const PORT_FILE = "DevToolsActivePort";
 
 // Shared by the launch args and the orphan reaper that reads them back out of
-// /proc — if the two spellings drifted, the reaper would match nothing.
+// /proc (or the macOS process listing) — if the two spellings drifted, the
+// reaper would match nothing.
 const PROFILE_FLAG = "--user-data-dir=";
 
 /** Window class shared with the desktop entry's StartupWMClass. */
@@ -48,7 +84,11 @@ const LAUNCH_FLAGS = [
   // Without this the desktop's HiDPI scaling (1.5x here) shrinks the CSS
   // viewport — a 1280px window lays out as 853px — so page content the agent
   // expects on screen falls below the fold.
-  "--force-device-scale-factor=1",
+  // NOT on macOS: Chrome's window geometry is already in points there, so the
+  // CSS viewport stays 1280px without the flag. Forcing DPR=1 on a Retina
+  // display rasterizes the whole Chrome UI at half resolution, making it blurry;
+  // let macOS use its native backing scale instead.
+  ...(process.platform === "darwin" ? [] : ["--force-device-scale-factor=1"]),
   // "Chrome didn't shut down correctly — Restore pages?". Two things keep it
   // away, covering different halves: the graceful Browser.close in stopBrowser()
   // stops the profile *earning* the mark, and clearStaleCrashMark() clears a
@@ -72,6 +112,14 @@ const LAUNCH_FLAGS = [
   // without first going through useSpace+ensureRealTab; the structured tools
   // all do, so it no longer applies.
   "--no-startup-window",
+  // macOS Chrome 156 has been observed keeping the cookie jar in memory while
+  // leaving Default/Cookies empty (#93). `--use-mock-keychain` lets Chrome use
+  // its test keychain instead of the login keychain; opt-in only, because it
+  // weakens at-rest protection. The plugin's `chromeArgs` setting can pass this
+  // too; the env var keeps the diagnostic reproducible without editing config.
+  ...(process.platform === "darwin" && process.env.EGO_LINUX_USE_MOCK_KEYCHAIN === "1"
+    ? ["--use-mock-keychain"]
+    : []),
 ];
 
 // ── user-defined extra Chrome args (mirrors lib/config.js) ──────────────────
@@ -171,8 +219,13 @@ async function resolveBinary() {
     const found = await which(candidate);
     if (found) return found;
   }
+  // #95: macOS `.app` bundles / Windows Program Files are not on PATH.
+  for (const candidate of installPathCandidates()) {
+    if (await exists(candidate)) return candidate;
+  }
   throw new Error(
-    `no Chrome/Chromium binary found (tried: ${BINARY_CANDIDATES.join(", ")}). ` +
+    `no Chrome/Chromium binary found (tried: ${BINARY_CANDIDATES.join(", ")}; ` +
+      `platform install paths: ${installPathCandidates().join(", ") || "(none)"}). ` +
       `Set EGO_LINUX_CHROME to an absolute path.`,
   );
 }
@@ -210,9 +263,9 @@ async function probe(port) {
   }
 }
 
-async function readBrowserState() {
+async function readBrowserState(file = BROWSER_STATE_FILE) {
   try {
-    return JSON.parse(await readFile(BROWSER_STATE_FILE, "utf8"));
+    return JSON.parse(await readFile(file, "utf8"));
   } catch {
     return null;
   }
@@ -269,31 +322,55 @@ export async function waitForEndpoint(profileDir, { timeoutMs = 20000 } = {}) {
  */
 async function neutralizeZoom(profileDir) {
   const path = join(profileDir, "Default", "Preferences");
+  const disablePasswordManager = !/^(0|false|no|off)$/i.test(
+    String(process.env.EGO_LINUX_DISABLE_PASSWORD_MANAGER ?? "1").trim(),
+  );
+  let prefs = {};
+  let existed = false;
   try {
-    const prefs = JSON.parse(await readFile(path, "utf8"));
-    let changed = false;
-    for (const scope of ["partition", "profile"]) {
-      for (const key of ["default_zoom_level", "per_host_zoom_levels"]) {
-        if (prefs[scope]?.[key] && Object.keys(prefs[scope][key]).length > 0) {
-          prefs[scope][key] = {};
-          changed = true;
-        }
+    prefs = JSON.parse(await readFile(path, "utf8"));
+    existed = true;
+  } catch {
+    // A fresh profile has no Preferences file yet; create one when we need to
+    // write the password-manager policy.
+    prefs = {};
+  }
+  let changed = false;
+  for (const scope of ["partition", "profile"]) {
+    for (const key of ["default_zoom_level", "per_host_zoom_levels"]) {
+      if (prefs[scope]?.[key] && Object.keys(prefs[scope][key]).length > 0) {
+        prefs[scope][key] = {};
+        changed = true;
       }
     }
-    // --import-chrome-profile clones the user's real profile, so the agent
-    // browser ends up looking exactly like their everyday Chrome — same
-    // bookmarks, same theme, no way to tell which window an agent is driving.
-    // Naming the profile puts a label in Chrome's own toolbar chip.
-    if (prefs.profile?.name !== PROFILE_LABEL) {
-      prefs.profile = { ...prefs.profile, name: PROFILE_LABEL };
+  }
+  // --import-chrome-profile clones the user's real profile, so the agent
+  // browser ends up looking exactly like their everyday Chrome — same
+  // bookmarks, same theme, no way to tell which window an agent is driving.
+  // Naming the profile puts a label in Chrome's own toolbar chip.
+  if (prefs.profile?.name !== PROFILE_LABEL) {
+    prefs.profile = { ...prefs.profile, name: PROFILE_LABEL };
+    changed = true;
+  }
+  if (disablePasswordManager) {
+    // Save-password is a browser native bubble outside CDP; while it is up the
+    // page/screencast can stall and ego_* cannot dismiss it. The agent profile
+    // is dedicated, so disable the password manager there by default.
+    if (prefs.credentials_enable_service !== false) {
+      prefs.credentials_enable_service = false;
       changed = true;
     }
-    if (changed) await writeFile(path, JSON.stringify(prefs));
-    return changed;
-  } catch {
-    // A fresh profile has no Preferences file yet; nothing to reset.
-    return false;
+    if (prefs.profile?.password_manager_enabled !== false) {
+      prefs.profile = { ...prefs.profile, password_manager_enabled: false };
+      changed = true;
+    }
   }
+  if (changed || (!existed && disablePasswordManager)) {
+    await mkdir(join(profileDir, "Default"), { recursive: true });
+    await writeFile(path, JSON.stringify(prefs), { mode: 0o600 });
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -328,8 +405,184 @@ export async function clearStaleCrashMark(profileDir) {
   }
 }
 
-/** Whether a pid is a browser running against our own profile directory. */
-async function ownsOurProfile(pid, profileDir) {
+// ── macOS process table ─────────────────────────────────────────────────────
+// Every /proc read in this file comes back empty on macOS, which has no procfs:
+// ownsOurProfile() was always false, the orphan reaper never saw a process, and
+// clearProfileLock() deleted a live browser's lock instead of stopping it —
+// after which nothing named that browser any more, and every launch added
+// another one on the same profile (#125). On darwin the command lines come from
+// a process listing instead.
+
+// Absolute paths, so whatever comes first on PATH cannot change the output
+// format. ps -axww comes first because it never truncates long command lines:
+// pgrep cuts its output to COLUMNS and, on a macOS that ignores COLUMNS, a
+// truncated line loses --user-data-dir= and the sweep silently matches
+// nothing (#125). pgrep remains the fallback for a system where ps is
+// missing or fails.
+const DARWIN_PROCESS_LISTINGS = [
+  ["/bin/ps", ["-axww", "-o", "pid=,command="]],
+  ["/usr/bin/pgrep", ["-lf", "."]],
+];
+
+// A listing takes milliseconds. The bound is there because a sweep that hangs
+// turns "the launch failed" into "the launch never returns", which is worse.
+const LISTING_TIMEOUT_MS = 3000;
+
+// How long a signalled browser gets to exit before it counts as a survivor.
+const TERM_GRACE_MS = 3000;
+const KILL_GRACE_MS = 2000;
+
+/**
+ * Run a listing command and return its stdout, or null when it produced no
+ * complete answer (missing binary, non-zero exit, timeout).
+ */
+function captureOutput(file, args, timeoutMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let child = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      try {
+        child?.kill("SIGKILL");
+      } catch {
+        // already gone
+      }
+      finish(null);
+    }, timeoutMs);
+    try {
+      // COLUMNS is the documented lever for these tools' truncation: pgrep
+      // (and ps without ww) cut long lines to the terminal width, which would
+      // hide --user-data-dir= on a Chrome with a long argument list.
+      child = spawn(file, args, {
+        stdio: ["ignore", "pipe", "ignore"],
+        env: { ...process.env, COLUMNS: "4096" },
+      });
+    } catch {
+      finish(null);
+      return;
+    }
+    let out = "";
+    // Decoded as a stream, so a non-ASCII path split across two chunks survives.
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      out += chunk;
+    });
+    child.on("error", () => finish(null));
+    child.on("close", (code) => finish(code === 0 ? out : null));
+  });
+}
+
+/** `<pid> <command line>` rows — the shape both listings print. */
+function parseProcessListing(stdout) {
+  const processes = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    const match = line.match(/^\s*(\d+)\s+(.*)$/);
+    if (match) processes.push({ pid: Number(match[1]), command: match[2] });
+  }
+  return processes;
+}
+
+/**
+ * Read the macOS process table as `{ pid, command }` rows.
+ *
+ * @returns {Promise<Array<{ pid: number, command: string }> | null>} null when
+ *   no listing produced any rows, so a caller can tell "nobody holds the
+ *   profile" apart from "could not look".
+ */
+async function listDarwinProcesses(host) {
+  for (const [file, args] of DARWIN_PROCESS_LISTINGS) {
+    const stdout = await host.capture(file, args, LISTING_TIMEOUT_MS);
+    const processes = stdout === null ? [] : parseProcessListing(stdout);
+    if (processes.length > 0) return processes;
+  }
+  return null;
+}
+
+/** Renderers and helpers inherit --user-data-dir but carry --type=. */
+function isChildProcess(command) {
+  return /\s--type=/.test(command);
+}
+
+/**
+ * Does a listed command line carry `flag` as one whole argument?
+ *
+ * A listing joins argv with spaces, so the boundaries are gone: the flag must
+ * start after a space and end where the line does or the next flag (" -")
+ * begins — launch() never puts anything else after its flags. Without the end
+ * check, `--user-data-dir=/p` would also claim `/p-2` and `/p backup`.
+ */
+function hasFlag(command, flag) {
+  const needle = ` ${flag}`;
+  for (let at = command.indexOf(needle); at !== -1; at = command.indexOf(needle, at + 1)) {
+    const end = at + needle.length;
+    if (end === command.length || command.startsWith(" -", end)) return true;
+  }
+  return false;
+}
+
+/** The value of one whole `flag` argument in a listed command line, or null. */
+function flagValue(command, flag) {
+  const needle = ` ${flag}`;
+  const at = command.indexOf(needle);
+  if (at === -1) return null;
+  const rest = command.slice(at + needle.length);
+  const end = rest.indexOf(" -");
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+/** Is this listed command line the browser process (not a helper) of `profileDir`? */
+function isProfileOwner(command, profileDir) {
+  return !isChildProcess(command) && hasFlag(command, `${PROFILE_FLAG}${profileDir}`);
+}
+
+/**
+ * Pids of the browsers running against `profileDir` on macOS — never our own —
+ * or null when the process table could not be read.
+ */
+async function findProfileOwners(profileDir, host) {
+  const processes = await listDarwinProcesses(host);
+  if (!processes) return null;
+  return processes
+    .filter(({ pid, command }) => pid !== process.pid && isProfileOwner(command, profileDir))
+    .map(({ pid }) => pid);
+}
+
+/**
+ * What the profile-owner sweeps need from the machine. The unit tests pass
+ * their own, so the macOS paths run against a staged process table on any host
+ * and nothing real is ever signalled.
+ */
+const HOST = {
+  platform: process.platform,
+  capture: captureOutput,
+  kill: (pid, signal) => process.kill(pid, signal),
+  readlink: (path) => readlink(path),
+  // A pid we can no longer signal is not ours any more — the same test
+  // waitForProcessExit() applies.
+  isAlive: (pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+/**
+ * Whether a pid is a browser running against our own profile directory.
+ * macOS has no procfs, so there the answer comes from the process listing.
+ */
+async function ownsOurProfile(pid, profileDir, host = HOST) {
+  if (host.platform === "darwin") {
+    return Boolean((await findProfileOwners(profileDir, host))?.includes(pid));
+  }
   try {
     const cmdline = await readFile(`/proc/${pid}/cmdline`, "utf8");
     return cmdline.includes(profileDir);
@@ -356,7 +609,35 @@ async function ownsOurProfile(pid, profileDir) {
  *
  * @returns {Promise<number>} How many orphans were signalled.
  */
-export async function reapOrphanedBrowsers() {
+export async function reapOrphanedBrowsers(host = HOST) {
+  if (host.platform === "darwin") {
+    // No procfs to walk: the same command lines come from the process listing
+    // (see the macOS process-table helpers above). The bounds are the same as
+    // on Linux — our window class, no --type= children, not our own profile.
+    const processes = await listDarwinProcesses(host);
+    if (!processes) return 0; // the table could not be read; nothing safe to reap
+
+    let reaped = 0;
+    await Promise.all(
+      processes.map(async ({ pid, command }) => {
+        if (pid === process.pid) return; // never signal ourselves
+        if (isChildProcess(command)) return;
+        if (!hasFlag(command, `--class=${WM_CLASS}`)) return;
+        const profileDir = flagValue(command, PROFILE_FLAG);
+        if (!profileDir || profileDir === PROFILE_DIR) return;
+        if (!(await definitelyGone(profileDir))) return;
+
+        try {
+          host.kill(pid, "SIGTERM");
+          reaped += 1;
+        } catch {
+          // already gone, or not ours to signal
+        }
+      }),
+    );
+    return reaped;
+  }
+
   let entries;
   try {
     entries = await readdir("/proc");
@@ -408,8 +689,169 @@ export async function reapOrphanedBrowsers() {
  * answers, so a lock owner that is still alive is an unreachable orphan of ours
  * — a browser we can no longer drive. Since this profile is single-purpose,
  * that orphan is terminated rather than left to block every future run.
+ *
+ * Windows has no SingletonLock symlink at all: it publishes an empty
+ * `<profile>\lockfile` with no pid, so the owner can only be found by its
+ * command line (issue #70). Without the win32 branch below this function was a
+ * permanent no-op there, and one orphan held --user-data-dir forever.
  */
-async function clearProfileLock(profileDir) {
+async function killWindowsProfileOwners(profileDir) {
+  // The command line is the only place Windows records the owner, so enumerate
+  // it there. Collected first, signalled second: killing the parent
+  // mid-enumeration would otherwise shorten the list. The profile path travels
+  // as an environment variable (UTF-16 end to end) because a non-ASCII user name
+  // would not survive a round trip through the console code page. Bounded by
+  // 10 s: a hung sweep would turn "the launch times out" into "the launch never
+  // returns", which is strictly worse.
+  const script = [
+    "$p = $env:EGO_LINUX_PROFILE_DIR;",
+    "$ids = @(Get-CimInstance Win32_Process |",
+    "Where-Object { $_.Name -eq 'chrome.exe' -and $_.CommandLine -and $_.CommandLine.Contains($p) } |",
+    "Select-Object -ExpandProperty ProcessId);",
+    "$ids | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue };",
+    "$ids -join ','",
+  ].join(" ");
+
+  const stdout = await new Promise((resolve) => {
+    let settled = false;
+    let child = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      try {
+        child?.kill();
+      } catch {
+        // already gone
+      }
+      finish("");
+    }, 10000);
+    try {
+      child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script], {
+        stdio: ["ignore", "pipe", "ignore"],
+        windowsHide: true,
+        env: { ...process.env, EGO_LINUX_PROFILE_DIR: profileDir },
+      });
+    } catch {
+      finish(""); // a failed sweep must not fail the launch it exists to unblock
+      return;
+    }
+    let out = "";
+    child.stdout.on("data", (chunk) => {
+      out += chunk;
+    });
+    child.on("error", () => finish(""));
+    child.on("close", () => finish(out));
+  });
+
+  const pids = String(stdout)
+    .trim()
+    .split(",")
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isInteger(value) && value > 0);
+  if (pids.length === 0) return 0;
+  // TerminateProcess returns before the target is gone; the profile lock is
+  // released a beat later, and launching into a held lock is what fails.
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  return pids.length;
+}
+
+/**
+ * SIGTERM `pids`, wait, SIGKILL the survivors, wait, and report who is left.
+ *
+ * Chrome takes a moment to die after SIGTERM; only the wait makes "survived"
+ * mean anything. A process that outlives SIGKILL is stuck in an
+ * uninterruptible wait (or is not ours to kill): the caller must not then
+ * clear the lock, or it would repeat the exact bug this sweep prevents (#125).
+ */
+async function terminateProfileOwners(pids, host) {
+  if (pids.length === 0) return []; // the common case — nothing to wait for
+  for (const pid of pids) {
+    try {
+      host.kill(pid, "SIGTERM");
+    } catch {
+      // already gone
+    }
+  }
+  await host.sleep(TERM_GRACE_MS);
+  const survivors = pids.filter((pid) => host.isAlive(pid));
+  if (survivors.length === 0) return [];
+  for (const pid of survivors) {
+    try {
+      host.kill(pid, "SIGKILL");
+    } catch {
+      // raced away under the grace period
+    }
+  }
+  await host.sleep(KILL_GRACE_MS);
+  return survivors.filter((pid) => host.isAlive(pid));
+}
+
+/**
+ * Clear the profile lock on macOS, where the owner can only be found by its
+ * command line.
+ *
+ * The pid the SingletonLock symlink names is only a hint: after the crash in
+ * issue #125 several Chrome main processes held the same profile at once, and
+ * the symlink named at most one of them. The process listing is the source of
+ * truth — every exact owner is signalled before the lock files are touched,
+ * and a browser that outlives SIGKILL keeps its lock, because deleting it
+ * would strand the browser forever after, which is how #125 happened in the
+ * first place. The symlink pid only gates removal when the table cannot be
+ * read: a lock naming a dead pid is stale and safe to clear, one naming a
+ * live pid must stay, and a pid is never signalled without an exact command
+ * line match.
+ */
+async function clearDarwinProfileLock(profileDir, host) {
+  const lock = join(profileDir, "SingletonLock");
+  let lockPid = null;
+  try {
+    const target = await host.readlink(lock);
+    const pid = Number(target.slice(target.lastIndexOf("-") + 1));
+    if (Number.isFinite(pid) && pid > 0) lockPid = pid;
+  } catch {
+    // no lock at all
+  }
+
+  const owners = await findProfileOwners(profileDir, host);
+  if (owners === null) {
+    // The process table could not be read. Without it there is nothing to
+    // signal safely, and removing the lock could strand a browser that still
+    // holds it — so only a lock whose named pid is already dead may go.
+    return lockPid !== null && !(await host.isAlive(lockPid)) ? removeSingletonFiles(profileDir) : false;
+  }
+  if ((await terminateProfileOwners(owners, host)).length > 0) return false;
+
+  return removeSingletonFiles(profileDir);
+}
+
+/** Delete the Singleton* files; true when that is done. */
+async function removeSingletonFiles(profileDir) {
+  await Promise.all(
+    ["SingletonLock", "SingletonSocket", "SingletonCookie"].map((name) =>
+      rm(join(profileDir, name), { force: true }),
+    ),
+  );
+  return true;
+}
+
+/** @internal exported for the Windows lock test. */
+export async function clearProfileLock(profileDir, host = HOST) {
+  if (host.platform === "win32") {
+    const killed = await killWindowsProfileOwners(profileDir);
+    await Promise.all(
+      ["lockfile", "SingletonLock", "SingletonSocket", "SingletonCookie"].map((name) =>
+        rm(join(profileDir, name), { force: true }),
+      ),
+    );
+    return killed > 0;
+  }
+  if (host.platform === "darwin") {
+    return clearDarwinProfileLock(profileDir, host);
+  }
   const lock = join(profileDir, "SingletonLock");
   let target;
   try {
@@ -447,23 +889,58 @@ async function clearProfileLock(profileDir) {
 // never touched.
 
 const X11_UNIX_DIR = "/tmp/.X11-unix";
+const X11_LOCK_DIR = "/tmp";
+
+/**
+ * Read the pid recorded in `/tmp/.Xn-lock`. X leaves this file behind even
+ * after the server dies, so the socket alone is not proof that the display is
+ * usable (#91).
+ */
+async function readXLockPid(num, lockDir = X11_LOCK_DIR) {
+  try {
+    const raw = await readFile(join(lockDir, `.X${num}-lock`), "utf8");
+    const pid = Number(raw.trim().split(/\s+/)[0]);
+    return Number.isInteger(pid) && pid > 0 ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Is a pid still alive? `kill(pid, 0)` does not send a signal. */
+function isProcessAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM means the process exists but belongs to another user.
+    return error?.code === "EPERM";
+  }
+}
+
+/** A local X socket is only usable when its lock pid is alive (or no lock). */
+async function displaySocketAlive(num, x11Dir = X11_UNIX_DIR, lockDir = X11_LOCK_DIR) {
+  if (!(await exists(join(x11Dir, `X${num}`)))) return false;
+  const pid = await readXLockPid(num, lockDir);
+  if (pid === null) return true;
+  return isProcessAlive(pid);
+}
 
 /**
  * Does this $DISPLAY value name a usable X server right now?
  *
  * The env var is the primary signal, but a set-but-stale value (a dead
  * session, a wiped /tmp) would read as "X is here" when it is not — so a
- * local display must also have its socket file present. A display with a
- * host part names a *remote* X server whose socket is not local; trust it
- * as-is instead of shadowing it with a local Xvfb.
+ * local display must also have its socket file present AND a live lock pid.
+ * A display with a host part names a *remote* X server whose socket is not
+ * local; trust it as-is instead of shadowing it with a local Xvfb.
  */
-async function displayUsable(display) {
+async function displayUsable(display, x11Dir = X11_UNIX_DIR, lockDir = X11_LOCK_DIR) {
   if (typeof display !== "string" || display === "") return false;
   const [host, numPart] = display.split(":");
   const num = Number((numPart ?? "").split(".")[0]);
   if (!Number.isInteger(num)) return false;
   if (host) return true;
-  return exists(join(X11_UNIX_DIR, `X${num}`));
+  return await displaySocketAlive(num, x11Dir, lockDir);
 }
 
 /**
@@ -512,13 +989,17 @@ async function findLiveXvfbDisplay() {
 }
 
 /** Pick a display number whose socket does not exist yet. */
-async function pickFreeDisplayNumber() {
+async function pickFreeDisplayNumber(x11Dir = X11_UNIX_DIR, lockDir = X11_LOCK_DIR) {
   const taken = new Set();
   try {
-    const sockets = await readdir(X11_UNIX_DIR);
+    const sockets = await readdir(x11Dir);
     for (const socket of sockets) {
       const match = socket.match(/^X(\d+)$/);
-      if (match) taken.add(Number(match[1]));
+      if (!match) continue;
+      const num = Number(match[1]);
+      // A leftover socket from a dead X server is not "taken" (#91); counting
+      // it would drift new displays to a fresh number on every restart.
+      if (await displaySocketAlive(num, x11Dir, lockDir)) taken.add(num);
     }
   } catch {
     // no X runtime dir yet — nothing taken
@@ -581,13 +1062,19 @@ async function spawnXvfb(num) {
  *   displays are ours to terminate.
  */
 export async function ensureXDisplay({ ignoreEnvDisplay = false } = {}) {
-  // Windows has a desktop session and no X server: Chrome opens a real window
-  // directly (the v0.4.0 Windows adaptation). Returning a pseudo display keeps
-  // the headed path alive without ever touching Xvfb (issue: post-merge cold
-  // start failed with "no X display ... no Xvfb binary on PATH").
+  // Windows and macOS have a desktop session and no X server: Chrome opens a
+  // real window directly (the v0.4.0 Windows adaptation, and the same shape on
+  // macOS). Returning a pseudo display keeps the headed path alive without ever
+  // touching Xvfb (issue: post-merge cold start failed with "no X display ... no
+  // Xvfb binary on PATH").
+  //
+  // macOS is the same shape as Windows in this dimension: the GUI is
+  // Aqua/Quartz, `$DISPLAY` is never exported, Xvfb does not exist in that
+  // ecosystem, and Chrome draws through Cocoa/WindowServer rather than X11
+  // (#65). The pseudo value is harmless — `DISPLAY` is only handed to the child
+  // inside spawnAndAwait(), and Chrome never reads it on darwin.
   if (process.platform === "win32" || process.platform === "darwin") {
-    const desktop = process.platform === "darwin" ? "macos-desktop" : "win32-desktop";
-    return { display: process.env.DISPLAY || desktop, pid: null, launched: false };
+    return { display: process.env.DISPLAY || `${process.platform}-desktop`, pid: null, launched: false };
   }
   if (!ignoreEnvDisplay && (await displayUsable(process.env.DISPLAY))) {
     return { display: process.env.DISPLAY, pid: null, launched: false };
@@ -645,8 +1132,48 @@ async function spawnAndAwait(binary, args, plan, lastError) {
   }
 }
 
+/**
+ * Parse the major version out of `chrome --version` / `chromium --version`
+ * output ("Google Chrome 154.0.1.2", "Chromium 155.0.8059.79", ...). Returns
+ * null when the text does not look like a Chrome version.
+ */
+export function parseChromeVersionMajor(text) {
+  if (typeof text !== "string") return null;
+  const match = text.match(/(?:Chrome|Chromium|HeadlessChrome)[\/ ](\d+)/i);
+  if (!match) return null;
+  const major = Number.parseInt(match[1], 10);
+  return Number.isFinite(major) && major > 0 ? major : null;
+}
+
+/**
+ * Probe the resolved browser binary for its major version so the headless UA
+ * override agrees with Client Hints (`navigator.userAgentData`). Issue #79: an
+ * external Chromium advertises e.g. 155 via UA-CH while the old hardcoded UA
+ * said 152 — a self-contradictory fingerprint. Best effort only: on Windows
+ * `chrome.exe --version` would open a window, so probing is skipped there and
+ * the fallback value is used.
+ */
+const chromeVersionCache = new Map();
+async function detectChromeVersionMajor(binary) {
+  if (process.platform === "win32") return null;
+  if (chromeVersionCache.has(binary)) return chromeVersionCache.get(binary);
+  const major = await new Promise((resolve) => {
+    execFile(binary, ["--version"], { timeout: 2000, windowsHide: true }, (error, stdout, stderr) => {
+      if (error) return resolve(null);
+      resolve(parseChromeVersionMajor(`${stdout}\n${stderr}`));
+    });
+  }).catch(() => null);
+  chromeVersionCache.set(binary, major);
+  return major;
+}
+
+function headlessUserAgent(major) {
+  return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+}
+
 async function launch({ headless }) {
   const binary = await resolveBinary();
+  const uaMajor = headless ? ((await detectChromeVersionMajor(binary)) ?? 152) : null;
   await mkdir(PROFILE_DIR, { recursive: true });
   // Ours now exists, so it cannot be mistaken for an orphan below.
   await reapOrphanedBrowsers();
@@ -660,11 +1187,11 @@ async function launch({ headless }) {
       // Headless fingerprint stripping (issue #2): the `-headless` UA and
       // navigator.webdriver flag both mark us as automation to high-risk
       // sites (Douyin/Doubao reject agent sessions otherwise). Only inject on
-      // the headless path so a headed window keeps its real UA. The UA version
-      // tracks the bundled Chromium major (152 in this runtime snapshot); if a
-      // future update bumps the vendored Chromium, bump it here too.
+      // the headless path so a headed window keeps its real UA. The major
+      // version is probed from the resolved binary so the UA string matches
+      // Client Hints (issue #79); 152 is only the fallback when probing fails.
       "--disable-blink-features=AutomationControlled",
-      "--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+      `--user-agent=${headlessUserAgent(uaMajor)}`,
     ] : []),
     // Optional HTTP proxy for the agent browser, e.g. EGO_LINUX_PROXY=http://host:7890
     // (WSL2 -> Windows Clash). Explicit flags are used instead of relying on
@@ -713,7 +1240,17 @@ async function launch({ headless }) {
   let result = await attempt(plan);
   let xvfb = plan?.launched ? plan : null;
 
-  if (!result && plan && !plan.launched && process.platform !== "darwin") {
+  if (!result && plan && !plan.launched) {
+    // Windows has no X server and no Xvfb: the "virtual framebuffer" fallback
+    // below can only fail there, and it fails slowly (spawnXvfb waits for a
+    // socket that never appears). Fail fast with the real launch error instead;
+    // the caller retries the launch (the usual cause is the previous Chrome
+    // still exiting and holding the profile).
+    if (process.platform === "win32" || process.platform === "darwin") {
+      throw new Error(
+        `browser failed to come up on display ${plan.display}: ${lastError.error?.message ?? "unknown error"}`,
+      );
+    }
     // The environment display did not bring the browser up. Retry right away
     // on a virtual framebuffer — never hand the same broken display back.
     process.stderr.write(
@@ -812,37 +1349,41 @@ async function closeBrowserGracefully(port, timeoutMs = 5000) {
 }
 
 /** Wait for a pid to disappear — a browser still exiting still holds the profile lock. */
-async function waitForProcessExit(pid, timeoutMs = 5000) {
+async function waitForProcessExit(pid, timeoutMs = 5000, host = HOST) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    try {
-      process.kill(pid, 0);
-    } catch {
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (!host.isAlive(pid)) return true;
+    await host.sleep(100);
   }
   return false;
 }
 
 /** Terminate the backing browser and forget it. */
-export async function stopBrowser() {
-  const state = await readBrowserState();
+export async function stopBrowser({
+  stateFile = BROWSER_STATE_FILE,
+  profileDir = PROFILE_DIR,
+  host = HOST,
+  termWaitMs = 5000,
+} = {}) {
+  const state = await readBrowserState(stateFile);
   let stopped = false;
 
   if (state?.port) stopped = await closeBrowserGracefully(state.port);
   // Answering the request is not the same as acting on it. A browser that
   // stayed up has to be signalled anyway — otherwise --stop removes the state
   // file that is the only handle on it and leaves it running, unreachable.
-  if (stopped && state?.pid && !(await waitForProcessExit(state.pid))) stopped = false;
+  if (stopped && state?.pid && !(await waitForProcessExit(state.pid, termWaitMs, host))) stopped = false;
 
   // The blunt instrument, only when the browser did not take the polite request.
   if (!stopped && state?.pid) {
     try {
-      process.kill(state.pid, "SIGTERM");
-      stopped = true;
-    } catch {
-      // already gone
+      host.kill(state.pid, "SIGTERM");
+      // The signal is not proof of exit: only a confirmed exit may forget the
+      // browser, or the state file that names a survivor gets deleted and the
+      // orphan is unreachable from then on (#123, #125).
+      stopped = await waitForProcessExit(state.pid, termWaitMs, host);
+    } catch (error) {
+      stopped = error?.code === "ESRCH"; // already gone; any other error means still alive
     }
   }
 
@@ -850,18 +1391,45 @@ export async function stopBrowser() {
   // browser is gone; a user display (reused, not launched by us) stays up.
   if (state?.xvfb?.pid) {
     try {
-      process.kill(state.xvfb.pid, "SIGTERM");
+      host.kill(state.xvfb.pid, "SIGTERM");
     } catch {
       // already gone
     }
   }
 
-  await rm(BROWSER_STATE_FILE, { force: true });
-  // A SIGTERMed Chrome does not always release its profile lock, which would
-  // block the next launch. After a graceful close there is nothing left to
-  // clear, and this is a no-op.
-  await clearProfileLock(PROFILE_DIR);
+  // Only a confirmed stop may forget the browser. A browser that survived the
+  // polite close and the SIGTERM keeps its state file — that file is the only
+  // handle left on it — and its profile stays untouched while it lives.
+  if (stopped || !state?.pid) {
+    await rm(stateFile, { force: true });
+    // A SIGTERMed Chrome does not always release its profile lock, which would
+    // block the next launch. After a graceful close there is nothing left to
+    // clear, and this is a no-op.
+    await clearProfileLock(profileDir, host);
+  }
+  // A stopped browser must not resurrect its tabs on the next cold start
+  // (issue #67): only touch the restore files when nothing is running, so a
+  // --stop that failed to terminate the browser never edits its live profile.
+  if (stopped || !state) await clearSessionRestore(profileDir);
   return stopped;
+}
+
+/**
+ * Forget the tab session so a crashed profile cannot resurrect old tabs.
+ *
+ * Chrome's session-restore data lives in `<profile>/Default/Sessions/`. A stop
+ * that Chrome records as a crash leaves it behind, and the next launch — even
+ * with `--hide-crash-restore-bubble` — silently reopens every tab from the
+ * previous run. Those pages are not in state.spaces, so no pruning pass ever
+ * sees them: the idle reaper frees memory only for Chrome to bring it all back
+ * on the next cold start (issue #67).
+ *
+ * The agent profile is single-purpose and logins live in `Network/Cookies`, so
+ * dropping the tab-restore directory costs nothing but the stale tabs.
+ * Exported for tests.
+ */
+export async function clearSessionRestore(profileDir) {
+  await rm(join(profileDir, "Default", "Sessions"), { recursive: true, force: true });
 }
 
 export async function browserStatus() {
@@ -870,3 +1438,31 @@ export async function browserStatus() {
   const wsUrl = await probe(state.port);
   return wsUrl ? { running: true, ...state, wsUrl } : { running: false, ...state };
 }
+
+/**
+ * The one line `--stop` prints for a result. `stopped` is stopBrowser()'s
+ * return; `stillRunning` must be browserStatus().running taken after the call,
+ * so a browser that survived the graceful close and the SIGTERM is reported
+ * instead of a lock that was never cleared (#125).
+ */
+export function stopMessage(stopped, stillRunning) {
+  if (stopped) return "backing browser stopped; the next run launches a fresh one";
+  if (stillRunning) {
+    return "the backing browser did not exit; its state file is kept so the next --stop can find it";
+  }
+  return "no backing browser was running; profile lock cleared";
+}
+
+/** Internal seams for unit tests (not part of the runtime API). */
+export const __test = {
+  LAUNCH_FLAGS,
+  displayUsable,
+  pickFreeDisplayNumber,
+  installPathCandidates,
+  PROFILE_DIR,
+  ownsOurProfile,
+  clearProfileLock,
+  reapOrphanedBrowsers,
+  stopBrowser,
+};
+

@@ -196,15 +196,17 @@ async function streamEntries(
   const inflate = (file: UnzipFile, info: ExportEntryInfo): void => {
     const entry: Inflating = { info, chunks: [], received: 0, error: undefined }
     file.ondata = (dataError: FlateError | null, chunk: Uint8Array, final: boolean) => {
+      // A decoder error ends this entry even when fflate omits the final flag.
+      if (entry.error !== undefined) return
       if (dataError !== null) {
-        entry.error ??= new ExportEntryError(`${info.name} cannot be decompressed`, false, { cause: dataError })
+        entry.error = new ExportEntryError(`${info.name} cannot be decompressed`, false, { cause: dataError })
       } else if (chunk.length > 0) {
         entry.received += chunk.length
         // Bytes past the limit are counted but not kept; the entry is reported
         // as oversized instead of being delivered.
         if (entry.received <= maxEntryBytes) entry.chunks.push(chunk)
       }
-      if (final) finish(entry)
+      if (final || dataError !== null) finish(entry)
     }
     file.start()
   }
@@ -273,7 +275,7 @@ function sizeFailure(entry: Inflating, maxEntryBytes: number): ExportEntryError 
  * Why one entry exceeds the per-entry limit or disagrees with its declared
  * size; undefined when the entry is acceptable.
  */
-function entrySizeError(entry: UnzipFileInfo, maxEntryBytes: number): ExportEntryError | undefined {
+function entrySizeError(entry: ExportEntryInfo, maxEntryBytes: number): ExportEntryError | undefined {
   if (entry.originalSize > maxEntryBytes) {
     return new ExportEntryError(
       `${entry.name} declares ${entry.originalSize} uncompressed bytes, more than the ${maxEntryBytes}-byte entry limit`, true)

@@ -36,7 +36,7 @@
   "devDependencies": {
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "@deepseek-ai/cordis": "workspace:~"
   }
 }

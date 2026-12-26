@@ -42,8 +42,8 @@
     "@deepseek-ai/dsh-output-retention": "workspace:*",
     "@deepseek-ai/dsh-util-values": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
-    "@joplin/turndown-plugin-gfm": "^1.0.67",
-    "turndown": "^7.2.4"
+    "@joplin/turndown-plugin-gfm": "^1.0.73",
+    "turndown": "^7.2.5"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

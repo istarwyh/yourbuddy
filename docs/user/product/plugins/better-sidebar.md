@@ -2,7 +2,7 @@
 
 English | [中文](better-sidebar.zh.md)
 
-YourBuddy Desktop bundles `0.34.0`. The [Tauri source manifest](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json) lists `0.32.1`. Both come from [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar).
+YourBuddy Desktop bundles `0.36.0`. The [Tauri source manifest](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json) lists `0.32.1`. Both come from [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar).
 
 ## Problem addressed
 

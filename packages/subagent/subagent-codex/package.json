@@ -51,7 +51,7 @@
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-sdk-protocol": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
-    "@openai/codex": "0.153.4",
+    "@openai/codex": "0.180.0",
     "@deepseek-ai/dsh-tool-subagent": "workspace:*"
   },
   "devDependencies": {

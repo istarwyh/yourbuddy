@@ -1,29 +1,29 @@
 {
   "repository": "https://github.com/JimLiu/baoyu-design",
-  "revision": "9c5253c002820d8dd4c9c31e9c8ca04b529a3e34",
-  "version": "2.11.1",
+  "revision": "9486bb1568efd563dd5d41636bb0da575a4801d1",
+  "version": "2.12.3",
   "packages": [
     {
       "name": "dsh-claude-design",
-      "version": "2.11.1",
-      "source": "https://registry.npmjs.org/dsh-claude-design/-/dsh-claude-design-2.11.1.tgz",
-      "integrity": "sha512-8jhXdXNtRteNCDZQ3Yu1a5XVaNyHk+4ph39jwDL8RRk7oEH44o19vcEDiBiPxvXwfiD/s4+C7q/9/Vd8C/Wzgw=="
+      "version": "2.12.3",
+      "source": "https://registry.npmjs.org/dsh-claude-design/-/dsh-claude-design-2.12.3.tgz",
+      "integrity": "sha512-1yeWPN4uPrfDpGNxy0pg3EWPVAndAft1FZ0oViLME1b9NafiCq7da65XcKWys022LVJYxYJf4R6qzJMJuAD9Cw=="
     },
     {
       "name": "dsh-claude-artifacts",
-      "version": "2.11.1",
-      "source": "https://registry.npmjs.org/dsh-claude-artifacts/-/dsh-claude-artifacts-2.11.1.tgz",
-      "integrity": "sha512-+uYY/acggKCJe2lXynLEE6j/Qr3BdQb37qA/lVOZYvj+H8ZNZMECEADmx7d2lR4SW69CXuu1w2cat0jJVHPwhg=="
+      "version": "2.12.3",
+      "source": "https://registry.npmjs.org/dsh-claude-artifacts/-/dsh-claude-artifacts-2.12.3.tgz",
+      "integrity": "sha512-kyzNfRp1Xu3OGm9sH39fljBAJ0R7Nrwd8jfBOqUkA2IEF2LQDxJLYC54zZPRYTtHRR2uTQBn+Td3he8+IT1Xtg=="
     }
   ],
   "license": "Mixed terms. Preserve each package LICENSE, NOTICE.md and editor third-party-licenses.txt. Anthropic-origin material has no published license according to upstream NOTICE; this record does not grant rights.",
   "patches": [
     {
-      "file": "patches/dsh-claude-design-2.11.1-yourbuddy.patch",
-      "sha256": "47eadb72c1d85893ad7ba70bf326d960240a7038d9dcf59f2b4c1f121a7f9d22"
+      "file": "patches/dsh-claude-design-2.12.3-yourbuddy.patch",
+      "sha256": "bc70ce9a97035c5287c5152c13ee8f277a17539bfc2b1caf6fe3735800608598"
     },
     {
-      "file": "patches/dsh-claude-artifacts-2.11.1-yourbuddy.patch",
+      "file": "patches/dsh-claude-artifacts-2.12.3-yourbuddy.patch",
       "sha256": "3f6f39176e0b25e56e5998faaec86ae9eacfbeaacf0676f7e104e2e81937b083"
     }
   ]

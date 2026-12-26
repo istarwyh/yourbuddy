@@ -52,8 +52,8 @@
     "@deepseek-ai/dsh-tool-testkit": "workspace:*"
   },
   "dependencies": {
-    "yaml": "^2.9.0",
-    "resolve.exports": "^2.0.3",
+    "yaml": "^2.9.1",
+    "resolve.exports": "^2.0.4",
     "zod": "4.6.6",
     "@deepseek-ai/dsh-client-ui-creation-recommendations": "workspace:*",
     "@deepseek-ai/dsh-action-cards": "workspace:*",

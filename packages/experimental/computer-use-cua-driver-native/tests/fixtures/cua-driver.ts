@@ -1,5 +1,7 @@
 /** External native SDK fixture usable by Vitest and test-only Node module hooks. */
 
+import type { CreateOptions } from '@trycua/cua-driver'
+
 /** A valid one-pixel PNG keeps image admission on the real attachment path. */
 export const screenshotBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgZGIGAAAOAAeCcsnOAAAAAElFTkSuQmCC'
 
@@ -30,6 +32,7 @@ export const catalog = {
 /** Mutable controls represent only the external native implementation. */
 export const fixture: {
   creates: number
+  options?: CreateOptions
   destroys: number
   shutdowns: number
   clicked: boolean
@@ -47,6 +50,7 @@ export function resetFixture(): void {
   fixture.shutdowns = 0
   fixture.clicked = false
   fixture.calls = []
+  delete fixture.options
   delete fixture.createError
   delete fixture.list
   delete fixture.call
@@ -55,7 +59,8 @@ export function resetFixture(): void {
 
 /** The subset of the published SDK exercised by the provider. */
 export class CuaDriver {
-  static create(): CuaDriver {
+  static create(options: CreateOptions): CuaDriver {
+    fixture.options = options
     fixture.creates += 1
     if (fixture.createError) throw fixture.createError
     return new CuaDriver()

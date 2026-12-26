@@ -57,7 +57,7 @@ test('Ego Browser keeps headed macOS launches on the native desktop', () => {
   assert.match(chrome, /process\.platform === "win32" \|\| process\.platform === "darwin"/u)
   assert.match(chrome, /plan && process\.platform !== "darwin"/u)
   assert.match(cli, /process\.platform === "darwin"/u)
-  assert.equal(createHash('sha256').update(sdk).digest('hex'), '2d11d9110828253f7dec63ba58d60b4e6dcbb5a6caa3c0650562f305fe640751')
+  assert.equal(createHash('sha256').update(sdk).digest('hex'), '841abb1eca219ce8431ec460d77d6e061ef69066901dddfb17d9ca919b09e56a')
 })
 
 test('Better Sidebar bundled client calls the bundled clsx function', () => {
@@ -84,7 +84,7 @@ allowBuilds:
   node-pty: true
 
 patchedDependencies:
-  node-pty@1.2.0-beta.15: patches/node-pty@1.2.0-beta.15.patch
+  node-pty@1.2.0-beta.19: patches/node-pty@1.2.0-beta.19.patch
 `
   const trimmed = buildTrimmedWorkspaceYaml(source)
 
@@ -97,7 +97,7 @@ patchedDependencies:
   assert.ok(!trimmed.includes('examples'))
 
   assert.ok(
-    trimmed.includes('  node-pty@1.2.0-beta.15: patches/node-pty@1.2.0-beta.15.patch\n'),
+    trimmed.includes('  node-pty@1.2.0-beta.19: patches/node-pty@1.2.0-beta.19.patch\n'),
     'patchedDependencies must be copied from the source workspace, not hardcoded',
   )
   assert.ok(trimmed.includes('allowBuilds:\n  esbuild: true\n  node-pty: true\n'))

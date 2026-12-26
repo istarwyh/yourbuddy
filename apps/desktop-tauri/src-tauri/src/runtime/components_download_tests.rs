@@ -147,8 +147,8 @@ fn manager(root: &Path, url: &str, bytes: &[u8]) -> ComponentManager {
         root: root.into(),
         resource_dir: root.join("resources"),
         manifest,
-        client: Client::builder()
-            .no_proxy()
+        client: crate::network_proxy::loopback_client_builder()
+            .unwrap()
             .timeout(Duration::from_secs(5))
             .build()
             .unwrap(),
@@ -349,8 +349,8 @@ async fn slow_body_times_out_and_resumes_saved_bytes() {
     let server = Server::new(vec![first, Reply::new(206, "\"v1\"", b"def")]);
     let root = tempfile::tempdir().unwrap();
     let mut manager = manager(root.path(), &server.url, b"abcdef");
-    manager.client = Client::builder()
-        .no_proxy()
+    manager.client = crate::network_proxy::loopback_client_builder()
+        .unwrap()
         .read_timeout(Duration::from_millis(100))
         .timeout(Duration::from_secs(5))
         .build()
@@ -739,8 +739,8 @@ async fn resumed_download_child_fixture() {
     let root = PathBuf::from(root);
     let body = harness_archive();
     let mut manager = manager(&root, &url, &body);
-    manager.client = Client::builder()
-        .no_proxy()
+    manager.client = crate::network_proxy::loopback_client_builder()
+        .unwrap()
         .timeout(Duration::from_secs(30))
         .build()
         .unwrap();

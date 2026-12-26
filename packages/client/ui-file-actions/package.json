@@ -61,7 +61,7 @@
     "@deepseek-ai/dsh-api-workspace-files": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*",
     "@deepseek-ai/dsh-util-workspace-path": "workspace:*",
-    "mime": "^4.1.0",
+    "mime": "^4.1.2",
     "@deepseek-ai/dsh-client-ui-renderer": "workspace:*"
   },
   "files": [

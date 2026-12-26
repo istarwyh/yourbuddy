@@ -50,11 +50,11 @@
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*",
     "@deepseek-ai/dsh-subagent": "workspace:*",
-    "@tauri-apps/cli": "^2.9.6",
-    "cross-env": "^7.0.3",
+    "@tauri-apps/cli": "^2.13.1",
+    "cross-env": "^10.1.0",
     "clsx": "^2.1.1",
-    "playwright": "^1.49.0",
-    "semver": "^7.8.5",
-    "smol-toml": "^1.7.1"
+    "playwright": "^1.66.1",
+    "semver": "^7.8.6",
+    "smol-toml": "^1.9.1"
   }
 }

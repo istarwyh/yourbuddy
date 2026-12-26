@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/product/plugins/marketplace.md
 /plugin-marketplace:
-  en: eb66d1548790d9c9
-  zh: e539575b396e05db
+  en: ba59676f114f5394
+  zh: 4249e4c71fb60dea
 /plugin-marketplace/problem-addressed:
   en: 50edc4871ea23359
   zh: 1d631291ab27ac96

@@ -184,7 +184,7 @@ export async function watchClientPlugins(
   const initialBuilds = new Promise<void>((resolve) => { resolveInitialBuilds = resolve })
   const initialized = new WeakSet<object>()
   const readiness: { expectedBuilds?: number; initializedBuilds: number } = { initializedBuilds: 0 }
-  const bundles = await build({
+  const { bundles } = await build({
     cwd: root,
     workspace: [...pluginDirs],
     configLoader: 'native',

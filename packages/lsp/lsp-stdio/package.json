@@ -57,6 +57,6 @@
     "@deepseek-ai/dsh-subprocess-local": "workspace:*",
     "@deepseek-ai/dsh-timeout": "workspace:*",
     "typescript": "^6.0.3",
-    "typescript-language-server": "^5.0.0"
+    "typescript-language-server": "^6.1.0"
   }
 }

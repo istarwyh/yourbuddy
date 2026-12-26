@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "managedNodeVersion": "24.22.3",
+  "managedNodeVersion": "24.24.0",
   "plugins": [
     {
       "id": "harbor-evolution",
@@ -76,6 +76,9 @@
           "@deepseek-ai/dsh-client-runtime"
         ],
         "0.10.3": [
+          "@deepseek-ai/dsh-client-runtime"
+        ],
+        "0.10.4": [
           "@deepseek-ai/dsh-client-runtime"
         ]
       }
@@ -196,7 +199,7 @@
     {
       "id": "ego-browser",
       "kind": "github-branch",
-      "repository": "Fisfzy/dsh-ego-browser",
+      "repository": "omdsh-dev/dsh-ego-browser",
       "branch": "master",
       "sourcePatches": [
         "patches/ego-browser-login-import.patch"
@@ -204,7 +207,7 @@
       "package": "dsh-ego-browser",
       "destination": "ego-browser",
       "peerOverrides": {
-        "0.8.5": {
+        "0.18.0": {
           "@deepseek-ai/dsh-*": "0.2.2-rc.5"
         }
       }
@@ -245,9 +248,12 @@
       "kind": "npm-version",
       "package": "dsh-context",
       "destination": "context",
-      "version": "0.87.0",
+      "version": "0.100.1",
       "scriptRemovals": {
         "0.82.2": [
+          "prepare"
+        ],
+        "0.100.1": [
           "prepare"
         ]
       }

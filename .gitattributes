@@ -14,6 +14,7 @@ apps/desktop-tauri/product/context/** -text -whitespace
 apps/desktop-tauri/product/context-doctor/** -text -whitespace
 apps/desktop-tauri/product/dsh-better-sidebar/** -text -whitespace
 apps/desktop-tauri/product/dsh-codex-auth/** -text -whitespace
+apps/desktop-tauri/product/ego-browser/** -text -whitespace
 apps/desktop-tauri/product/harbor-evolution/** -text -whitespace
 apps/desktop-tauri/product/harbor-python/** -text -whitespace
 apps/desktop-tauri/product/media-desk/** -text -whitespace

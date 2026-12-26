@@ -127,7 +127,7 @@ async function prepareWorkbenchClient(directory) {
     version: productVersion,
     description: 'YourBuddy branding, desktop settings and local workbench help',
     peerDependencies: {
-      '@deepseek-ai/schemastery': '3.20.0',
+      '@deepseek-ai/schemastery': readJson(join(upstream, 'vendor/schemastery/package.json')).version,
       '@deepseek-ai/dsh-http-proxy': hostVersion,
     },
     license: 'MIT',

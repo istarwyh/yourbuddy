@@ -72,7 +72,6 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)(
         'model_provider = "deepseek-e2e"',
         'approval_policy = "never"',
         'sandbox_mode = "read-only"',
-        'disable_response_storage = true',
         'check_for_update_on_startup = false',
         '',
         '[model_providers.deepseek-e2e]',
@@ -81,6 +80,9 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)(
         'env_key = "DEEPSEEK_API_KEY"',
         'wire_api = "responses"',
         'requires_openai_auth = false',
+        '',
+        '[features]',
+        'plugins = false',
         '',
         '[analytics]',
         'enabled = false',
@@ -114,8 +116,8 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)(
       const version = await execFileAsync(process.execPath, [codexEntry, '--version'], {
         env: { ...process.env, ...env },
       })
-      expect(codexPackage.version).toBe('0.153.4')
-      expect(version.stdout.trim()).toBe('codex-cli 0.153.4')
+      expect(codexPackage.version).toBe('0.180.0')
+      expect(version.stdout.trim()).toBe('codex-cli 0.180.0')
 
       const parent = {
         id: 'deepseek-e2e-parent',

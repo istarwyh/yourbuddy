@@ -9,7 +9,7 @@ import { unpackRelease } from './release-package.mjs'
  * @param {string} upstream - Pinned DSH checkout.
  */
 export function prepareSidebar(directory, upstream) {
-  unpackRelease('dsh-better-sidebar@0.34.0', directory)
+  unpackRelease('dsh-better-sidebar@0.36.0', directory)
   const file = join(directory, 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const renderer = JSON.parse(readFileSync(join(upstream, 'packages/client/ui-renderer/package.json'), 'utf8'))
@@ -24,14 +24,12 @@ export function prepareSidebar(directory, upstream) {
   const replacements = [
     // Keep the bottom toggle clear of macOS navigation when the workbench is open.
     ['left: rect.left - GAP - BUTTON_SIZE', 'left: window.innerWidth - 12 - BUTTON_SIZE'],
-    ['await manager.listBundles()', 'await manager.listBundles({ names: [OFFICIAL_SIDECHAT_PLUGIN_ID] })'],
-    // A missing catalog entry can carry both an install target and an enabled preference.
+    ['await manager.listBundles({})', 'await manager.listBundles({ names: [OFFICIAL_SIDECHAT_PLUGIN_ID] })'],
+    // The pinned Host reports a bundled copy as available even before a profile declares it.
     [
-      'const installed = bundles.find((bundle) => bundle.name === OFFICIAL_SIDECHAT_PLUGIN_ID);',
-      'const listing = bundles.find((bundle) => bundle.name === OFFICIAL_SIDECHAT_PLUGIN_ID);\n' +
-      'const installed = listing?.availability === "missing" ? void 0 : listing;',
+      'const installed = listedBundle?.installed === true ? listedBundle : void 0;',
+      'const installed = listedBundle?.availability === "missing" ? void 0 : listedBundle;',
     ],
-    ['const target = installed === void 0 ? void 0 : installed.installTarget;', 'const target = listing?.installTarget;'],
   ]
   for (const [anchor, replacement] of replacements) {
     if (source.split(anchor).length !== 2) throw new Error(`Better Sidebar anchor changed: ${anchor}`)

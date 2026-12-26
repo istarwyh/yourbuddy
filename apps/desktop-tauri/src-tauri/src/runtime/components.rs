@@ -1240,7 +1240,10 @@ pub(super) fn service_fixture(root: &Path) -> ComponentManager {
         root: root.into(),
         resource_dir: root.join("resources"),
         manifest,
-        client: Client::builder().no_proxy().build().unwrap(),
+        client: crate::network_proxy::loopback_client_builder()
+            .unwrap()
+            .build()
+            .unwrap(),
         offline: false,
         progress: None,
         download_url: None,

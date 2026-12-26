@@ -110,7 +110,7 @@ Duration.fromMilliseconds(1_500).decompose() // { days: 0, hours: 0, minutes: 0,
 - **`Duration` 没有日历单位**——一天恰好是 24 小时，月没有固定长度；需要本地日历天的调用方从时区推导。
 - **`Duration` 只发布消费方会调用的部分**——`fromMilliseconds` 与 `decompose()`；某个换算、某个算术运算或 `zero` 恒等元都随第一个需要它的调用方落地，公开契约跟着调用方长，而不是长在它前面。
 - **以秒为单位的跨度仍在自行相乘**——`dsh-schedule` 的间隔与延迟字段、DeepSeek 文件存储的刷新余量都是以秒为单位的跨度，用 `* 1_000` 换算；它们都还没迁移到本库，而以秒表示的纪元不是跨度，不得构造成跨度。
-- **根入口加载重复计算依赖**——导入它会解析 `@js-temporal/polyfill` 和 `rrule`，只需要时区或跨度的消费方也一样。浏览器消费方必须在打包时计入这些依赖。
+- **根入口加载重复计算依赖**——导入它会解析 `@js-temporal/polyfill` 和 `rrule`，只需要时区或跨度的消费方也一样。Node 使用 `rrule` 的 CommonJS 入口。浏览器打包时使用 ESM 入口，只导入 `Cron` 时会移除未使用的 RRULE 代码。
 
 <a id="dev-note"></a>
 ### 开发备注

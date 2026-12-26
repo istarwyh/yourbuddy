@@ -1,73 +1,55 @@
 {
   "package": "dsh-ego-browser",
-  "version": "0.8.5",
+  "version": "0.18.0",
   "sourceKind": "github-branch",
   "channel": "master",
-  "source": "https://codeload.github.com/Fisfzy/dsh-ego-browser/tar.gz/205af08479cd9e0e9e63cea494e720d8ec1d4560",
-  "commit": "205af08479cd9e0e9e63cea494e720d8ec1d4560",
-  "integrity": "sha512-Lww4OzLKXA2+lgg2EeXvBDBhxSTRQ5bE8t2BbzHOssFXnJXBRaCHsdwvUxg5S8Dandc4iyXwv5fwGjf7XCyVLw==",
-  "archiveSha256": "84cf9e07d0c4a4cb5c2abd566a3917abc1750ff5a5cf0e329d9bb15d259245ca",
+  "source": "https://codeload.github.com/omdsh-dev/dsh-ego-browser/tar.gz/c6b72aad1409a2b8b0912fc7f7f1b69b0697f212",
+  "commit": "c6b72aad1409a2b8b0912fc7f7f1b69b0697f212",
+  "integrity": "sha512-635HSMmowulFL9DjuP4XCrqSum1WQPWgzRW1gCKncloOIY0lEVwACQn7ni3fE3IjnwUc+I563kc2pZ17i+LLaA==",
+  "archiveSha256": "b5d7fd9230a534bbe0f266f0649efdb8998a52f686250d8b1c04dd2df75cb534",
   "snapshotMethod": "npm pack file selection from the pinned GitHub commit with lifecycle scripts disabled",
-  "upstreamTreeSha256": "5845a28f9d62a22cca262d94c7df5f5e4cac6839bd8501fd3b3065fd1c1cda8e",
+  "upstreamTreeSha256": "694eadda0f559e30dea81d632b8600ff1187c2a7fa11344077673ef96238dfce",
   "sourcePatches": [
     {
       "id": "source-ego-browser-login-import",
       "file": "patches/ego-browser-login-import.patch",
-      "sha256": "938795659f19ab2237595720d461c0c317742bd6dad198df056d4c19df070464",
+      "sha256": "52e6989c026a66a58a2289044d4c3404e94c5d52838c414fd922912db8a53f05",
       "purpose": "Apply the reviewed YourBuddy source customization before building the published artifact."
     }
   ],
   "patches": [
-    "Set @deepseek-ai/dsh-client-locale peer range from >=0.1.2-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-client-store peer range from >=0.1.2-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-client-ui-settings-plugins peer range from >=0.1.2-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-client-ui-slots peer range from >=0.1.2-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-settings peer range from >=0.1.2-rc.1 to 0.1.7-rc.2.",
-    "Set @deepseek-ai/dsh-tools peer range from >=0.1.2-rc.1 to 0.1.7-rc.2.",
     {
       "id": "ego-browser-macos-runtime",
       "file": "patches/ego-browser-macos-runtime.patch",
-      "sha256": "7ca09cbf9dea275a0fa1ea1fe8f337f78719b4e45d13fa74c0f786723ef2f007",
-      "purpose": "Run the vendored Ego Browser host on the native macOS desktop and restore its pinned SDK runtime."
+      "sha256": "92a2d3299821ae51ae16484014fc2e5ff510a2e4c405547457637baad1b145ef",
+      "purpose": "Use the native macOS display and avoid Xvfb retries on launch failure."
     },
     {
       "id": "ego-browser-watch-cleanup",
       "file": "patches/ego-browser-watch-cleanup.patch",
-      "sha256": "b2a39babd554d19db4825e14875444a45eeba9b74b1bb778f8dcc65dd803e68d",
+      "sha256": "8455f912765df6d2711a42efd1205348859072f328f0f7a5fec466c12846e319",
       "purpose": "Do not stop an idle preview or start a capture worker during initial Client cleanup."
     },
-    "Set @deepseek-ai/dsh-client-locale peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-client-store peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-client-ui-settings-plugins peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-client-ui-slots peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-settings peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-tools peer range from 0.1.7-rc.2 to 0.2.0-rc.1.",
-    "Set @deepseek-ai/dsh-client-locale peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-client-store peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-client-ui-settings-plugins peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-client-ui-slots peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-settings peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-tools peer range from 0.2.0-rc.1 to 0.2.0-rc.2.",
-    "Set @deepseek-ai/dsh-client-locale peer range from 0.2.0-rc.2 to 0.2.2-rc.5.",
-    "Set @deepseek-ai/dsh-client-store peer range from 0.2.0-rc.2 to 0.2.2-rc.5.",
-    "Set @deepseek-ai/dsh-client-ui-settings-plugins peer range from 0.2.0-rc.2 to 0.2.2-rc.5.",
-    "Set @deepseek-ai/dsh-client-ui-slots peer range from 0.2.0-rc.2 to 0.2.2-rc.5.",
-    "Set @deepseek-ai/dsh-settings peer range from 0.2.0-rc.2 to 0.2.2-rc.5.",
-    "Set @deepseek-ai/dsh-tools peer range from 0.2.0-rc.2 to 0.2.2-rc.5."
+    "Set @deepseek-ai/dsh-client-locale peer range from >=0.1.2-rc.1 to 0.2.2-rc.5.",
+    "Set @deepseek-ai/dsh-client-store peer range from >=0.1.2-rc.1 to 0.2.2-rc.5.",
+    "Set @deepseek-ai/dsh-client-ui-slots peer range from >=0.1.2-rc.1 to 0.2.2-rc.5.",
+    "Set @deepseek-ai/dsh-settings peer range from >=0.1.2-rc.1 to 0.2.2-rc.5.",
+    "Set @deepseek-ai/dsh-tools peer range from >=0.1.2-rc.1 to 0.2.2-rc.5.",
+    "Set @deepseek-ai/dsh-typert-protocol peer range from >=0.2.2-rc.1 to 0.2.2-rc.5."
   ],
+  "repository": "https://github.com/omdsh-dev/dsh-ego-browser",
+  "license": "GPL-3.0-only",
+  "treeSha256": "5389ba4be5c975f9a32125fbd2ad1114215cc96c718ec88dd6435ac6c73c8775",
   "runtimeArtifacts": [
     {
-      "package": "ego-browser-v2",
-      "version": "0.1.1",
-      "source": "https://registry.npmjs.org/ego-browser-v2/-/ego-browser-v2-0.1.1.tgz",
-      "integrity": "sha512-BUTBrSbsbagzqlFDH05W0c2eaa3DMiUL3yHY3ESSlpSRw8KAZUJ6pR9Y5vV59QcApaXHXzy1w+6zH9nuk3VCsA==",
-      "archiveSha256": "fd3190b6c89a82526a00c3b920cd383a2a8a98d123125efa1b53a20ef7897ad4",
+      "package": "dsh-ego-browser",
+      "version": "0.18.0",
+      "source": "https://codeload.github.com/omdsh-dev/dsh-ego-browser/tar.gz/c6b72aad1409a2b8b0912fc7f7f1b69b0697f212",
+      "integrity": "sha512-635HSMmowulFL9DjuP4XCrqSum1WQPWgzRW1gCKncloOIY0lEVwACQn7ni3fE3IjnwUc+I563kc2pZ17i+LLaA==",
+      "archiveSha256": "b5d7fd9230a534bbe0f266f0649efdb8998a52f686250d8b1c04dd2df75cb534",
       "file": "runtime/ego-browser/dist/out/index.js",
-      "fileSha256": "2d11d9110828253f7dec63ba58d60b4e6dcbb5a6caa3c0650562f305fe640751",
+      "fileSha256": "841abb1eca219ce8431ec460d77d6e061ef69066901dddfb17d9ca919b09e56a",
       "license": "MIT"
     }
-  ],
-  "repository": "https://github.com/Fisfzy/dsh-ego-browser",
-  "license": "MIT",
-  "treeSha256": "4f595fb45092127913b7006b3ecbe31b2d64e00bad859a3fa6865862f7ba1e4c"
+  ]
 }

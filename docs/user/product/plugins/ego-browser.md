@@ -2,7 +2,7 @@
 
 English | [中文](ego-browser.zh.md)
 
-Application snapshot version: `0.8.5`. Source: [Fisfzy/dsh-ego-browser](https://github.com/Fisfzy/dsh-ego-browser).
+YourBuddy includes [Ego Browser 0.18.0](https://github.com/omdsh-dev/dsh-ego-browser).
 
 ## Problem addressed
 
@@ -10,7 +10,7 @@ Agents can operate a real Chromium browser through focused `ego_*` tools while t
 
 ## Usage
 
-Ego Browser is included in YourBuddy and uses Better Sidebar for its Agent Browser tab. Ask the agent to open or operate a website; the tab shows the live browser when the first browser tool starts. The plugin can also use a floating watch panel when Better Sidebar is unavailable. On macOS, the bundled host launches a local Chrome, Chromium, Brave, or Edge installation directly through the native desktop session; it does not require X11, `DISPLAY`, Xvfb, or a separate Ego Lite installation.
+Ask the agent to open a page and follow its actions in the Agent Browser sidebar. In Settings, open Agent Browser to adjust the browser path and idle timeout. On macOS the plugin uses a local installation of Chrome, Chromium, Brave or Edge. It needs no separate Ego Lite or Xvfb installation.
 
 ## Reason for default inclusion
 
@@ -18,9 +18,9 @@ It makes login-dependent and dynamically rendered websites usable from the workb
 
 ## Delivery choice and trade-offs
 
-YourBuddy ships a reviewed `dsh-ego-browser` plugin snapshot instead of running `dsh plugin --profile web add git+https://github.com/Fisfzy/ego-browser.git` during startup. YourBuddy uses an isolated application home rather than the user's `~/.dsh`, and a startup Git installation would require GitHub access, resolve a branch that can change between launches, and run dependency installation or build work on the user's machine. The bundled snapshot pins the package version, Git commit, archive integrity, peer metadata, and offline lockfile so a cold start remains reproducible and does not need npm or GitHub.
+YourBuddy packages the plugin and its Ego Lite runtime from the same upstream commit. Plugin updates ship with the application. Startup requires no npm or GitHub access. Desktop keeps the browser launcher, preview worker and Chrome extension outside the application archive so native processes can read them.
 
-This choice adds approximately 314 KB of compressed plugin payload and 1.2 MB before application-level compression, including the integrity-pinned SDK runtime; it does not bundle Chromium or optional FFmpeg downloads. Updates arrive with YourBuddy releases instead of immediately following upstream, so each Ego Browser or Harness upgrade must repeat compatibility and browser smoke checks. A user-installed active `dsh-ego-browser` Web Profile bundle takes precedence over the uniquely named in-box fallback, allowing independent updates at the cost of returning package selection and compatibility to the user.
+The application excludes Chromium and the optional FFmpeg download. The plugin uses GPL-3.0-only. The embedded Ego Lite runtime retains its MIT license.
 
 ## Limits
 

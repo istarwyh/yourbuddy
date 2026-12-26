@@ -14,20 +14,24 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 
 ## 构建支持自动升级的 DMG
 
-使用装有 Xcode、Rust、pnpm 及带 Node-API 头文件的 Node 24.22.3 或受支持更新版本的 Apple Silicon Mac。将[装配清单](assembly.json)固定的标签检出到独立目录。
+使用装有 Xcode、Rust、pnpm 及带 Node-API 头文件的 Node 24.24.0 或受支持更新版本的 Apple Silicon Mac。将[装配清单](assembly.json)固定的标签检出到独立目录。
 
 ```sh
-git clone --branch dsh-v0.3.0-rc.1 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
+git clone --branch dsh-v0.3.0-rc.5 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.2 --dmg
 ```
 
-构建将补丁依次应用到固定版本的源码，准备上游软件包。产品装配使用仓库快照、锁定版本的 npm 包和 YourBuddy 0.4.19 的可迁移 Harbor 运行环境。在 DSH 记录运行时文件清单前，构建会将插件组合包写入随包 CLI 的依赖。不要直接改生成的运行时。修改上游源码后完整构建，仅修改产品插件时可使用 `--refresh-product`。
+构建将补丁依次应用到固定版本的源码，准备上游软件包。产品装配使用仓库快照、锁定版本的 npm 包和 YourBuddy 0.4.19 的可迁移 Harbor 运行环境。构建时使用该环境中的 pip 从 PyPI 安装与 Harbor 插件版本一致的适配器 wheel 包。在 DSH 记录运行时文件清单前，构建会将插件组合包写入随包 CLI 的依赖。不要直接改生成的运行时。修改上游源码后完整构建，仅修改产品插件时可使用 `--refresh-product`。
 
 构建脚本编译[应用替换工具](update/Swap.swift)，将其放在 `Contents/Resources/yourbuddy-swap`。仅当上游源码、补丁、插件和运行时都未变动时才用 `--reuse-prepared`。独立的 `--manual` 选项会关闭更新。公开发行使用 `--dmg`。
 
 ## 默认插件
 
 [官方插件清单](product/official-bundles.mjs)同时用于桌面配置档的默认启用项与组件诊断。[Better Sidebar 适配器](product/sidebar.mjs)按侧边对话包名查询当前固定版本的插件管理器。[插件清单补丁](patches/99d-sidechat-plugin-list.patch)让用户在插件页管理侧边对话。已有随包副本时直接复用，缺包时保留管理器返回的安装目标。修改清单或升级 DSH 时，请核对[插件前提](../../docs/user/product/plugins/index.zh.md)和[配置档升级行为](../../docs/tech/202612/local-validation.zh.md)。
+
+新建桌面配置档默认启用自动电脑操作。[配置档更新逻辑](patches/60-product-profile-reconciliation.patch)将旧插件的启用状态迁移到内置的自动电脑操作开关。已关闭的插件仍保持关闭。可在**插件 → 内置插件配置**中调整。
+
+Ego Browser 使用上游插件设置页。[Electron 打包配置](electron-builder.mjs)将 Chrome 扩展、画面采集进程和浏览器命令行程序放在 ASAR 归档之外，[产品适配器](product/extensions.mjs)向 Host 提供它们的磁盘路径。
 
 打包自动电脑操作功能时，[构建脚本](build.mjs)在 DSH 生成运行时文件清单前，用同版本的官方 `@deepseek-ai/dsh-cua-macos` npm 发行包替换缺少原生助手的本地包。这样可保留 `DSH Computer Use.app` 的上游签名和 macOS 授权时识别的应用身份。DMG 已包含该辅助程序，用户无需另行安装，使用前仍需在 macOS 中授权。
 
@@ -97,7 +101,7 @@ node apps/desktop-yourbuddy/update/release.mjs "$version" "$dmg" notes.md --key 
 
 ## 单独构建 Apple Developer ID 签名与公证版
 
-用 `CSC_LINK` 和 `CSC_KEY_PASSWORD` 提供 Apple Developer ID Application p12，再配置 `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` 和 `DSH_DESKTOP_MACOS_TEAM_ID`。按[上游配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/desktop/scripts/desktop-release-environment.mjs)设置一组 Apple 公证凭据。构建将证书导入临时钥匙串，沿用上游的 macOS 运行时签名与公证流程。
+用 `CSC_LINK` 和 `CSC_KEY_PASSWORD` 提供 Apple Developer ID Application p12，再配置 `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` 和 `DSH_DESKTOP_MACOS_TEAM_ID`。按[上游配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/apps/desktop/scripts/desktop-release-environment.mjs)设置一组 Apple 公证凭据。构建将证书导入临时钥匙串，沿用上游的 macOS 运行时签名与公证流程。
 
 ```sh
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.1.0 --release --feed https://updates.example.com/yourbuddy/mac-arm64/

@@ -2,7 +2,7 @@
 
 [English](better-sidebar.md) | 中文
 
-YourBuddy Desktop 内置 `0.34.0`。[Tauri 版来源清单](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json)记录的版本为 `0.32.1`。两者均来自 [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)。
+YourBuddy Desktop 内置 `0.36.0`。[Tauri 版来源清单](../../../../apps/desktop-tauri/product/dsh-better-sidebar/YOURBUDDY_UPSTREAM.json)记录的版本为 `0.32.1`。两者均来自 [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)。
 
 ## 解决的问题
 

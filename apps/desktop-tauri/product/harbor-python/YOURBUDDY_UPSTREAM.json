@@ -1,12 +1,12 @@
 {
-  "version": "0.10.3",
+  "version": "0.10.4",
   "sourceKind": "github-release-pair",
   "channel": "latest-stable-release",
-  "source": "https://codeload.github.com/istarwyh/harbor-self-evolving/tar.gz/a42bd1c2aa1ef6b68e46655f731acb52c06f4a5e",
-  "releaseTag": "v0.10.3",
-  "commit": "a42bd1c2aa1ef6b68e46655f731acb52c06f4a5e",
-  "integrity": "sha512-004bZI2umXiKOaq2gbZlaS/RSgQco6qQ3a4JYBRvTffm8QJpnNvbJ/yKCmur1HuBf62bcBnvz9qJpCfcye4KIg==",
-  "archiveSha256": "3b23b8e909bc2818e71eaddc1fdbb3489facb4ca9d85a0da3ba138c59b370906",
+  "source": "https://codeload.github.com/istarwyh/harbor-self-evolving/tar.gz/6f0ce9c1cb7cb34d54bbadca9db457e48f6c92a6",
+  "releaseTag": "v0.10.4",
+  "commit": "6f0ce9c1cb7cb34d54bbadca9db457e48f6c92a6",
+  "integrity": "sha512-yPdbAzdYw2QcFcaMcQWLfbOmTZpeMcGRZJHCYu46RdRqao4SS2m/k1GwEgeFG9ZxvCJrbV6qL2eziSVcJxo0wQ==",
+  "archiveSha256": "48f56604d268adc734553844a6b52495ad22acfee834bd8a0328ba4d98482bcd",
   "repository": "https://github.com/istarwyh/harbor-self-evolving",
   "package": "harbor-dsh-evolution",
   "sourcePath": "packages/harbor-plugin",
@@ -14,5 +14,5 @@
     "Preserve the YourBuddy bilingual README projection."
   ],
   "license": "MIT",
-  "treeSha256": "79fd762170e5341b65a068a55b85a125af670420e70a997ac9470836a19eeddb"
+  "treeSha256": "25a3cb1cd057ffef97bd0dbbaa77cbc068991c46bb433e67bc8a0c08176f80e4"
 }

@@ -12,7 +12,7 @@ import { join } from 'node:path'
 export function unpackRelease(specifier, directory) {
   const scratch = mkdtempSync(join(tmpdir(), 'yourbuddy-plugin-'))
   try {
-    const archive = execFileSync('npm', ['pack', specifier, '--prefer-offline', '--silent', '--ignore-scripts'], {
+    const archive = execFileSync('npm', ['pack', specifier, '--silent', '--ignore-scripts'], {
       cwd: scratch,
       encoding: 'utf8',
     }).trim()

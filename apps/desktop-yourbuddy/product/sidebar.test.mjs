@@ -18,6 +18,9 @@ test('Better Sidebar installs missing sidechat and reuses the bundled plugin', a
   const ensure = compileFunction(`${source.slice(start, end)}\nreturn ensureOfficialSidechat`)()
 
   const name = '@deepseek-ai/dsh-client-ui-sidechat'
+  const { upstream } = JSON.parse(readFileSync(join(import.meta.dirname, '../assembly.json'), 'utf8'))
+  const version = upstream.tag.replace(/^dsh-v/u, '')
+  const install = { enabled: true, expected: { name, version } }
   async function check(bundles, kind, ...changes) {
     const calls = []
     const reply = (method, value) => (...args) => {
@@ -29,18 +32,19 @@ test('Better Sidebar installs missing sidechat and reuses the bundled plugin', a
       installBundle: reply('install', { application: 'applied' }),
       setBundleEnabled: reply('enable', { application: 'restart-required' }),
     }
-    const result = await ensure({ get: key => key === 'remote.pluginManager' ? manager : undefined })
+    const services = { 'remote.pluginManager': manager, modules: { manifest: { release: { version } } } }
+    const result = await ensure({ get: key => services[key] })
     assert.deepEqual(calls, [['list', { names: [name] }], ...changes])
     assert.equal(result.kind, kind)
   }
 
-  await check([], 'reload-required', ['install', `${name}@0.3.0-rc.1`, { enabled: true }])
-  const bundled = { name, availability: 'installation', installed: false }
+  await check([], 'reload-required', ['install', `${name}@${version}`, install])
+  const bundled = { name, version, availability: 'installation', installed: false }
   await check([{ ...bundled, enabled: false }], 'restart-required', ['enable', name, true])
   await check([{ ...bundled, enabled: true }], 'ready')
-  const installTarget = { spec: `${name}@0.3.0`, version: '0.3.0' }
+  const installTarget = { spec: 'link:./sidechat', version }
   for (const enabled of [false, true]) {
     await check([{ name, availability: 'missing', installed: false, enabled, installTarget }],
-      'reload-required', ['install', installTarget.spec, { enabled: true }])
+      'reload-required', ['install', installTarget.spec, install])
   }
 })

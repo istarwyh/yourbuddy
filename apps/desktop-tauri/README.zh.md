@@ -10,7 +10,7 @@ Bootstrap 启动页展示组件、阶段、字节数和保留的错误，页面�
 
 | 资源 | 运行时行为 |
 |---|---|
-| `component-channel` | 两种安装包都内嵌的签名 Release Manifest 与固定 pnpm 11.28.5 Package |
+| `component-channel` | 两种安装包都内嵌的签名 Release Manifest 与固定 pnpm 11.29.1 Package |
 | `component-seeds` | 只在 Offline DMG 中出现的精确 Release Archive，导入共享组件 Cache |
 | `YourBuddy/components` | 带 Staging 与 Active State 的签名、内容寻址 Harness、Store、Node、按需 Harbor 与能力组件 |
 | `desktop-overlay` | 通过 `dsh web --patch` 选择 Codex Agent Preset，并注册通知、Codex Subagent Provider、Codex Auth/Search/Image、Better Sidebar、Ego Browser、Context Doctor、Plugin Marketplace、Personal Workbench、Oil Creator、自媒体工作台和上下文洞察；Pomodoro 包含在默认产品 Bundle 中，Harbor 通过显式安装的 Profile Bundle 启用 |
@@ -19,7 +19,7 @@ Bootstrap 启动页展示组件、阶段、字节数和保留的错误，页面�
 
 产品源码位于 `product/harbor-evolution`、`product/harbor-python`、`product/dsh-codex-auth`、`product/dsh-better-sidebar`、`product/ego-browser`、`product/context-doctor`、`product/plugin-marketplace`、`product/pomodoro`、`product/personal-workbench`、`product/oil-creator`、`product/media-desk` 和 `product/context`。`scripts/bundle-harness-source.mjs` 把默认产品 Cordis Package 放进裁剪后的 workspace，并将它们和仓库内的 `@deepseek-ai/dsh-subagent-codex` Package 一起加入 CLI 依赖闭包，因此 Host 无需从 Registry 安装即可解析所有默认插件。生成的 Bundle Manifest 会单独记录 Codex Subagent Package 版本与产品 Agent Preset，不把它们混入由外部来源刷新的产品快照。Codex Auth、Better Sidebar、Plugin Marketplace、Pomodoro、自媒体工作台和上下文洞察固定到经过检查的 npm Tarball。Harbor 的 JavaScript 与 Python 快照来自同一个经过检查的 GitHub Release。Ego Browser、Context Doctor 与 Oil Creator 固定到经过检查的 GitHub 分支 Commit；Oil Creator 会先使用其声明的 Package Manager 构建，再冻结 npm Package 的文件选择结果。每个由外部来源刷新的快照都在 `YOURBUDDY_UPSTREAM.json` 中记录不可变来源、完整性 Hash、已提交 Tree Hash、上游许可证、精确版本的 Peer Metadata 覆盖以及经过评审的功能兼容补丁。`scripts/prepare-yourbuddy-runtime.mjs` 把已提交的 Python 快照安装进可迁移资源，也接受 `YOURBUDDY_HARBOR_PYTHON_SOURCE` 用于临时测试本地 Adapter。
 
-Better Sidebar 的 `presentation: slot` 是低于可编辑 Profile 的 Bundle 默认值。最终桌面 Overlay 只防止重复挂载，不替换 Sidebar 配置，因此保存的 `autoOpenJobs` 和 `autoOpenSubagent` 偏好在重启后仍然有效。托管工具链提供 Node 24.22.3 LTS 和 pnpm 11.28.5；复用宿主 Node 要求版本不低于 24.9.0。Codex Auth 的实验性原生重放和压缩功能保留上游版本限制；DSH Peer 覆盖不会启用这些路径。
+Better Sidebar 的 `presentation: slot` 是低于可编辑 Profile 的 Bundle 默认值。最终桌面 Overlay 只防止重复挂载，不替换 Sidebar 配置，因此保存的 `autoOpenJobs` 和 `autoOpenSubagent` 偏好在重启后仍然有效。托管工具链提供 Node 24.24.0 LTS 和 pnpm 11.29.1；复用宿主 Node 要求版本不低于 24.9.0。Codex Auth 的实验性原生重放和压缩功能保留上游版本限制；DSH Peer 覆盖不会启用这些路径。
 
 ## 默认插件交付策略
 
@@ -49,7 +49,7 @@ Plugin Marketplace 只把公开 GitHub `dsh-plugin` Topic 用于发现仓库。�
 
 Release 构建读取 Tauri 内置的应用语义版本，并在主窗口打开后一次只执行一项带签名的更新检查。稳定的 `yourbuddy-updater` Manifest 必须声明更高版本，YourBuddy 才会下载内容；检查期限为 15 秒。签名产物下载另有 30 分钟总期限；超时不会改变正在运行的工作台，并会释放更新任务，允许之后手动重试。托盘会显示当前版本，并提供手动检查入口。工作台中的**设置 → 通用设置 → 应用生命周期**提供**检查并更新**、**安装 Harbor 运行时**、**启用终端命令**与**重启 YourBuddy**。Loopback Client 从当前工作台 iframe 发送固定且带版本的生命周期请求，Shell 再把它们映射到稳定的第一方入口。存在更新时，YourBuddy 会展示当前版本和目标版本，再交由 Tauri 验证并安装签名产物。手动重启和成功更新都会先停止私有 Host，再重新启动应用。这些用户操作不会执行本地发布准备或下载插件源码；内置产品插件只会随带签名的 YourBuddy Release 一起升级。
 
-**设置 → 通用设置 → 网络代理**提供应用全局策略，而不是 Codex 专用的 Transport 开关。直连模式会移除环境中原有的代理变量；跟随系统模式通过 `/usr/sbin/scutil` 读取 macOS 固定的 HTTP 与 HTTPS Endpoint；自定义模式要求分别填写不含凭据的 HTTP 与 HTTPS URL，并可补充绕过主机。PAC、自动代理发现与只有 HTTP 的 macOS 配置会返回可操作的错误，因为它们无法被完整 Node 进程树准确复现。原生 reqwest Client 与签名更新器会让 rustls 使用平台验证器，所有应用自有 Node 进程都会收到 `--use-system-ca`。用户还可以通过原生文件选择器选择一个 PEM 编码的 `.pem` 或 `.crt` 企业 CA Bundle；YourBuddy 会校验并规范化该文件、保存其路径、把证书加入原生平台信任，并在创建 Node Host 与插件进程前设置 `NODE_EXTRA_CA_CERTS`。显式 CA Bundle 只补充系统信任，不会关闭证书校验。测试会分别检查桌面草稿链路与正在运行的 Node Host 全局 `fetch`，并独立标注两侧的 HTTP 状态或有界的证书与 Transport 错误码、代理模式及 CA 来源，避免一条链路成功掩盖另一条链路失败；草稿与 Host 当前策略不同时，结果会要求保存、重启并再次测试。保存操作只会调用固定的网络设置 Command，再调用固定的应用重启 Command；重启会先终止并等待私有 Host 退出，重新启动后的 Host、插件、Package 安装、Runtime 预配与签名更新器都会使用同一份解析结果。Loopback 地址始终绕过代理，已经运行的进程则保留上次激活的策略，直到应用重启。
+**设置 → 通用设置 → 网络代理**提供应用全局策略，而不是 Codex 专用的 Transport 开关。直连模式会移除环境中原有的代理变量；跟随系统模式通过 `/usr/sbin/scutil` 读取 macOS 固定的 HTTP 与 HTTPS Endpoint；自定义模式要求分别填写不含凭据的 HTTP 与 HTTPS URL，并可补充绕过主机。PAC、自动代理发现与只有 HTTP 的 macOS 配置会返回可操作的错误，因为它们无法被完整 Node 进程树准确复现。YourBuddy 为每个原生 reqwest 客户端的 rustls 显式配置 ring 加密提供程序和平台证书验证器，包括签名更新器和检查 Host 就绪状态的直连客户端。所有应用自有 Node 进程都会收到 `--use-system-ca`。用户还可以通过原生文件选择器选择一个 PEM 编码的 `.pem` 或 `.crt` 企业 CA Bundle；YourBuddy 会校验并规范化该文件、保存其路径、把证书加入原生平台信任，并在创建 Node Host 与插件进程前设置 `NODE_EXTRA_CA_CERTS`。显式 CA Bundle 只补充系统信任，不会关闭证书校验。测试会分别检查桌面草稿链路与正在运行的 Node Host 全局 `fetch`，并独立标注两侧的 HTTP 状态或有界的证书与 Transport 错误码、代理模式及 CA 来源，避免一条链路成功掩盖另一条链路失败；草稿与 Host 当前策略不同时，结果会要求保存、重启并再次测试。保存操作只会调用固定的网络设置 Command，再调用固定的应用重启 Command；重启会先终止并等待私有 Host 退出，重新启动后的 Host、插件、Package 安装、Runtime 预配与签名更新器都会使用同一份解析结果。Loopback 地址始终绕过代理，已经运行的进程则保留上次激活的策略，直到应用重启。
 
 Tauri 自有的启动页与 Loopback Shell 不设置 Content Security Policy、Cross-Origin Resource Policy、Referrer Policy 或 MIME Sniffing 限制等浏览器资源策略。Host Overlay 策略允许 Loopback HTTP 媒体与 HTTP(S) 连接，因此已安装的工作台插件可以使用自己的本地 HTTP 服务。Shell Server 仍只接受精确的 Loopback `Host`，以禁止缓存的方式提供三个内嵌资源，并随应用停止。
 

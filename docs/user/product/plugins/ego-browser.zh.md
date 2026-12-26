@@ -2,7 +2,7 @@
 
 [English](ego-browser.md) | 中文
 
-随应用集成的快照版本：`0.8.5`。来源：[Fisfzy/dsh-ego-browser](https://github.com/Fisfzy/dsh-ego-browser)。
+YourBuddy 内置 [Ego Browser 0.18.0](https://github.com/omdsh-dev/dsh-ego-browser)。
 
 ## 解决的问题
 
@@ -10,7 +10,7 @@ Agent 可以通过职责明确的 `ego_*` 工具操作真实 Chromium 浏览器�
 
 ## 使用方式
 
-YourBuddy 已内置 Ego Browser，并使用 Better Sidebar 展示 Agent Browser 标签页。让 Agent 打开或操作网站；第一个浏览器工具启动后，标签页会显示实时浏览器。Better Sidebar 不可用时，插件也可以使用悬浮观察面板。在 macOS 上，内置 Host 会通过原生桌面会话直接启动本机的 Chrome、Chromium、Brave 或 Edge；它不需要 X11、`DISPLAY`、Xvfb 或单独安装 Ego Lite。
+让 Agent 打开网页，在侧栏的「Agent 浏览器」中查看操作。你可以在设置的「Agent 浏览器」页面调整浏览器路径和空闲回收时间。macOS 版使用本机安装的 Chrome、Chromium、Brave 或 Edge，无需单独安装 Ego Lite 或 Xvfb。
 
 ## 默认集成的理由
 
@@ -18,9 +18,9 @@ YourBuddy 已内置 Ego Browser，并使用 Better Sidebar 展示 Agent Browser 
 
 ## 交付方式与取舍
 
-YourBuddy 随应用交付经过检查的 `dsh-ego-browser` 插件快照，而不是在启动时执行 `dsh plugin --profile web add git+https://github.com/Fisfzy/ego-browser.git`。YourBuddy 使用独立的应用主目录而非用户的 `~/.dsh`；启动时通过 Git 安装还会依赖 GitHub 连接、解析可能在两次启动之间发生变化的分支，并在用户机器上执行依赖安装或构建。内置快照固定 Package 版本、Git Commit、归档完整性、Peer Metadata 与离线 Lockfile，使冷启动可以复现，而且不需要访问 npm 或 GitHub。
+YourBuddy 将插件和同一上游提交中的 Ego Lite 运行时一起打包。插件更新随应用发布，启动时无需访问 npm 或 GitHub。桌面版将浏览器启动脚本、预览进程和 Chrome 扩展放在应用归档之外，供本机进程读取。
 
-这种方式增加约 314 KB 的插件压缩载荷，应用级压缩前约为 1.2 MB，其中包含按完整性固定的 SDK Runtime；它不包含 Chromium，也不包含按需下载的可选 FFmpeg。插件更新会随 YourBuddy 发行，而不会立即跟随上游，因此每次升级 Ego Browser 或 Harness 都必须重新执行兼容性检查和浏览器 Smoke。用户自行安装并启用的 `dsh-ego-browser` Web Profile Bundle 会优先于名称唯一的内置 Fallback，从而允许独立更新，但 Package 选择与兼容性也重新由用户负责。
+应用不包含 Chromium 和可选的 FFmpeg。插件采用 GPL-3.0-only 许可证，内置的 Ego Lite 运行时保留 MIT 许可证。
 
 ## 限制
 

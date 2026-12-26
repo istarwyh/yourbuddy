@@ -2,7 +2,7 @@
 
 [English](marketplace.md) | 中文
 
-随应用集成的快照版本：`0.5.10`。来源：[Scorp1o117/dsh-plugin-marketplace](https://github.com/Scorp1o117/dsh-plugin-marketplace)。
+YourBuddy 内置的[插件市场](https://github.com/Scorp1o117/dsh-plugin-marketplace)版本为 `0.5.11`。
 
 ## 解决的问题
 

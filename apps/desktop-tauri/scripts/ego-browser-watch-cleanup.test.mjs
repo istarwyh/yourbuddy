@@ -10,7 +10,7 @@ test('preview cleanup leaves an idle capture alone and stops active or pending c
   const requests = []
   const timers = []
   const window = { clearInterval() {}, clearTimeout() {}, setTimeout(callback) { timers.push(callback); return timers.length } }
-  const stopWatch = new Function('window', 'postJson', 'WATCH_STOP_ROUTE', `return ${source.slice(start, end)}`)(window, async (route, body) => requests.push({ route, body }), '/api/ego/watch/stop')
+  const stopWatch = new Function('window', 'egoWatch', `return ${source.slice(start, end)}`)(window, async (action, body) => requests.push({ action, body }))
   const preview = { watchStarted: false, watchRequest: null, clientId: 'preview' }
   stopWatch.call(preview, true)
   stopWatch.call(preview, false)
@@ -19,7 +19,7 @@ test('preview cleanup leaves an idle capture alone and stops active or pending c
   preview.watchStarted = true
   stopWatch.call(preview, true)
   assert.equal(preview.watchStarted, false)
-  assert.deepEqual(requests, [{ route: '/api/ego/watch/stop', body: { clientId: 'preview' } }])
+  assert.deepEqual(requests, [{ action: 'stop', body: { clientId: 'preview' } }])
   stopWatch.call(preview, true)
   assert.equal(requests.length, 1)
   preview.watchRequest = Promise.resolve()

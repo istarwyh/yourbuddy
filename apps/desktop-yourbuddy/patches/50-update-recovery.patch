@@ -590,10 +590,10 @@ index 5f4786a..b555119 100644
 +  }).catch(console.error)
  } catch (reason) {
    reportFailure(reason)
-diff --git a/apps/web/tests/desktop-boot.spec.ts b/apps/web/tests/desktop-boot.spec.ts
+diff --git a/apps/web/tests/desktop-boot.client.spec.ts b/apps/web/tests/desktop-boot.client.spec.ts
 index cac91ad..9d7df82 100644
---- a/apps/web/tests/desktop-boot.spec.ts
-+++ b/apps/web/tests/desktop-boot.spec.ts
+--- a/apps/web/tests/desktop-boot.client.spec.ts
++++ b/apps/web/tests/desktop-boot.client.spec.ts
 @@ -3,5 +3,5 @@ import { afterEach, expect, it, vi } from 'vitest'
  
  const boot = vi.hoisted(() => ({

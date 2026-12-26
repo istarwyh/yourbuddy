@@ -89,7 +89,7 @@ export async function apply(ctx: Context): Promise<void> {
     lifetime.signal.throwIfAborted()
     // The generated constructor returns its class with an owned binding handle,
     // but declares only CuaDriverLike, which omits uniffiDestroy().
-    const activeDriver = driver = CuaDriver.create(undefined) as NativeDriver
+    const activeDriver = driver = CuaDriver.create({ embedded: true, claudeCodeCompatibility: false }) as NativeDriver
     const catalog = ToolCatalog.parse(JSON.parse(await activeDriver.listToolsJson({ signal: lifetime.signal })))
     lifetime.signal.throwIfAborted()
     const names = new Set<string>()

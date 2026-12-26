@@ -44,14 +44,14 @@
     "@deepseek-ai/dsh-tools": "workspace:*"
   },
   "dependencies": {
-    "@browserbasehq/stagehand": "4.4.0",
+    "@browserbasehq/stagehand": "4.5.0",
     "@deepseek-ai/dsh-experimental-browser-use-runtime": "workspace:*",
     "@deepseek-ai/dsh-mcp-client": "workspace:*",
     "@deepseek-ai/dsh-util-values": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "zod": "4.6.6",
     "@deepseek-ai/dsh-subprocess": "workspace:*",
-    "@puppeteer/browsers": "3.2.2"
+    "@puppeteer/browsers": "3.3.3"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
@@ -70,6 +70,6 @@
     "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
-    "tsx": "^4.23.13"
+    "tsx": "^4.23.16"
   }
 }

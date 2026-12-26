@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write apps/desktop-tauri/product/claude-design-adapter/README.md
 /dsh-yourbuddy-design:
-  en: 79a91ee0d48a4736
-  zh: 90b0b06700b9aae0
+  en: f090e8f09108cfb6
+  zh: 1a3f0603c3ec4b17
 /dsh-yourbuddy-design/use:
   en: a77391196724edd4
   zh: 7e3afdb3cb57caf4

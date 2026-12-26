@@ -2,7 +2,7 @@
 
 English | [中文](marketplace.zh.md)
 
-Application snapshot version: `0.5.10`. Source: [Scorp1o117/dsh-plugin-marketplace](https://github.com/Scorp1o117/dsh-plugin-marketplace).
+YourBuddy bundles [Plugin Marketplace](https://github.com/Scorp1o117/dsh-plugin-marketplace) version `0.5.11`.
 
 ## Problem addressed
 

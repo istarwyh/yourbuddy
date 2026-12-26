@@ -36,7 +36,7 @@ test('POSIX source detection ignores the Agent Browser profile', async () => {
     if (command === 'ps') return { stdout: commands.get(Number(args[1])) ?? '' }
     throw new Error(`unexpected command: ${command}`)
   }
-  const sourceBrowserPids = new Function('execFile$1', 'basename', `${definition}; return sourceBrowserPids`)(execFile, basename)
+  const sourceBrowserPids = new Function('execFile', 'basename', `${definition}; return sourceBrowserPids`)(execFile, basename)
 
   assert.deepEqual(await sourceBrowserPids('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', null, 'darwin'), [101])
   assert.deepEqual(await sourceBrowserPids('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Users/test/.local/share/ego-lite-linux/profile', 'darwin'), [202])
@@ -84,7 +84,7 @@ test('Ego Browser source patch replays once and same-commit refresh stays unchan
       repository,
       only: ['ego-browser'],
       fetchImpl: async (url) => {
-        assert.equal(url, 'https://api.github.com/repos/Fisfzy/dsh-ego-browser/branches/master')
+        assert.equal(url, 'https://api.github.com/repos/omdsh-dev/dsh-ego-browser/branches/master')
         requests += 1
         return new Response(JSON.stringify({ commit: { sha: record.commit } }))
       },
@@ -109,7 +109,6 @@ test('fresh Ego Browser refresh reconstructs the pinned runtime and retains its 
   }
   const runtimePath = join(upstream, record.runtimeArtifacts[0].file)
   assert.equal(existsSync(runtimePath), true, 'the pinned upstream archive already contains the SDK runtime')
-  // The immutable upstream archive owns the old file; the patch replaces its bytes.
   const manifestPath = join(upstream, 'package.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   for (const patch of [...record.patches].reverse()) {
@@ -117,7 +116,8 @@ test('fresh Ego Browser refresh reconstructs the pinned runtime and retains its 
     const peer = /^Set (\S+) peer range from (.+) to .+\.$/u.exec(patch)
     if (peer) manifest.peerDependencies[peer[1]] = peer[2]
   }
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  // The upstream manifest ends at the closing brace. Its exact bytes enter the tree hash.
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
   assert.equal(hashExternalSnapshot(upstream), record.upstreamTreeSha256)
   rmSync(join(upstream, 'YOURBUDDY_UPSTREAM.json'))
   const archivePath = join(desktop, 'upstream.tar.gz')
@@ -132,7 +132,7 @@ test('fresh Ego Browser refresh reconstructs the pinned runtime and retains its 
     only: ['ego-browser'],
     fetchImpl: async (url) => {
       requests.push(url)
-      if (url === 'https://api.github.com/repos/Fisfzy/dsh-ego-browser/branches/master') {
+      if (url === 'https://api.github.com/repos/omdsh-dev/dsh-ego-browser/branches/master') {
         return new Response(JSON.stringify({ commit: { sha: record.commit } }))
       }
       assert.equal(url, record.source)
@@ -143,7 +143,7 @@ test('fresh Ego Browser refresh reconstructs the pinned runtime and retains its 
 
   assert.equal(updates.length, 1)
   assert.deepEqual(requests, [
-    'https://api.github.com/repos/Fisfzy/dsh-ego-browser/branches/master',
+    'https://api.github.com/repos/omdsh-dev/dsh-ego-browser/branches/master',
     record.source,
   ])
   assert.equal(hashExternalSnapshot(snapshot), treeSha256)
@@ -160,7 +160,7 @@ test('fresh Ego Browser refresh reconstructs the pinned runtime and retains its 
   archive = readFileSync(archivePath)
   const pendingRecord = `${JSON.stringify({ ...refreshed, sourcePatches: [] }, null, 2)}\n`
   writeFileSync(recordPath, pendingRecord)
-  await assert.rejects(refreshProductPlugins(options), /runtime artifact changed for ego-browser-v2/u)
+  await assert.rejects(refreshProductPlugins(options), /runtime artifact changed for dsh-ego-browser/u)
   assert.equal(hashExternalSnapshot(snapshot), treeSha256)
   assert.equal(readFileSync(recordPath, 'utf8'), pendingRecord)
 })

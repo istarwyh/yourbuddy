@@ -344,7 +344,10 @@ mod tests {
             }
         };
         ensure_download(
-            &reqwest::Client::builder().no_proxy().build().unwrap(),
+            &network_proxy::loopback_client_builder()
+                .unwrap()
+                .build()
+                .unwrap(),
             &url,
             &cached,
             &store,

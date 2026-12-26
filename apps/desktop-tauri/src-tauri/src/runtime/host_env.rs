@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn accepts_engine_range_and_rejects_older_node() {
         assert!(node_version_compatible("v24.9.0"));
-        assert!(node_version_compatible("24.22.3"));
+        assert!(node_version_compatible("24.24.0"));
         assert!(!node_version_compatible("v24.8.9"));
         assert!(!node_version_compatible("v22.19.0"));
         assert!(node_version_compatible("v25.0.0-nightly"));

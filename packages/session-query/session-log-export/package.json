@@ -43,7 +43,7 @@
   "dependencies": {
     "@deepseek-ai/dsh-session-format": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.4",
     "@deepseek-ai/dsh-brand": "workspace:*"
   },
   "peerDependencies": {

@@ -10,17 +10,17 @@
   "license": "MIT",
   "dependencies": {
     "@deepseek-ai/dsh-plugin-market-index": "workspace:*",
-    "commander": "^15.0.0",
-    "hosted-git-info": "^9.0.3",
-    "resolve.exports": "^2.0.3",
-    "semver": "^7.8.5",
-    "tar": "^7.5.22",
-    "yaml": "^2.9.0"
+    "commander": "^15.1.0",
+    "hosted-git-info": "^10.1.1",
+    "resolve.exports": "^2.0.4",
+    "semver": "^7.8.6",
+    "tar": "^7.5.24",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-package-manifest": "workspace:*",
-    "@types/hosted-git-info": "^3.0.5",
+    "@types/hosted-git-info": "^10.1.0",
     "@types/semver": "^7.8.0",
-    "tsx": "^4.22.4"
+    "tsx": "^4.23.16"
   }
 }
