@@ -68,13 +68,14 @@ function egoRefreshFixture(t) {
   return { desktop, product, snapshot, repository, recordPath, recordBytes, record, treeSha256 }
 }
 
-test('Ego Browser source patch replays once and same-commit refresh stays unchanged on repeated runs', async (t) => {
+test('Ego Browser source patches replay once and same-commit refresh stays unchanged on repeated runs', async (t) => {
   const { desktop, product, snapshot, repository, recordPath, recordBytes, record, treeSha256 } = egoRefreshFixture(t)
-  const patch = 'patches/ego-browser-login-import.patch'
-  execFileSync('git', ['apply', '--reverse', '--whitespace=error-all', join(product, patch)], { cwd: snapshot })
-  const sourcePatches = applySourcePatches(snapshot, product, [patch])
-  assert.deepEqual(record.sourcePatches, sourcePatches)
-  assert.equal(record.patches.some(entry => entry.file === patch), false)
+  const patches = ['patches/ego-browser-login-import.patch', 'patches/ego-browser-tool-state.patch']
+  for (const patch of patches.toReversed()) {
+    execFileSync('git', ['apply', '--reverse', '--whitespace=error-all', join(product, patch)], { cwd: snapshot })
+  }
+  assert.deepEqual(record.sourcePatches, applySourcePatches(snapshot, product, patches))
+  assert.equal(record.patches.some(entry => patches.includes(entry.file)), false)
   assert.equal(hashExternalSnapshot(snapshot), treeSha256)
   let requests = 0
 

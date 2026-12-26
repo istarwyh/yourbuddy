@@ -15,6 +15,12 @@
       "file": "patches/ego-browser-login-import.patch",
       "sha256": "52e6989c026a66a58a2289044d4c3404e94c5d52838c414fd922912db8a53f05",
       "purpose": "Apply the reviewed YourBuddy source customization before building the published artifact."
+    },
+    {
+      "id": "source-ego-browser-tool-state",
+      "file": "patches/ego-browser-tool-state.patch",
+      "sha256": "45421eeacae6dbcf42aef9bbe9036eb36504cc9a47611c9217c23b0d1cda06ec",
+      "purpose": "Apply the reviewed YourBuddy source customization before building the published artifact."
     }
   ],
   "patches": [
@@ -39,7 +45,7 @@
   ],
   "repository": "https://github.com/omdsh-dev/dsh-ego-browser",
   "license": "GPL-3.0-only",
-  "treeSha256": "5389ba4be5c975f9a32125fbd2ad1114215cc96c718ec88dd6435ac6c73c8775",
+  "treeSha256": "15d98bbb956019e59377b95667620e2a2ece9f7b0d924ff7d3b2beaca0c000e5",
   "runtimeArtifacts": [
     {
       "package": "dsh-ego-browser",

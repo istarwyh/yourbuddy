@@ -202,7 +202,8 @@
       "repository": "omdsh-dev/dsh-ego-browser",
       "branch": "master",
       "sourcePatches": [
-        "patches/ego-browser-login-import.patch"
+        "patches/ego-browser-login-import.patch",
+        "patches/ego-browser-tool-state.patch"
       ],
       "package": "dsh-ego-browser",
       "destination": "ego-browser",

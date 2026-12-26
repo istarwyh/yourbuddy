@@ -1,0 +1,49 @@
+diff --git a/lib/index.js b/lib/index.js
+index 234b921b0f..66b5592e6c 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -4405,7 +4405,7 @@ const prefs = {
+ 	viewportHeight: z.number().min(0).max(2160).step(10).description("Fixed CSS viewport height for agent pages, e.g. 900. 0 = use the browser window size."),
+ 	deviceScaleFactor: z.number().min(0).max(4).step(.25).description("Device pixel ratio for the fixed viewport. 0 = the browser default.")
+ };
+-const volatilePrefs = Object.fromEntries(Object.entries(prefs).map(([key, field]) => [key, field.volatile()]));
++const volatilePrefs = Object.fromEntries(Object.entries(prefs).map(([key, field]) => [key, key === "toolProfile" ? field : field.volatile()]));
+ const Config$1 = z.object({
+ 	...volatilePrefs,
+ 	/** Optional Node-executable runtime script (not the official .exe). */
+@@ -9331,7 +9331,7 @@ function registerActionTools(ctx, cfg, reg) {
+ 				render: renderEgoToolText
+ 			},
+ 			timeoutMs: TOOL_TIMEOUT_MS,
+-			execute: async (args, exec) => {
++			execute: (args, exec) => withEgoLock(async () => {
+ 				const sessionId = callingSessionId(exec);
+ 				pendingSessionId = sessionId;
+ 				try {
+@@ -9354,7 +9354,7 @@ function registerActionTools(ctx, cfg, reg) {
+ 				} finally {
+ 					pendingSessionId = void 0;
+ 				}
+-			},
++			}),
+ 			presentCall: (args) => ({
+ 				card: "generic",
+ 				title: toolCallTitle("ego_cli", args),
+@@ -9854,7 +9854,7 @@ function registerHelpAndDoctor(ctx, cfg, reg) {
+ 				render: renderEgoToolText
+ 			},
+ 			timeoutMs: TOOL_TIMEOUT_MS,
+-			execute: async (args, exec) => {
++			execute: (args, exec) => withEgoLock(async () => {
+ 				const sessionId = callingSessionId(exec);
+ 				pendingSessionId = sessionId;
+ 				try {
+@@ -9884,7 +9884,7 @@ function registerHelpAndDoctor(ctx, cfg, reg) {
+ 				} finally {
+ 					pendingSessionId = void 0;
+ 				}
+-			},
++			}),
+ 			presentCall: (args) => ({
+ 				card: "generic",
+ 				title: toolCallTitle("ego_script", args),
