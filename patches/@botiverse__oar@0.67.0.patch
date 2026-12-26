@@ -161,3 +161,48 @@ index 950c138..792f057 100644
              }
          }
          return { kind: "unsupported", reason: `${readiness.join(" ")} failed` };
+diff --git a/dist/shared/acp/terminal.js b/dist/shared/acp/terminal.js
+index 864312faae86bcf3b0edddcd571fc742025fbcf1..72e3b7c313a1fa5bd6f38f7a7a76344ebf40071a 100644
+--- a/dist/shared/acp/terminal.js
++++ b/dist/shared/acp/terminal.js
+@@ -3,7 +3,7 @@
+ import { randomUUID } from "node:crypto";
+ import path from "node:path";
+ import { StringDecoder } from "node:string_decoder";
+-import spawn from "cross-spawn";
++import { spawn } from "cross-spawn";
+ import { OWN_PROCESS_GROUP, signalProcessGroup, trackOwnedProcess } from "../executable/index.js";
+ const DEFAULT_OUTPUT_LIMIT = 4 * 1024 * 1024;
+ const MAX_OUTPUT_LIMIT = 16 * 1024 * 1024;
+diff --git a/dist/shared/executable/isolated.js b/dist/shared/executable/isolated.js
+index 262ecf00b334dec7623dc52ff5c7cd58c5de8872..bd87a1c26f901ffe866b1f380653c1965d557b49 100644
+--- a/dist/shared/executable/isolated.js
++++ b/dist/shared/executable/isolated.js
+@@ -1,4 +1,4 @@
+-import spawn from "cross-spawn";
++import { spawn } from "cross-spawn";
+ import { killGraceMs, killProcessTree, OWN_PROCESS_GROUP, signalProcessGroup, trackOwnedProcess } from "./process.js";
+ import { windowsSpawnTarget } from "./windows-shim.js";
+ const OUTPUT_LIMIT = 1024 * 1024;
+diff --git a/dist/shared/executable/process.js b/dist/shared/executable/process.js
+index faabfa4bc1f8a2d33d2d1d14dd9c61e951b58072..881c6d91fa5317c8c00d32c576e084ff3ed578d2 100644
+--- a/dist/shared/executable/process.js
++++ b/dist/shared/executable/process.js
+@@ -1,5 +1,5 @@
+ import { execFile } from "node:child_process";
+-import spawn from "cross-spawn";
++import { spawn } from "cross-spawn";
+ import { StringDecoder } from "node:string_decoder";
+ import { nativeError, spawnChecked, spawnFailure, StderrTail } from "./diagnostics.js";
+ import { trackOwnedProcess } from "./ownership.js";
+diff --git a/dist/shared/login.js b/dist/shared/login.js
+index 60e49b6225e38d621b2d5c87ffe1fbfdde6967f2..d177350d485495b741902047d6bcf8355fde193a 100644
+--- a/dist/shared/login.js
++++ b/dist/shared/login.js
+@@ -1,5 +1,5 @@
+ import { StringDecoder } from "node:string_decoder";
+-import spawn from "cross-spawn";
++import { spawn } from "cross-spawn";
+ import { killGraceMs, killProcessTree, OWN_PROCESS_GROUP, signalProcessGroup, trackOwnedProcess } from "./executable/index.js";
+ import { locateExecutable } from "./installation.js";
+ import { releaseVersion, versionAtLeast } from "./update.js";
