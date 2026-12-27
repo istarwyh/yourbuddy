@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/releases/yourbuddy-electron-v0.5.4/README.md
+/yourbuddy-desktop-0-5-4:
+  en: e54d3487a6546ed0
+  zh: 5c9bae80e6a5c1a0
+/yourbuddy-desktop-0-5-4/user-notes:
+  en: de605a04673cee22
+  zh: e867d12c1ff03e23
+/yourbuddy-desktop-0-5-4/verification:
+  en: 41b4abac5cf2da8c
+  zh: 65b97e99d71e3925
+/yourbuddy-desktop-0-5-4/source-and-publication:
+  en: 8d7bd8b76607b7b1
+  zh: d8f39ff3710c852f
