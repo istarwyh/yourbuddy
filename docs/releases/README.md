@@ -10,6 +10,7 @@ Add the newest release first after its archive exists in the tagged commit. Link
 
 | Release | Channel | User notes | Verification archive | Product status |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.4](yourbuddy-electron-v0.5.4/README.md) | YourBuddy Electron Desktop | Included | Native Ego Lite, installer, Chrome fallback, plugin source and signed offer | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.3](yourbuddy-electron-v0.5.3/README.md) | YourBuddy Electron Desktop | Included | Agent Browser settings, plugin source, installation and signed offer | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.2](yourbuddy-electron-v0.5.2/README.md) | YourBuddy Electron Desktop | Included | Side conversations, six defaults, native helper and update offer | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.1](yourbuddy-electron-v0.5.1/README.md) | YourBuddy Electron Desktop | Included | Shared session home, installed DMG and update offer | Single Apple Silicon DMG |

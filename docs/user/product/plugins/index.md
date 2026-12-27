@@ -29,7 +29,7 @@ When the window is wider than 768 pixels, the first task tree in each conversati
 |---|---|
 | [Codex Auth](codex-auth.md) | Connect existing accounts to models, search, and images |
 | [Better Sidebar](better-sidebar.md) | Use files, terminals, previews, differences, tasks, and plugin pages in the primary workbench |
-| [Ego Browser](ego-browser.md) | Operate a real browser with a live view and human takeover |
+| [Ego Browser](ego-browser.md) | Follow the agent in Ego Lite with your existing sign-ins or use a separate Chrome profile |
 | [Claude Design](../../../../apps/desktop-tauri/product/claude-design-adapter/README.md) | Create an unsent Design draft and open artifacts in the managed in-app editor |
 | [Context Doctor](context-doctor.md) | Understand context costs, duplicates, and shadowed skills |
 | Context Insights (`dsh-context`) | See context composition and usage across sessions |

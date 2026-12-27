@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -110,6 +110,23 @@ let electron
 let signIn
 try {
   if (values['sign-in']) signIn = await startSignInFixture(shared)
+  if (upgradeFrom === '0.5.3') {
+    // Exercise the previous local adapter settings through Cordis without installing its script.
+    const profileDir = join(shared, 'dsh-home/profiles/desktop')
+    await mkdir(profileDir, { recursive: true })
+    const oldScript = join(await realpath(shared), 'dsh-home/ego-lite/ego-cli.mjs')
+    await appendFile(join(profileDir, 'cordis.patch.yml'), [
+      '- id: ego-browser',
+      '  name: dsh-ego-browser',
+      '  config:',
+      '    egoBin: ' + JSON.stringify(oldScript),
+      '    residentExecutor: false',
+      '    disableFrameRelay: true',
+      '    idleTimeoutMin: 0',
+      '    isolateSpaces: false',
+      '',
+    ].join('\n'))
+  }
   electron = await launch()
   const { activeData, dshHome } = await electron.evaluate(({ app }) => ({
     activeData: app.getPath('userData'), dshHome: process.env.DSH_HOME,

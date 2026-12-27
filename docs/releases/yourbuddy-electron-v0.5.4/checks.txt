@@ -1,0 +1,42 @@
+YourBuddy Desktop 0.5.4    macOS 27.3 arm64    2026-12-27 Asia/Shanghai
+Source d75b0475039bbac1b46e3a3d5f1d9e34625bf328
+DSH 42235f1263a2e7bd2e07617d27f498dcbb77a261
+Commands use placeholders for checkout, installer and Playwright locations.
+
+node --test apps/desktop-yourbuddy/product/ego-lite*.test.mjs
+Exit 0. 12 passed, 0 skipped.
+
+node apps/desktop-yourbuddy/build.mjs --upstream <DSH> --version 0.5.4 --dmg --refresh-product
+Exit 0. The packaged app passed codesign --verify --deep --strict.
+hdiutil verify <DMG>
+Exit 0. Image checksum valid.
+
+Packaged Host integration, two temporary desktop profiles, no provider calls.
+Both runs exited 0. Each served a different loopback page with a random button label.
+Call order: ego_navigate, ego_snapshot, ego_click, ego_snapshot, ego_status.
+Native: simulated 0.5.3 adapter settings in a temporary profile with the old local script absent.
+The initial build selected the missing file. Retest passed with the packaged bridge.
+The registered CLI forwarded to existing Ego Lite. bin/yourbuddy/bridge.mjs, available=true.
+Matching per-click result read via the native CLI in the seeded space. No Chrome profile created.
+Fallback: simulated CLI exit 74. runtime/ego-linux/bin/ego-browser.mjs, available=true.
+Temporary Chrome profile verified against the running browser. Test instance stopped.
+
+node apps/desktop-yourbuddy/smoke-install.mjs <DMG> <Playwright> --after-update 0.5.3 --sign-in --media-desk
+Exit 0. Verified the app ID and signature, loopback authorization, simulated upgrade boot acknowledgement, six defaults, browser settings, terminal, saved draft and cold restart.
+
+pnpm run build         exit 0, 10 gates passed
+pnpm run hygiene       exit 0, 25 gates passed
+pnpm run lint          exit 0
+pnpm website:check     exit 0, 73 tests passed, 63 product pages checked
+
+Update signature read with the production public key
+0.5.2 -> 0.5.4
+0.5.3 -> 0.5.4
+0.5.4 -> no update
+0.5.5 -> no update
+
+Ego Browser 0.18.0 source archive SHA-256
+317d59b555f242ac02c561b3379c6ef4b2b419d6ba6074e2f2314a7fe2eeae15
+shasum -a 256 -c SHA256SUMS and node pack.mjs in the extracted source
+Exit 0. 272 checksums passed. Rebuilt plugin SHA-256 matched release input
+09f3352e32f6937aa2741301a593f7b7208afc20a6209b8df50bb1d2ffe80301

@@ -29,7 +29,7 @@ DMG 内置下列插件、编码与内容创作预设、番茄钟和 Codex 子代
 |---|---|
 | [Codex Auth](codex-auth.zh.md) | 将已有账号连接到模型、搜索与图片能力 |
 | [Better Sidebar](better-sidebar.zh.md) | 在主工作区使用文件、终端、预览、差异、任务与插件页面 |
-| [Ego Browser](ego-browser.zh.md) | 通过实时画面和人工接管操作真实浏览器 |
+| [Ego Browser](ego-browser.zh.md) | 在 Ego Lite 窗口中查看智能体操作并沿用登录状态，或使用独立的 Chrome 配置文件 |
 | [Claude Design](../../../../apps/desktop-tauri/product/claude-design-adapter/README.zh.md) | 创建未发送的 Design 草稿，并在应用内托管编辑器打开产物 |
 | [Context Doctor](context-doctor.zh.md) | 理解上下文成本、重复内容与被遮蔽技能 |
 | 上下文洞察（`dsh-context`） | 跨会话查看上下文组成与用量 |
