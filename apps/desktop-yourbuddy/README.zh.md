@@ -27,6 +27,10 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 
 ## 默认插件
 
+升级会替换整个应用。项目偏好写入工作区的 `AGENTS.md`。如需定制公众号发布技能，将 `SKILL.md` 及配套命令行脚本放在项目根目录的 `.agents/skills/wechat-publisher/`。编码和内容创作两种预设在该项目中都会加载这份技能。片库的草稿按钮直接调用内置脚本。
+
+修改通用发布技能时，同步更新 [Oil Creator 快照](../desktop-tauri/product/oil-creator/skills/)、[刷新补丁](../desktop-tauri/product/patches/oil-creator-yourbuddy.patch)和[来源记录](../desktop-tauri/product/oil-creator/YOURBUDDY_UPSTREAM.json)中的补丁与目录哈希。构建时会比对应用中的技能指令、快照和补丁重放结果，复用预构建包时也会检查。发布前再按指定提交核对挂载的 DMG。
+
 [官方插件清单](product/official-bundles.mjs)同时用于桌面配置档的默认启用项与组件诊断。[Better Sidebar 适配器](product/sidebar.mjs)按侧边对话包名查询当前固定版本的插件管理器。[插件清单补丁](patches/99d-sidechat-plugin-list.patch)让用户在插件页管理侧边对话。已有随包副本时直接复用，缺包时保留管理器返回的安装目标。修改清单或升级 DSH 时，请核对[插件前提](../../docs/user/product/plugins/index.zh.md)和[配置档升级行为](../../docs/tech/202612/local-validation.zh.md)。
 
 新建桌面配置档默认启用自动电脑操作。[配置档更新逻辑](patches/60-product-profile-reconciliation.patch)将旧插件的启用状态迁移到内置的自动电脑操作开关。已关闭的插件仍保持关闭。可在**插件 → 内置插件配置**中调整。

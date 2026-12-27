@@ -27,6 +27,10 @@ The build compiles [the swap helper](update/Swap.swift) into `Contents/Resources
 
 ## Default plugins
 
+Updates replace the whole application. Keep project preferences in the workspace’s `AGENTS.md`. For a project-specific publishing skill, put `SKILL.md` and its CLI in `.agents/skills/wechat-publisher/` under the project root. Coding and Content creation load that copy for the project. The Library’s draft button runs the bundled CLI directly.
+
+For a shared publishing skill change, update the [Oil Creator snapshot](../desktop-tauri/product/oil-creator/skills/), the [refresh patch](../desktop-tauri/product/patches/oil-creator-yourbuddy.patch) and the patch and tree hashes in [the source record](../desktop-tauri/product/oil-creator/YOURBUDDY_UPSTREAM.json). The build compares the packaged skill instructions with both the snapshot and the replayed patch, including when reusing prepared packages. Publication repeats the comparison on the mounted DMG using the selected commit.
+
 [The official bundle list](product/official-bundles.mjs) supplies both the desktop profile defaults and the component diagnostics. The [Better Sidebar adapter](product/sidebar.mjs) queries the pinned plugin manager with the side conversation package name. The [plugin list patch](patches/99d-sidechat-plugin-list.patch) adds a switch for side conversations on the Plugins page. The adapter reuses the bundled copy when available and retains the install target for missing packages. Check [plugin prerequisites](../../docs/user/product/plugins/index.md) and [profile upgrade behavior](../../docs/tech/202612/local-validation.md) when changing this list or the DSH version.
 
 Computer use is on by default for new desktop profiles. [Profile reconciliation](patches/60-product-profile-reconciliation.patch) transfers the previous plugin selection to the built-in switch. A disabled plugin stays off. Use **Plugins → Built-in plugin settings** to change it.
