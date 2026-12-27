@@ -30,7 +30,15 @@
 
 [Ego Browser 源码包](yourbuddy-0.5.4-ego-browser-0.18.0-source.tar.gz)包含插件、桌面端修改、许可证和构建说明。272 项校验全部通过。离线打包和从 TypeScript 重新编译两种方式生成的插件均与发布构建所用的插件逐字节一致。[第三方声明](../../../YOURBUDDY_NOTICES.md)
 
-[标签源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.4.zip) 包含这份档案。创建标签时，正式发布、公开下载和网站部署仍需单独核验。
+[标签源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.4.zip) 包含这份档案。
+
+## 发布后验证
+
+GitHub 已将 [0.5.4](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.4) 标为 Latest。匿名下载的 [DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.4/yourbuddy-desktop-0.5.4-mac-arm64.dmg) 与实测安装包逐字节一致，磁盘映像校验通过。匿名接口首次请求触发限流，返回 HTTP 403。额度恢复后返回 HTTP 200，公开更新签名的验证结果及适用版本与上表一致。公开标签 ZIP 内的发布说明、截图、测试记录和插件源码与[标签提交](https://github.com/istarwyh/yourbuddy/commit/0d42965b5fc0ed79891680aee9525a05adb099fe)一致，单独下载的插件源码包也与归档文件一致。
+
+[网站部署](https://github.com/istarwyh/yourbuddy/actions/runs/52067672832)完成后，已确认[中文](https://istarwyh.github.io/yourbuddy/plugins/ego-browser/)和[英文](https://istarwyh.github.io/yourbuddy/en/plugins/ego-browser/)指南均已显示 Ego Lite 安装选项。两种语言的下载页和版本页均指向 GitHub Latest。
+
+回退到 Chrome 时，测试中原先关闭的「Agent 浏览器」页签未自动打开。手动打开后，在配置的共享测试空间中看到了点击后的页面标题。Host 已在打开预览前完成网页操作。
 
 未验证全新安装后的首次设置。未让新用户完成账号设置、导入凭据或调用付费模型。模拟升级确认未覆盖真实设备的在线升级。本次发布不含 Intel Mac、Windows 和 Linux。
 
