@@ -99,7 +99,8 @@ export async function verifyExtensions(page, home, app = join(home, 'YourBuddy D
       codex: auth.status.available && catalog.groups.some(group => group.id === 'openai-codex' && group.models.length > 0),
       doctor: doctor.ok && doctor.report.receipt.agentsFiles.some(file => file.path.endsWith('/AGENTS.md') && file.bytes === bytes && file.tokens > 0),
       insights: overview.ok && Number.isInteger(overview.value.summary.sessions) && skills.value.skills.length > 0,
-      browser: browser.workerOk && spaces.ok && Array.isArray(spaces.spaces) && preferences.value.config.idleTimeoutMin === 7,
+      browser: browser.frameRelay === false && spaces.frameRelay === false && spaces.browserPending === true &&
+        spaces.spaces.length === 0 && preferences.value.config.idleTimeoutMin === 7,
       harbor: switched.value.reloaded && harbor.value.config.projectRoot === project && harbor.value.checks.harborDsh.status === 'ok',
       marketplace: market.installState.message === 'refreshed' && market.inventory.packages.some(row =>
         row.name === 'dsh-ego-browser' && row.version && row.bundle && !row.managed),

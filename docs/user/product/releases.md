@@ -10,7 +10,7 @@ Install from a single DMG. Builds with **Check for Updates** download future ver
 
 ## How do I check my plugins after upgrading?
 
-Open [Agent Browser](plugins/ego-browser.md) in **Settings** to select an installed browser and set its idle timeout. Ask the agent to open a public page, then follow the session in the sidebar.
+Ask the agent to open a public page. [Agent Browser](plugins/ego-browser.md) prefers Ego Lite and offers to install it if needed. Watch the page in the Ego Lite window or, when using Chrome, in the sidebar.
 
 New profiles enable six [official plugins](plugins/index.md) by default. Open **Plugins** to review permissions and charges or turn individual plugins off. If you previously disabled computer use, the upgrade keeps it off.
 
