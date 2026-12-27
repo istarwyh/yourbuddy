@@ -521,6 +521,10 @@ const workspaceSetups: Record<string, (cwd: string) => Promise<void>> = {
   async 'dsh-doc-resources'(cwd) {
     await cp(join(repoRoot, 'packages/preset/agent-preset/skills/dsh-doc'), join(cwd, '.dsh/skills/dsh-doc'), { recursive: true })
   },
+  async 'wechat-publisher'(cwd) {
+    const source = join(repoRoot, 'apps/desktop-tauri/product/oil-creator/skills/wechat-publisher')
+    await cp(source, join(cwd, '.agents/skills/wechat-publisher'), { recursive: true })
+  },
   async 'windows-acl-skill'(cwd) {
     const target = join(cwd, '.dsh', 'skills', 'diagnose-windows-sandbox-acl', 'SKILL.md')
     await mkdir(dirname(target), { recursive: true })
