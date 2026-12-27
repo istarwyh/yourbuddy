@@ -1,0 +1,11 @@
+version: 1
+scenario: wechat-publisher
+profile: headless
+composition: default
+recording: authored
+header:
+  class: skill
+environment:
+  DSH_BUNDLED_SKILL_DIR: bundled-skills
+workspace:
+  setup: wechat-publisher

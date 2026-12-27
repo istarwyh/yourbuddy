@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gt } from 'semver'
+import { verifyCreatorSkills } from '../product/creator.mjs'
 
 const repository = 'istarwyh/yourbuddy'
 const endpoint = `https://api.github.com/repos/${repository}/releases/latest`
@@ -47,8 +48,9 @@ async function measure(dmg, version) {
  * @param {string} dmg - Absolute path to the candidate image.
  * @param {string} version - Stable version from the release command.
  * @param {string} publicKey - Release public key in PEM format.
+ * @param {string} source - Commit selected for the release tag.
  */
-export async function inspectImage(dmg, version, publicKey) {
+export async function inspectImage(dmg, version, publicKey, source) {
   const volume = await mkdtemp(join(tmpdir(), 'yourbuddy-release-'))
   try {
     execFileSync('/usr/bin/hdiutil', ['attach', dmg, '-readonly', '-nobrowse', '-mountpoint', volume])
@@ -62,6 +64,7 @@ export async function inspectImage(dmg, version, publicKey) {
         throw new Error('The mounted application does not match this release')
       }
       await access(join(resources, 'yourbuddy-swap'), constants.X_OK)
+      verifyCreatorSkills(resources, source)
       const pkg = JSON.parse(execFileSync(join(contents, 'MacOS/YourBuddy Desktop'), [
         '-p', 'require("node:fs").readFileSync(process.argv[1], "utf8")', join(resources, 'app.asar/package.json'),
       ], { encoding: 'utf8', env: { ELECTRON_RUN_AS_NODE: '1', PATH: '/usr/bin:/bin' } }))
@@ -148,7 +151,7 @@ async function main() {
   const publicKey = await readFile(new URL('./public.pem', import.meta.url), 'utf8')
   if (!createPublicKey(key).equals(createPublicKey(publicKey))) throw new Error('The supplied signing key does not match public.pem')
   const source = values.commit ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  await inspectImage(dmg, version, publicKey)
+  await inspectImage(dmg, version, publicKey, source)
   const gh = (args, input) => execFileSync('gh', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] })
   console.log(publishRelease({ dmg, body, source, ...metadata }, gh))
 }

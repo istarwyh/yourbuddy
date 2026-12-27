@@ -1,6 +1,7 @@
 /** Build the pinned YourBuddy Desktop application and distribution assets. */
 
 import { prepareHarborRuntime } from './product/extensions.mjs'
+import { verifyCreatorSkills } from './product/creator.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -205,6 +206,7 @@ if (release) {
 }
 const app = join(output, 'mac-arm64', `${assembly.productName}.app`)
 run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], desktop)
+verifyCreatorSkills(join(app, 'Contents/Resources'))
 const artifacts = readdirSync(output)
 const hasImage = artifacts.some(file => file.endsWith('.dmg'))
 if (single) {
