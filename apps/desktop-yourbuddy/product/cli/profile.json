@@ -1,0 +1,9 @@
+{
+  "name": "dsh-profile-yourbuddy",
+  "private": true,
+  "type": "module",
+  "dependencies": {},
+  "dsh": {
+    "profile": { "bundles": [] }
+  }
+}

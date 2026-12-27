@@ -12,6 +12,27 @@ YourBuddy ships one Apple Silicon DMG for installation and background updates. I
 
 Starting with 0.5.1, the packaged Host and `dsh` command share `~/Library/Application Support/YourBuddy/dsh-home` with Tauri. The separate 0.5.0 directory stays on disk with its own sessions and settings. See [data directories](../../docs/tech/202612/README.md).
 
+<a id="cli"></a>
+## Install the YourBuddy CLI and Skill
+
+Run `setup` once from the app's permanent location. It links `~/.local/bin/yourbuddy` and `~/.agents/skills/yourbuddy` to the app and leaves unrelated files in place. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. Other agents with local command access can load the same `SKILL.md` through their own skill settings.
+
+```sh
+"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/yourbuddy" setup
+```
+
+Keep Desktop open. In Settings → General → YourBuddy CLI, choose Read only or Read and edit drafts. Access defaults to Off and applies to every process under the same Mac account. Inspect [available operations](../../docs/tech/202612/cli-skill.md) and select a draft ID. The last command replaces the entire script with the file contents.
+
+```sh
+yourbuddy capabilities --json
+yourbuddy describe library.set-script --json
+yourbuddy library list --json
+yourbuddy library get --id "$id" --json
+yourbuddy library set-script --id "$id" --stdin --json < script.txt
+```
+
+Run `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs` at the repository root. After packaging, run `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` with the built `.app` and the Playwright package directory.
+
 ## Build the DMG with automatic updates
 
 Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.24.0 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.

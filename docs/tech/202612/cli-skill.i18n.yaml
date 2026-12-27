@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for cli-skill.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202612/cli-skill.md
+/:
+  en: 94103e4b73ea2265
+  zh: eb7ed8289bb5aa2c
+/yourbuddy-cli-and-skill-design:
+  en: f2a9ed21301840b0
+  zh: f4ed847cef19f7d6
+/yourbuddy-cli-and-skill-design/summary:
+  en: 790519150fe32720
+  zh: 1f243a8bd2f21d1a
+/yourbuddy-cli-and-skill-design/table-of-contents:
+  en: 185828630417be26
+  zh: 6697f9dd895b1940
+/yourbuddy-cli-and-skill-design/reuse-dsh-registrations:
+  en: 49ead1c9068f1a49
+  zh: dc20e92168694dd2
+/yourbuddy-cli-and-skill-design/save-a-script-from-either-entry-point:
+  en: 6393526bb63f85f6
+  zh: b4cef6290315b432
+/yourbuddy-cli-and-skill-design/teach-an-agent-to-discover-operations:
+  en: 289fa0e6ddf658e8
+  zh: 65ea0e1b7a18096e
+/yourbuddy-cli-and-skill-design/acceptance-criteria:
+  en: 347de1d8df95bb08
+  zh: 197b4f04e5065006
+/yourbuddy-cli-and-skill-design/dev-note:
+  en: 8e0ae48bc83e79be
+  zh: 9aed5aa6f6e81999

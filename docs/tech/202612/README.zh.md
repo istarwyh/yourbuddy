@@ -10,7 +10,9 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 
 **只需手动下载一次 DMG。** 在 Apple Silicon Mac 上安装用 `--dmg` 构建的 YourBuddy Desktop，应用会自动检查新版，后台下载完整 DMG。Host 空闲时，正常退出会安装更新并保持应用关闭。用户也可以选择立即重启。
 
-从 0.5.1 起，Electron 应用和随包 CLI 统一使用原 Tauri 版的会话目录。已安装的 `--manual` 版本没有更新能力，需要手动覆盖安装一次 `--dmg` 版才能启用自动升级。[发行与升级](release-updates.zh.md) · [首发扩展](extensions.zh.md) · [本地验证](local-validation.zh.md)
+从 0.5.1 起，Electron 应用和随包 `dsh` 命令 统一使用原 Tauri 版的会话目录。已安装的 `--manual` 版本没有更新能力，需要手动覆盖安装一次 `--dmg` 版才能启用自动升级。[发行与升级](release-updates.zh.md) · [首发扩展](extensions.zh.md) · [本地验证](local-validation.zh.md)
+
+外部 agent 如何与桌面应用共用 DSH 能力，见 [YourBuddy CLI 与 Skill 技术方案](cli-skill.zh.md)。
 
 ## 首发构建基线
 
@@ -43,7 +45,7 @@ description: "持续跟进 DeepSeek Harness 桌面端，由 YourBuddy 统一验�
 
 保持桌面源码与 `@deepseek-ai/dsh` 版本匹配。每次发行都递增 YourBuddy 版本号，包括单独修复插件时。`istarwyh/yourbuddy` 的 GitHub Latest 指向验收后的 DMG，发行说明附带已签名的版本号、大小和 SHA-256。[更新协议](release-updates.zh.md)
 
-从 0.5.1 起，macOS 版 YourBuddy 为桌面 Host 和随包 CLI 设置相同的 `DSH_HOME`，路径为 `~/Library/Application Support/YourBuddy/dsh-home`。Tauri 和 Electron 从 `sessions` 与 `attachments` 直接读取兼容的会话和本地附件。两个版本分别使用该目录下的独立插件配置档，Tauri 使用 `profiles/web`，Electron 使用 `profiles/desktop`。
+从 0.5.1 起，macOS 版 YourBuddy 为桌面 Host 和随包 `dsh` 命令 设置相同的 `DSH_HOME`，路径为 `~/Library/Application Support/YourBuddy/dsh-home`。Tauri 和 Electron 从 `sessions` 与 `attachments` 直接读取兼容的会话和本地附件。两个版本分别使用该目录下的独立插件配置档，Tauri 使用 `profiles/web`，Electron 使用 `profiles/desktop`。
 
 在 `~/Library/Application Support/YourBuddy Desktop/` 下，`electron-user-data` 继续存放原生设置、浏览器数据和升级状态。`DSH_AGENTS_HOME` 仍指向这里的 `agents-home`。0.5.0 的独立 `dsh-home` 保留在原处。桌面应用不合并其中的数据，也不列出其中的会话。回滚只恢复应用包，两个目录都保留最新状态。
 

@@ -23,6 +23,12 @@ const messages = {
     'components.reading': 'Reading component status…',
     'lifecycle.description': 'Restart to apply settings or manage the bundled dsh command for YourBuddy Desktop.',
     'lifecycle.cli.action': 'Manage dsh command',
+    'cli.title': 'YourBuddy CLI',
+    'cli.access': 'Allow local agents and other processes under this Mac account to access the Library while YourBuddy is running.',
+    'cli.off': 'Off',
+    'cli.read': 'Read only',
+    'cli.write': 'Read and edit drafts',
+    'cli.error': 'Could not save CLI access. Try again.',
     'proxy.description': 'Set a proxy for the desktop, Host and plugins. Save to restart YourBuddy.',
     'proxy.ca.hint': 'Add a PEM root certificate for the Node Host and its plugins. Chromium uses the macOS Keychain.',
     help: 'YourBuddy Help',
@@ -40,6 +46,12 @@ const messages = {
     'components.reading': '正在读取组件状态…',
     'lifecycle.description': '重启以应用设置，或管理 YourBuddy Desktop 自带的 dsh 终端命令。',
     'lifecycle.cli.action': '管理 dsh 命令',
+    'cli.title': 'YourBuddy CLI',
+    'cli.access': '允许当前 Mac 账户下的本地智能体及其他进程在 YourBuddy 运行时访问片库。',
+    'cli.off': '关闭',
+    'cli.read': '只读',
+    'cli.write': '读取和编辑稿件',
+    'cli.error': '无法保存 CLI 权限，请重试。',
     'proxy.description': '为桌面端、私有 Host 和插件设置网络代理。保存后会重启 YourBuddy。',
     'proxy.ca.hint': '为 Node Host 和插件添加 PEM 格式的根证书。Chromium 使用 macOS 钥匙串中的证书。',
     help: 'YourBuddy 帮助',
@@ -47,6 +59,39 @@ const messages = {
     firstUse: '在中间工作台打开文件、终端或片库，拖动分隔条调整对话宽度。按 ⌥⌘B 收起工作台，让对话占满窗口，再按一次恢复。',
     connection: '断网时仍可浏览文件和使用番茄钟。发送消息前，请在设置中连接模型。',
   },
+}
+
+function CliAccess({ scope, t }) {
+  const snapshot = useSyncExternalStore(listener => scope.subscribe(listener), () => scope.getSnapshot())
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const save = async value => {
+    setSaving(true)
+    setFailed(false)
+    try {
+      const saved = await scope.mutate([{ op: 'set', path: ['cliAccess'], value }])
+      setFailed(!saved)
+    } catch (error) {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <section className="dpw-card">
+      <div className="dpw-heading">
+        <div className="dpw-title">{t('cli.title')}</div>
+        <div className="dpw-description">{t('cli.access')}</div>
+      </div>
+      <select className="dpw-button" aria-label={t('cli.title')} disabled={saving || !snapshot.value}
+        value={snapshot.value?.cliAccess ?? 'off'} onChange={event => save(event.target.value)}>
+        <option value="off">{t('cli.off')}</option>
+        <option value="read">{t('cli.read')}</option>
+        <option value="write">{t('cli.write')}</option>
+      </select>
+      {failed && <div role="alert" className="dpw-hint">{t('cli.error')}</div>}
+    </section>
+  )
 }
 
 function DesktopActions({ t }) {
@@ -190,6 +235,10 @@ export function apply(ctx) {
     inject: () => ({ scope, readLocale }),
   }, BrandSettingsRow))
   if (window.yourBuddyDesktop) {
+    ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+      name: 'settings.general.item', id: 'yourbuddy-cli', order: 38, locale,
+      inject: () => ({ scope }),
+    }, CliAccess))
     ctx.effect(() => observeSessionAttention(ctx), 'YourBuddy session attention')
     ctx.effect(trackStarts, 'YourBuddy timer starts')
     const started = Math.round(performance.now())

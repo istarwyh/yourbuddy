@@ -10,7 +10,9 @@ English | [中文](README.zh.md)
 
 **Download one DMG once.** Install the `--dmg` edition of YourBuddy Desktop on an Apple Silicon Mac. It checks for new releases and downloads the complete DMG in the background. When the Host is idle, normal quit installs the update and leaves the app closed. Users can also choose to restart immediately.
 
-Starting with 0.5.1, the Electron app and bundled CLI use the original Tauri session directory. An existing `--manual` installation has no updater. Install the `--dmg` edition over that copy once to enable updates. [Release and update design](release-updates.md) · [Launch extensions](extensions.md) · [Local verification](local-validation.md)
+Starting with 0.5.1, the Electron app and bundled `dsh` command use the original Tauri session directory. An existing `--manual` installation has no updater. Install the `--dmg` edition over that copy once to enable updates. [Release and update design](release-updates.md) · [Launch extensions](extensions.md) · [Local verification](local-validation.md)
+
+See [YourBuddy CLI and Skill design](cli-skill.md) for how external agents and the App share DSH capabilities.
 
 ## First-release build inputs
 
@@ -43,7 +45,7 @@ Publish one Apple Silicon DMG for installation, background updates and recovery.
 
 Keep Desktop and `@deepseek-ai/dsh` versions matched. Increase the YourBuddy release version with every change, including plugin fixes. GitHub Latest in `istarwyh/yourbuddy` points to the qualified DMG and the release notes carry its signed version, size and SHA-256. [Update protocol](release-updates.md)
 
-Starting with 0.5.1, YourBuddy Desktop on macOS sets `DSH_HOME` to `~/Library/Application Support/YourBuddy/dsh-home` for both the desktop Host and bundled CLI. Tauri and Electron read compatible sessions and local attachments in place from `sessions` and `attachments`. Each edition uses its own plugin profile under that root, `profiles/web` for Tauri and `profiles/desktop` for Electron.
+Starting with 0.5.1, YourBuddy Desktop on macOS sets `DSH_HOME` to `~/Library/Application Support/YourBuddy/dsh-home` for both the desktop Host and bundled `dsh` command. Tauri and Electron read compatible sessions and local attachments in place from `sessions` and `attachments`. Each edition uses its own plugin profile under that root, `profiles/web` for Tauri and `profiles/desktop` for Electron.
 
 Under `~/Library/Application Support/YourBuddy Desktop/`, `electron-user-data` retains native settings, browser data and update state. `DSH_AGENTS_HOME` still points to `agents-home` there. The separate 0.5.0 `dsh-home` stays on disk. The desktop app leaves those sessions out of the list and keeps the two datasets separate. App rollback restores only the bundle and leaves both directories in their latest state.
 

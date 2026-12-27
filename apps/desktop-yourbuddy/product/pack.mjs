@@ -129,6 +129,7 @@ async function prepareWorkbenchClient(directory) {
     peerDependencies: {
       '@deepseek-ai/schemastery': readJson(join(upstream, 'vendor/schemastery/package.json')).version,
       '@deepseek-ai/dsh-http-proxy': hostVersion,
+      '@deepseek-ai/dsh-tools': hostVersion,
     },
     license: 'MIT',
     type: 'module',

@@ -49,6 +49,63 @@
 +	env.VIDEO_PUBLISHER_V2_EGO_COMMAND ??= egoPath;
  	const path = env.PATH ?? env.Path ?? "";
  	env.PATH = `${dirname(egoPath)}${delimiter}${path}`;
+@@ -3602,4 +3610,6 @@
+ 	cachedEnabledPlatforms;
+ 	catalogRevision = 0;
++	scriptEditors = new Map();
++	scriptShutdown = new AbortController();
+ 	watchClose;
+ 	watchedRoot;
+@@ -3621,4 +3631,5 @@
+ 		});
+ 		ctx.effect(() => async () => {
++			this.scriptShutdown.abort();
+ 			this.stopWatch();
+ 			this.stopExportWaiters();
+@@ -4049,9 +4060,41 @@
+ 		return this.getContent({ id: request.id }, signal);
+ 	}
++	// One pending Remote call per dirty editor. Disconnect and plugin disposal also release it.
++	async *holdScriptEdit({ id, text }, signal) {
++		const lifetime = AbortSignal.any([signal, this.scriptShutdown.signal]);
++		lifetime.throwIfAborted();
++		this.scriptEditors.set(lifetime, id);
++		try {
++			const item = await this.find(id);
++			if (!item || await readScript(item.folderPath) !== text) {
++				throw new Error("The script changed. Reload the draft before saving.");
++			}
++			lifetime.throwIfAborted();
++			yield {};
++			if (!lifetime.aborted) await new Promise(resolve => lifetime.addEventListener("abort", resolve, { once: true }));
++		} finally {
++			this.scriptEditors.delete(lifetime);
++		}
++	}
++	isScriptEditing(id) {
++		return Array.from(this.scriptEditors.values()).includes(id);
++	}
+ 	async setScript(request, signal) {
+ 		signal.throwIfAborted();
+-		const item = await this.find(request.id);
++		const { libraryRoot, items } = await this.scanned();
++		const item = items.find((candidate) => candidate.id === request.id);
+ 		if (item === void 0) throw new Error(`content not found: ${request.id}`);
+-		await writeScript(item.folderPath, request.text);
++		await withOverlayLock(this.dataDir, async () => {
++			signal.throwIfAborted();
++			const overlay = await loadOverlay(this.dataDir);
++			if ((overlay.libraryRoot ?? this.libraryRoot) !== libraryRoot) {
++				throw Object.assign(new Error("The Library root changed."), { code: "CONFLICT" });
++			}
++			if (this.ctx.invocation?.peer.principal.kind === "yourbuddy-cli" && this.isScriptEditing(request.id)) {
++				throw Object.assign(new Error("The Library editor has unsaved changes."), { code: "CONFLICT" });
++			}
++			await writeScript(item.folderPath, request.text);
++			this.invalidateCatalog();
++		});
+ 		return this.getContent({ id: request.id }, signal);
+ 	}
 --- a/lib/client.js
 +++ b/lib/client.js
 @@ -6,5 +6,5 @@
@@ -58,7 +115,13 @@
 +		let _deepseek_ai_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives/client");
  		let react_jsx_runtime = require("react/jsx-runtime");
  		//#region node_modules/.pnpm/zod@4.4.3/node_modules/zod/v4/core/core.js
-@@ -4970,7 +4970,7 @@
+@@ -4613,4 +4613,5 @@
+ 				invocation("preparePublish", preparePublishRequestSchema, preparePublishResultSchema),
+ 				invocation("syncPublish", syncPublishRequestSchema, syncPublishResultSchema),
++				{ ...invocation("holdScriptEdit", setScriptRequestSchema, emptyObjectSchema), mode: "stream" },
+ 				invocation("setScript", setScriptRequestSchema, contentDetailSchema),
+ 				invocation("openSubtitlePreview", idRequestSchema, subtitlePreviewResultSchema),
+@@ -4970,7 +4971,7 @@
  		/** Reveal one Host workspace path through the current Session remote. */
  		async function revealWorkspacePath(ctx, path) {
 -			const remote = ctx.get("remote.session");
@@ -69,28 +132,33 @@
 +			const answer = await remote.open({
  				path,
  				action: "reveal"
-@@ -5366,5 +5366,5 @@
+@@ -5366,5 +5367,5 @@
  								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
  									type: "button",
 -									className: "iconButton",
 +									className: "searchButton",
  									"aria-label": t("toolbar.refresh"),
  									"aria-busy": refreshing,
-@@ -5380,5 +5380,5 @@
+@@ -5380,5 +5381,5 @@
  								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
  									type: "button",
 -									className: "iconButton",
 +									className: "searchButton",
  									"aria-label": t("toolbar.create.aria"),
  									onClick: () => {
-@@ -5670,5 +5670,5 @@
+@@ -5666,9 +5667,9 @@
+ 			});
+ 		}
+-		function ContentInspector({ t, useSessions, ready, getContent, getCoverThumb, getVideoPlayback, getArticleMedia, getSubtitleText, getSettings, markReadyToRecord, bindStudio, openStudio, setPublish, preparePublish, syncPublish, startSubtitleGenerate, startSubtitleBurn, startCoverGenerate, setScript, pickDirectory, openSubtitlePreview, openPath, closeDetails }) {
++		function ContentInspector({ t, useSessions, ready, getContent, getCoverThumb, getVideoPlayback, getArticleMedia, getSubtitleText, getSettings, markReadyToRecord, bindStudio, openStudio, setPublish, preparePublish, syncPublish, startSubtitleGenerate, startSubtitleBurn, startCoverGenerate, holdScriptEdit, setScript, pickDirectory, openSubtitlePreview, openPath, closeDetails }) {
+ 			const [selectedId] = useSelectedContentId();
  			const selectionGuard = (0, react.useRef)(new SelectionGuard(selectedId));
  			selectionGuard.current.update(selectedId);
 -			const currentSessionId = useSessions((sessions) => sessions.current);
 +			const currentSessionId = useSessions(({ byId }) => Object.values(byId).find(item => (item.retainedBy.mainView ?? 0) > 0)?.id);
  			const previousSessionId = (0, react.useRef)(currentSessionId);
  			const libraryEpoch = useLibraryEpoch();
-@@ -5830,25 +5830,26 @@
+@@ -5830,25 +5831,28 @@
  				libraryEpoch
  			]);
 -			(0, react.useEffect)(() => {
@@ -120,7 +188,7 @@
 +				if (!edit || edit.started) return;
 +				edit.started = true;
 +				window.clearTimeout(edit.timer);
-+				setScript(edit.id, edit.text).then((next) => {
++				setScript(edit.id, edit.text, edit.hold).then((next) => {
 +					if (pendingScript.current !== edit || !selectionGuard.current.current(edit.token)) return;
 +					pendingScript.current = void 0;
 +					setDetail(next);
@@ -130,6 +198,8 @@
 +						edit.started = false;
 +						setActionError(cause instanceof Error ? cause.message : t("empty.error"));
 +					}
++				}).finally(() => {
++					if (pendingScript.current?.hold !== edit.hold) edit.hold.controller.abort();
 +				});
 +			}
 +			react.useLayoutEffect(() => () => {
@@ -138,7 +208,7 @@
 +			}, [selectedId]);
  			(0, react.useEffect)(() => {
  				if (!(detail?.burn.status === "running" || detail?.subtitleJob.status === "running" || detail?.coverJob.status === "running") || selectedId === null || !ready()) return;
-@@ -6637,9 +6638,15 @@
+@@ -6637,9 +6641,28 @@
  						detail !== void 0 && tab === "script" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("textarea", {
  							className: "scriptEditor",
 +							onBlur: flushScript,
@@ -151,12 +221,25 @@
 +								if (token === void 0) return;
 +								const text = event.target.value;
 +								window.clearTimeout(pendingScript.current?.timer);
-+								pendingScript.current = { id: detail.id, token, text, timer: window.setTimeout(flushScript, 700) };
++								const hold = pendingScript.current?.hold ?? { controller: new AbortController(), ready: Promise.withResolvers() };
++								if (!pendingScript.current) {
++									holdScriptEdit(detail, hold).catch((cause) => {
++										if (hold.controller.signal.aborted) return;
++										hold.controller.abort(cause);
++										hold.ready.resolve();
++										if (pendingScript.current?.hold !== hold) return;
++										window.clearTimeout(pendingScript.current.timer);
++										pendingScript.current = void 0;
++										if (selectionGuard.current.current(token)) setActionError(cause instanceof Error ? cause.message : t("empty.error"));
++									});
++								}
++								pendingScript.current = { id: detail.id, token, text, hold, timer: window.setTimeout(flushScript, 700) };
++								scriptSavedRef.current = false;
 +								setScriptDraft(text);
 +								setScriptSaved(false);
  							}
  						}),
-@@ -6804,6 +6811,6 @@
+@@ -6804,6 +6827,6 @@
  			return left.enabledPlatforms.length === right.enabledPlatforms.length && left.enabledPlatforms.every((platform, index) => platform === right.enabledPlatforms[index]);
  		}
 -		function CreatorSettingsCard({ t, ready, getSettings, setLibraryRoot, setProfile, setScriptRules, pickDirectory, getCapabilities, credentials }) {
@@ -165,7 +248,7 @@
 +			const [open, setOpen] = (0, react.useState)(!hasSelection);
  			const [savedRoot, setSavedRoot] = (0, react.useState)("");
  			const [draftRoot, setDraftRoot] = (0, react.useState)("");
-@@ -6896,4 +6903,9 @@
+@@ -6896,4 +6919,9 @@
  			const dirtyKeys = secrets.some((item) => item.nextValue.trim() !== "");
  			const dirty = dirtyRoot || dirtyProfile || dirtyRules || dirtyKeys;
 +			const previousSelection = react.useRef(hasSelection);
@@ -175,42 +258,42 @@
 +			}, [hasSelection, dirty]);
  			const title = t("settings.title");
  			const onPick = async () => {
-@@ -7219,5 +7231,5 @@
+@@ -7219,5 +7247,5 @@
  		const NS = "dsh.oil.creator";
  		const zh = {
 -			tab: "内容",
 +			tab: "片库",
  			"tab.sessions": "会话",
  			"session.new.label": "新建会话",
-@@ -7398,5 +7410,5 @@
+@@ -7398,5 +7426,5 @@
  			"inspector.cover.ready": "封面已生成",
  			"inspector.cover.failed": "封面生成失败",
 -			"inspector.cover.needKey": "先到设置 → 插件 → 内容工作台 填写 ZenMux API Key",
 +			"inspector.cover.needKey": "先到片库 → 内容工作台 填写 ZenMux API Key",
  			"inspector.cover.needVideo": "先有成片才能生成封面",
  			"inspector.subtitle.generate": "生成字幕稿",
-@@ -7404,5 +7416,5 @@
+@@ -7404,5 +7432,5 @@
  			"inspector.subtitle.generating": "字幕生成中",
  			"inspector.subtitle.failed": "字幕生成失败",
 -			"inspector.subtitle.needKey": "先到设置 → 插件 → 内容工作台 填写百炼 API Key",
 +			"inspector.subtitle.needKey": "先到片库 → 内容工作台 填写百炼 API Key",
  			"inspector.subtitle.needVideo": "先有成片才能生成字幕"
  		};
-@@ -7587,5 +7599,5 @@
+@@ -7587,5 +7615,5 @@
  			"inspector.cover.ready": "Covers ready",
  			"inspector.cover.failed": "Cover generation failed",
 -			"inspector.cover.needKey": "Add a ZenMux API key in Settings → Plugins → Content workbench",
 +			"inspector.cover.needKey": "Add a ZenMux API key in Library → Content workbench",
  			"inspector.cover.needVideo": "A finished video is required to generate covers",
  			"inspector.subtitle.generate": "Generate subtitle draft",
-@@ -7593,5 +7605,5 @@
+@@ -7593,5 +7621,5 @@
  			"inspector.subtitle.generating": "Generating subtitles",
  			"inspector.subtitle.failed": "Subtitle generation failed",
 -			"inspector.subtitle.needKey": "Add a Bailian API key in Settings → Plugins → Content workbench",
 +			"inspector.subtitle.needKey": "Add a Bailian API key in Library → Content workbench",
  			"inspector.subtitle.needVideo": "A finished video is required to generate subtitles"
  		};
-@@ -7600,16 +7612,36 @@
+@@ -7600,16 +7628,36 @@
  		registerPluginCss("dsh-oil-creator/ContentMainPanel.css", "[data-plugin=\"dsh-oil-creator\"][data-surface=\"sidebar\"].contentWorkspaceSection {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  --dsh-sidebar-inline-padding: 8px;\n}\n\n[data-plugin=\"dsh-oil-creator\"][data-surface=\"sidebar\"] .contentWorkspaceTitle {\n  flex: none;\n  padding: 0 8px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary);\n}\n");
  		//#endregion
 -		//#region src/client/settingsSlot.ts
@@ -259,7 +342,7 @@
 +}`);
  		//#region src/client/index.tsx
  		function credentialsOf(ctx) {
-@@ -7625,5 +7657,9 @@
+@@ -7625,5 +7673,9 @@
  			"remote",
  			"remote.credentials",
 -			"remote.session",
@@ -270,27 +353,41 @@
 +			"sidebarRightTabs",
  			"uiWorkspace"
  		];
-@@ -7641,4 +7677,6 @@
+@@ -7641,4 +7693,6 @@
  			}, "dsh-oil-creator: chrome");
  			const remoteOf = () => ctx.get("remote.oilCreator");
 +			// A reopened inspector waits for the outgoing edit to reach the same episode.
 +			const scriptWrites = new Map();
  			const face = () => ({
  				ready: () => remoteOf() !== void 0,
-@@ -7652,4 +7690,5 @@
+@@ -7652,4 +7706,5 @@
  				},
  				getContent: async (id) => {
 +					await scriptWrites.get(id);
  					const remote = remoteOf();
  					if (remote === void 0) throw new Error("remote unavailable");
-@@ -7841,8 +7880,13 @@
+@@ -7838,11 +7893,26 @@
+ 					return next;
+ 				},
++				holdScriptEdit: async ({ id, script }, { controller, ready }) => {
++					const remote = remoteOf();
++					if (remote === void 0) throw new Error("remote unavailable");
++					for await (const _ready of remote.holdScriptEdit({ id, text: script }, controller.signal)) ready.resolve();
++					if (!controller.signal.aborted) throw new Error("Lost contact with the Library. Reload the draft before saving.");
++				},
+-				setScript: async (id, text) => {
++				setScript: async (id, text, hold) => {
  					const remote = remoteOf();
  					if (remote === void 0) throw new Error("remote unavailable");
 -					return unwrap(await remote.setScript({
 -						id,
 -						text
 -					}), "script failed");
-+					const write = async () => unwrap(await remote.setScript({ id, text }), "script failed");
++					const write = async () => {
++						await hold.ready.promise;
++						hold.controller.signal.throwIfAborted();
++						return unwrap(await remote.setScript({ id, text }), "script failed");
++					};
 +					const previous = scriptWrites.get(id);
 +					const writing = previous ? previous.then(write, write) : write();
 +					scriptWrites.set(id, writing);
@@ -301,7 +398,7 @@
 +					}
  				}
  			});
-@@ -7872,47 +7916,60 @@
+@@ -7872,47 +7942,60 @@
  				});
  			}
 -			ctx.slots.inject("sidebar.workspaces.auxiliary", () => ctx.slots.register({
@@ -394,6 +491,14 @@
 +					stopType();
  					await disposeRemote();
  				};
+--- a/lib/typert.host.js
++++ b/lib/typert.host.js
+@@ -383,4 +383,5 @@
+ 		invocation("preparePublish", preparePublishRequestSchema, preparePublishResultSchema),
+ 		invocation("syncPublish", syncPublishRequestSchema, syncPublishResultSchema),
++		{ ...invocation("holdScriptEdit", setScriptRequestSchema, emptyObjectSchema), mode: "stream" },
+ 		invocation("setScript", setScriptRequestSchema, contentDetailSchema),
+ 		invocation("openSubtitlePreview", idRequestSchema, subtitlePreviewResultSchema),
 --- a/skills/video-publisher/scripts/v2/run-platform.mjs
 +++ b/skills/video-publisher/scripts/v2/run-platform.mjs
 @@ -42,5 +42,7 @@

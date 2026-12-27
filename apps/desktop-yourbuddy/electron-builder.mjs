@@ -1,6 +1,6 @@
 /** Adapt upstream Electron packaging to the first YourBuddy Desktop product lane. */
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -87,6 +87,17 @@ export default {
   afterPack: async context => {
     await base.afterPack(context)
     const resources = context.packager.getResourcesDir(context.appOutDir)
+    const cli = join(root, 'product/cli')
+    const command = join(resources, 'runtime/cli/bin/yourbuddy')
+    const profile = join(resources, 'yourbuddy-cli/profile')
+    const skill = join(resources, 'yourbuddy-cli/skills/yourbuddy')
+    mkdirSync(profile, { recursive: true })
+    mkdirSync(skill, { recursive: true })
+    copyFileSync(join(cli, 'yourbuddy'), command)
+    chmodSync(command, 0o755)
+    copyFileSync(join(cli, 'SKILL.md'), join(skill, 'SKILL.md'))
+    copyFileSync(join(cli, 'profile.json'), join(profile, 'package.json'))
+    for (const file of ['cordis.yml', 'cordis.patch.yml', 'client.mjs', 'protocol.mjs']) copyFileSync(join(cli, file), join(profile, file))
     // A Python bytecode cache inside the signed .app invalidates its resource seal.
     for (const command of ['harbor', 'harbor-dsh']) {
       const file = join(resources, 'yourbuddy-harbor/venv/bin', command)

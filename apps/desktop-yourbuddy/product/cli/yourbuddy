@@ -1,0 +1,43 @@
+#!/bin/sh
+# Resolve the App-relative DSH and Skill even when invoked through the user command link.
+set -eu
+umask 077
+launcher=$0
+while [ -L "$launcher" ]; do
+  parent=$(CDPATH='' cd -- "$(dirname "$launcher")" && pwd -P)
+  launcher=$(readlink "$launcher")
+  case "$launcher" in /*) ;; *) launcher="$parent/$launcher";; esac
+done
+bin=$(CDPATH='' cd -- "$(dirname "$launcher")" && pwd -P)
+cli="$bin/../../../yourbuddy-cli"
+if [ "${1:-}" = setup ]; then
+  command_link="$HOME/.local/bin/yourbuddy"
+  skill_link="$HOME/.agents/skills/yourbuddy"
+  check_link() {
+    if [ -L "$1" ]; then
+      [ "$(readlink "$1")" = "$2" ] && return 0
+    elif [ ! -e "$1" ]; then
+      return 0
+    fi
+    printf 'YourBuddy: refusing to replace %s\n' "$1" >&2
+    exit 1
+  }
+  skill=$(CDPATH='' cd -- "$cli/skills/yourbuddy" && pwd -P)
+  check_link "$command_link" "$bin/yourbuddy"
+  check_link "$skill_link" "$skill"
+  mkdir -p "$(dirname "$command_link")" "$(dirname "$skill_link")"
+  [ -L "$command_link" ] || ln -s "$bin/yourbuddy" "$command_link"
+  [ -L "$skill_link" ] || ln -s "$skill" "$skill_link"
+  printf '%s\n' "$command_link" "$skill_link"
+  case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo 'Add ~/.local/bin to PATH or use the full command path.';; esac
+  exit 0
+fi
+# Keep the one-shot client profile independent of user plugins and signed resources.
+run=$(mktemp -d "${TMPDIR:-/tmp}/yourbuddy-cli.XXXXXXXX")
+trap 'rm -rf "$run"' EXIT
+profile="$run/profiles/yourbuddy"
+mkdir -p "$profile"
+cp "$cli/profile/"* "$profile/"
+export YOURBUDDY_CLI_HOME="$HOME/Library/Application Support/YourBuddy/dsh-home"
+export YOURBUDDY_DESKTOP=1 DSH_HOME="$run" DSH_AGENTS_HOME="$run/agents"
+"$bin/dsh" --profile yourbuddy -- "$@"
