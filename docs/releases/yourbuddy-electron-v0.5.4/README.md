@@ -30,7 +30,15 @@ Local tests on macOS 27.3 arm64 started on 2026-12-27 at 13:55 (Asia/Shanghai). 
 
 The [Ego Browser source bundle](yourbuddy-0.5.4-ego-browser-0.18.0-source.tar.gz) includes the plugin, Desktop changes, licenses and build instructions. All 272 checksums passed. Offline packing and rebuilding from TypeScript produced byte-identical copies of the plugin in the release build. [Third-party notices](../../../YOURBUDDY_NOTICES.md)
 
-The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.4.zip) contains this archive. At tagging, publication, public download and the deployed website still require separate checks.
+The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.4.zip) contains this archive.
+
+## Post-publication verification
+
+GitHub marked [0.5.4](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.4) as Latest. The anonymous [DMG download](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.4/yourbuddy-desktop-0.5.4-mac-arm64.dmg) matched the tested installer byte for byte and passed disk image verification. The anonymous API initially returned HTTP 403 at its rate limit. After the reset it returned HTTP 200. The update reader accepted the public signature and offered the versions shown above. The release notes, screenshots, test record and plugin source in the public tag ZIP matched the [tagged commit](https://github.com/istarwyh/yourbuddy/commit/0d42965b5fc0ed79891680aee9525a05adb099fe). The standalone source download matched the same plugin archive.
+
+After [deployment](https://github.com/istarwyh/yourbuddy/actions/runs/52067672832), the [Chinese](https://istarwyh.github.io/yourbuddy/plugins/ego-browser/) and [English](https://istarwyh.github.io/yourbuddy/en/plugins/ego-browser/) guides showed the Ego Lite installation choices. Both languages’ download and release pages linked to GitHub Latest.
+
+In an isolated Chrome fallback test, the closed Agent Browser tab did not open automatically. Opening it manually showed the page title after the click in the configured shared test space. The Host completed the browser actions independently of the preview.
 
 First-run setup after a new install remains unverified. No fresh user completed account setup, imported credentials or made paid model calls. A simulated upgrade acknowledgement does not exercise a live device update. Intel Macs, Windows and Linux were outside this release.
 
