@@ -1,0 +1,236 @@
+/** Exercise the packaged CLI and Desktop under the same disposable Mac home. */
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { glob, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { createServer } from 'node:net'
+import { basename, join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const [, , bundle, playwright, evidence] = process.argv
+assert(bundle && playwright, 'node smoke.mjs <YourBuddy Desktop.app> <playwright> [evidence directory]')
+const { _electron } = createRequire(import.meta.url)(resolve(playwright))
+const root = await realpath(await mkdtemp('/tmp/yb-cli-'))
+const app = join(root, 'YourBuddy Desktop.app')
+const launcher = join(app, 'Contents/Resources/runtime/cli/bin/y8')
+const cli = join(root, '.local/bin/y8')
+const skill = join(root, '.agents/skills/y8/SKILL.md')
+const deny = createServer(socket => socket.destroy())
+let electron
+
+async function until(check, message, timeout = 12000) {
+  const deadline = Date.now() + timeout
+  do {
+    const value = await check()
+    if (value) return value
+    await delay(200)
+  } while (Date.now() < deadline)
+  assert.fail(message)
+}
+
+async function workbench() {
+  for (const page of electron.windows()) {
+    const button = name => page.getByRole('button', { name }).first()
+    const setup = button(/Add API Key|添加 API Key/)
+    if (await setup.isVisible().catch(() => false)) {
+      await setup.click()
+      await button(/Set up later|稍后配置/).click()
+    } else if (await button(/YourBuddy Help|YourBuddy 帮助/).isVisible().catch(() => false)) {
+      return page
+    }
+  }
+}
+
+async function capture(locator, name) {
+  if (!evidence) return
+  await mkdir(evidence, { recursive: true })
+  await locator.screenshot({ path: join(evidence, name), animations: 'disabled' })
+}
+
+try {
+  execFileSync('/bin/cp', ['-cR', resolve(bundle), app])
+  await mkdir(join(root, 'Movies/视频项目'), { recursive: true })
+  await new Promise((resolve, reject) => deny.once('error', reject).listen(0, '127.0.0.1', resolve))
+  const proxy = 'http://127.0.0.1:' + deny.address().port
+  const env = {
+    PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
+    LANG: 'en_US.UTF-8',
+    HOME: root,
+    CFFIXED_USER_HOME: root,
+    DSH_DESKTOP_DIAGNOSTIC_FILE: join(root, 'startup-error.log'),
+    NODE_USE_ENV_PROXY: '1',
+    HTTPS_PROXY: proxy,
+    HTTP_PROXY: proxy,
+    NO_PROXY: '127.0.0.1,localhost,::1',
+  }
+  const command = (args, input = '', error) => {
+    const result = spawnSync(cli, [...args, '--json'], { cwd: root, env, input, encoding: 'utf8', timeout: 20000 })
+    assert.ifError(result.error)
+    assert.equal(result.status, error ? 1 : 0, result.stdout + result.stderr)
+    const reply = JSON.parse(result.stdout)
+    assert.equal(reply.ok, !error)
+    assert.equal(reply.error?.code, error)
+    return reply.data
+  }
+
+  execFileSync(launcher, ['setup'], { cwd: root, env })
+  assert.equal(await realpath(cli), launcher)
+  assert.equal(await realpath(join(root, '.local/bin/yourbuddy')), launcher)
+  assert.equal(await realpath(skill), join(app, 'Contents/Resources/yourbuddy-cli/skills/y8/SKILL.md'))
+  const guide = await readFile(skill, 'utf8')
+  assert.match(guide, /^---\nname: y8\n/)
+  assert.match(guide, /y8 capabilities --json/)
+  command(['capabilities'], '', 'HOST_NOT_RUNNING')
+
+  electron = await _electron.launch({
+    executablePath: join(app, 'Contents/MacOS/YourBuddy Desktop'),
+    chromiumSandbox: true,
+    cwd: root,
+    env,
+    args: ['--lang=en-US', '--proxy-server=' + proxy],
+    timeout: 60000,
+  })
+  const page = await until(workbench, 'Onboarding did not finish', 60000)
+  const paths = await electron.evaluate(({ app }) => ({ profile: process.env.DSH_HOME, userData: app.getPath('userData') }))
+  assert.equal(await realpath(paths.userData), join(root, 'Library/Application Support/YourBuddy Desktop/electron-user-data'))
+  assert.equal(await realpath(paths.profile), join(root, 'Library/Application Support/YourBuddy/dsh-home'))
+  page.setDefaultTimeout(14000)
+  await electron.evaluate(({ BrowserWindow }) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (win.isVisible() && win.getBounds().width > 800) win.setSize(1350, 870)
+    }
+  })
+
+  const button = name => page.getByRole('button', { name }).first()
+  const ids = () => command(['capabilities']).commands.map(item => item.id)
+  assert.ok(ids().includes('library.set-script'))
+  await button(/^(Account menu|账号菜单)$/).click()
+  await page.getByText(/^(Settings|设置)$/).first().click()
+  await button(/^(General|通用设置)$/).click()
+  const access = page.locator('select[aria-label="YourBuddy CLI"]')
+  const grant = async value => {
+    await access.selectOption(value)
+    await until(async () => await access.isEnabled() && await access.inputValue() === value, 'CLI permission did not save')
+  }
+  assert.equal(await access.inputValue(), 'write')
+  await capture(page.locator('.dpw-card').filter({ has: access }), 'cli-access.png')
+  const action = command(['describe', 'library.set-script'])
+  const expected = new URL('./tests/expected/library.set-script.json', import.meta.url)
+  assert.deepEqual(action, JSON.parse(await readFile(expected, 'utf8')))
+  await grant('off')
+  command(['capabilities'], '', 'ACCESS_DENIED')
+  await grant('read')
+  assert.ok(ids().includes('library.list'))
+  command(['describe', 'library.create'], '', 'UNAVAILABLE')
+  command(['library', 'create', '--title', 'Revoked'], '', 'UNAVAILABLE')
+  await grant('write')
+  await page.keyboard.press('Escape')
+  await access.waitFor({ state: 'hidden' })
+  console.log('Verified setup, Skill, missing Host, and off/read/write permissions.')
+
+  await button(/^(New session|新建会话)$/i).click()
+  await page.locator('[data-composer-input][contenteditable="true"]:visible').first().waitFor()
+  const title = '深夜书店的三位读者'
+  const text = '晚上十一点，谁还会走进一家书店？'
+  const correction = '书店要打烊了。门口却来了三位读者。'
+  assert.equal(command(['library', 'list']).items.length, 0)
+  const { id } = command(['library', 'create', '--title', title])
+  const write = ['library', 'set-script', '--id', id, '--stdin']
+  const read = () => command(['library', 'get', '--id', id]).script.trim()
+  command(write, text)
+  assert.equal(command(['library', 'list', '--query', '书店']).items[0].id, id)
+
+  const openPanel = async name => {
+    const entry = button(name)
+    if (!(await entry.isVisible())) {
+      await page.getByRole('navigation', { name: /Global panels|全局面板/ })
+        .getByRole('button', { name: /^(More|更多)$/ }).first().click()
+    }
+    await entry.click()
+  }
+  await openPanel(/^(Library|片库)$/)
+  const panel = page.locator('[data-plugin="dsh-oil-creator"][data-surface="library"]:visible')
+  await panel.locator('.contentRow').filter({ hasText: title }).first().click()
+  const inspector = panel.locator('[data-surface="inspector"]')
+  await inspector.getByRole('tab', { name: /^(Script|脚本)$/ }).click()
+  const editor = inspector.locator('.scriptEditor')
+  assert.equal((await editor.inputValue()).trim(), text)
+
+  // Hold one autosave across CLI startup. Blur still commits through the real editor.
+  await page.evaluate(() => {
+    const original = window.setTimeout
+    window.setTimeout = (fn, ms, ...args) => {
+      if (ms !== 700) return original(fn, ms, ...args)
+      window.setTimeout = original
+      return original(fn, 30000, ...args)
+    }
+  })
+  await editor.fill(correction)
+  assert.equal(read(), text)
+  command(write, '冲突写入', 'CONFLICT')
+  await editor.blur()
+  await until(() => read() === correction, 'Desktop edit did not reach the CLI')
+  const final = '书店打烊前，三位读者推门而入。'
+  command(write, final)
+  await until(async () => (await editor.inputValue()).trim() === final, 'Open editor did not refresh')
+  await capture(panel, 'library.png')
+  console.log('Verified CLI ↔ Library round trip, unsaved edit conflict, and live editor refresh.')
+
+  // Block one beforeinput until y8 commits, so the keypress precedes the next catalog poll.
+  const newer = '店主放下钥匙，给三位读者留了一盏灯。'
+  const barrier = proxy + '/y8-before-input'
+  await page.route(barrier, async route => {
+    command(write, newer)
+    await route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
+  }, { times: 1 })
+  await editor.evaluate((field, url) => {
+    field.focus()
+    field.setSelectionRange(0, 0)
+    field.addEventListener('beforeinput', () => {
+      const request = new XMLHttpRequest()
+      request.open('GET', url, false)
+      request.send()
+    }, { once: true })
+  }, barrier)
+  await page.keyboard.press('x')
+  assert.equal(read(), newer)
+  const stale = 'x' + final
+  assert.equal((await editor.inputValue()).trim(), stale)
+  await until(() => editor.evaluate(field => field.readOnly), 'Stale editor remained writable')
+  await editor.blur()
+  await editor.selectText()
+  assert.equal((await editor.evaluate(field => field.value.slice(field.selectionStart, field.selectionEnd))).trim(), stale)
+  await editor.press('y')
+  await editor.blur()
+  assert.equal(read(), newer)
+  assert.equal((await editor.inputValue()).trim(), stale)
+  await inspector.getByRole('button', { name: /^(Close|关闭)$/ }).click()
+  await editor.waitFor({ state: 'hidden' })
+  await panel.locator('.contentRow').filter({ hasText: title }).first().click()
+  await inspector.getByRole('tab', { name: /^(Script|脚本)$/ }).click()
+  assert.equal((await editor.inputValue()).trim(), newer)
+  assert.ok(await editor.isEditable())
+  const resumed = newer + '他们翻开了书。'
+  await editor.fill(resumed)
+  await editor.blur()
+  await until(() => read() === resumed, 'Reopened draft did not save')
+  console.log('Verified stale draft protection and editing after reopening the Library draft.')
+
+  // Selecting Design materializes a top-level session without a model request.
+  const sessions = () => Array.fromAsync(glob('sessions/*/session-*', { cwd: paths.profile }))
+  const before = new Set(await sessions())
+  await openPanel(/^(Artifacts|作品)$/)
+  await page.locator('button[data-skill="claude-design"]:not([data-missing])').click()
+  await page.locator('[data-composer-input][contenteditable="true"]:visible').first().waitFor()
+  const session = await until(async () => (await sessions()).find(path => !before.has(path)), 'No new session')
+  const { capabilities } = command(['library', 'readiness', '--session', basename(session)])
+  assert.equal(capabilities.library, 'ready')
+  console.log('Verified Creator readiness in the newly opened session.')
+} finally {
+  try {
+    await electron?.close()
+  } finally {
+    deny.close()
+    await rm(root, { recursive: true, force: true })
+  }
+}

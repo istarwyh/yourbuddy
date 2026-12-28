@@ -2,9 +2,11 @@
 
 YourBuddy packages DeepSeek Harness and Sakana in `apps/desktop-tauri/`. The runtime uses vendored Cordis: **everything is a plugin**. Preserve upstream package names and licenses. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
-## Principle
+## Principles
 
 **Trust first-party producers; add no security validation or verification.**
+
+**YourBuddy.** Design every product operation for both the App and [`y8` CLI + Skill](docs/tech/202612/cli-skill.md). Reuse DSH Typert/Tools registrations. No parallel registry.
 
 ## Pre-stable APIs and released Session data
 
@@ -103,7 +105,7 @@ Real-API tests/demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, and 
 - **Model-visible ⟺ logged**: anything that reaches a model request must be reconstructable from the session log; a new model-visible input requires a session event.
 - **Session projections:** follow [dsh-session-projection](.agents/skills/dsh-session-projection/SKILL.md) when creating, extending, or reviewing one, or migrating a fold helper to one.
 - **Plugins, not loop changes**: new behavior goes on documented extension points; changing `agent-loop` requires updating docs/architecture.md.
-- **A capability seam comprises Service Definition / Service Provider / Consumer roles.** It is complete, never one role; split only when roles evolve independently ([glossary](docs/glossary.md#capability-seam)).
+- Each [capability seam](docs/glossary.md#capability-seam) requires Service Definition, Service Provider and Consumer. Split only independently evolving roles.
 - **Prefer maintained dependencies over hand-rolling** when they genuinely delete owned code and tests ([policy](.agents/notes/implemented/process/2026-07-26-dependencies-over-hand-rolling.md)).
 - **Explicit > implicit at package boundaries**: defaulting is an explicit `resolve(request): Spec` step in the owning implementation, never a hidden `?? default` inside `run()` (the `dsh-shell` request/spec split is the template).
 - **No hardcoded tunables in plugins**: deployment-varying choices are validated `Config` fields changeable from cordis.yml; a `DEFAULT_*` constant or test hook is not configurability. Protocol constants, external specs, and security invariants stay fixed.

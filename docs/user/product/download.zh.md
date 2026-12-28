@@ -10,6 +10,19 @@
 
 打开 DMG，将应用复制到「应用程序」。从「应用程序」打开 `YourBuddy Desktop.app`。macOS 若弹出提示，按该版本发布说明中的打开指引处理。发送在线模型请求前，先连接模型账号或填写凭据。
 
+## 安装 y8 命令和 Skill
+
+从 0.5.5 起，外部智能体可以用 `y8` 查找和编辑桌面片库中的稿件。**应用运行时，同一 Mac 账户下的所有进程默认都有读写权限。** 如需限制访问，在「设置 → 通用 → YourBuddy CLI」选择「只读」或「关闭」。
+
+将应用装入「应用程序」并打开后，在终端运行以下命令。
+
+```sh
+"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
+~/.local/bin/y8 capabilities --json
+```
+
+第一条命令将 `~/.local/bin/y8` 和 `~/.agents/skills/y8` 链接到应用。第二条列出当前可用的操作。将 `~/.local/bin` 加入 `PATH` 后即可直接使用 `y8`。让 Codex 等智能体重新加载技能，或手动加载 `~/.agents/skills/y8/SKILL.md`。
+
 ## 历史会话
 
 从 0.5.1 起，YourBuddy Desktop 统一使用原 Tauri 版的会话目录。在同一台 Mac 上使用同一个 macOS 账号，就能直接打开格式兼容的历史会话和本地附件。请先退出旧版。如果看不到原来的项目，请将原项目文件夹重新添加为工作区。避免用两个版本同时编辑同一会话。

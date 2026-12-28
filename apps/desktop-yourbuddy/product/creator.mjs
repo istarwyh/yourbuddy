@@ -68,6 +68,7 @@ export function prepareCreator(directory, upstream) {
   manifest.dependencies['@deepseek-ai/schemastery'] = dependency('vendor/schemastery').version
   manifest.peerDependencies = {
     '@deepseek-ai/cordis': dependency('vendor/cordis').version,
+    '@deepseek-ai/dsh-error': host,
     '@deepseek-ai/dsh-tools': host,
     '@deepseek-ai/dsh-typert-protocol': host,
     ...Object.fromEntries(client.inject.map(name => [name, host])),

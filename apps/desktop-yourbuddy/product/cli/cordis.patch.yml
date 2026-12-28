@@ -1,0 +1,3 @@
+- insert:
+    - id: yourbuddy-cli
+      name: ./client.mjs
