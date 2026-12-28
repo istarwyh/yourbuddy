@@ -17,7 +17,7 @@ const views = {
     project: ({ id }) => ({ id }),
   },
   setScript: {
-    id: 'library.set-script', description: 'Replace the complete script from stdin. Read it back by ID.', effect: 'replace',
+    id: 'library.set-script', description: 'Replace the complete script from stdin.', effect: 'replace',
     stdin: 'text', project: ({ id }) => ({ id }),
   },
   getRevision: {

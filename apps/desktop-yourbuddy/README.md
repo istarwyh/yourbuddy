@@ -21,7 +21,7 @@ Run `setup` once from the app's permanent location. It links `~/.local/bin/yourb
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/yourbuddy" setup
 ```
 
-Keep Desktop open. In Settings → General → YourBuddy CLI, choose Read only or Read and edit drafts. Access defaults to Off and applies to every process under the same Mac account. Inspect [available operations](../../docs/tech/202612/cli-skill.md) and select a draft ID. The last command replaces the entire script with the file contents.
+Keep Desktop open. By default, every process under the same Mac account can read and edit drafts. To limit access, choose Read only or Off in Settings → General → YourBuddy CLI. Inspect [available operations](../../docs/tech/202612/cli-skill.md) and select a draft ID. The last command replaces the entire script with the file contents.
 
 ```sh
 yourbuddy capabilities --json

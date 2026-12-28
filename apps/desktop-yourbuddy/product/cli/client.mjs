@@ -15,7 +15,7 @@ const usage = [
   'yourbuddy describe <operation> --json',
   'yourbuddy <operation> [options] --json',
 ]
-const access = 'Run YourBuddy Desktop under this Mac account and enable Settings > General > YourBuddy CLI.'
+const access = 'Run YourBuddy Desktop under this Mac account. The CLI can read and edit drafts by default.'
 const failure = (code, message) => ({ ok: false, error: { code, message } })
 const tooLarge = () => failure('REQUEST_TOO_LARGE', 'The encoded CLI request exceeds ' + maxRequestBytes + ' bytes.')
 

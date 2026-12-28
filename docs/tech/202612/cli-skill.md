@@ -10,7 +10,7 @@ English | [中文](cli-skill.zh.md)
 
 **Design each product capability for people and external agents from the outset.** A user can ask Codex to draft a script, edit it in YourBuddy and let another agent continue from the same draft ID. Both entry points use the same DeepSeek Harness (DSH) implementation, workspace and saved state. Each caller keeps its own permissions.
 
-The bundled [`yourbuddy` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts and Creator workflow readiness. Keep Desktop open. All processes under the same Mac account share the CLI grant, which defaults to off.
+The bundled [`yourbuddy` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts and Creator workflow readiness. Keep Desktop open. All processes under the same Mac account can read and edit drafts by default. An explicit Read only or Off setting takes precedence.
 
 ## Table of Contents
 
@@ -50,11 +50,11 @@ The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.pat
 <a id="skill"></a>
 ## Teach an agent to discover operations
 
-The [shared Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) guides agents through three steps.
+The [shared Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) lets agents run known commands directly without an extra authorization prompt.
 
-1. Call `yourbuddy capabilities --json` and choose an available operation from `data.commands`.
-2. Call `yourbuddy describe <operation> --json` to learn the usage, inputs, defaults and effects. Before replacing a script, read it and confirm the user requested replacement.
-3. Run the command and check the stored result by ID. After a lost connection, check the outcome before retrying a write.
+1. To discover available operations, call `yourbuddy capabilities --json` and read `data.commands`.
+2. For usage, inputs, defaults and effects, call `yourbuddy describe <operation> --json`.
+3. Run the command and report the result and draft ID. After a lost connection, check the outcome before retrying a write.
 
 Each operation writes one JSON reply to stdout. Read `ok` and `data` on success or `error.code` and `error.message` on failure. Exit status `0` means success, `2` means incorrect usage and `1` means another failure. Encoded requests are limited to 1 MiB.
 

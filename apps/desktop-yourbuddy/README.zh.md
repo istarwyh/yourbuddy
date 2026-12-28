@@ -21,7 +21,7 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/yourbuddy" setup
 ```
 
-保持桌面应用运行，在「设置 → 通用 → YourBuddy CLI」选择「只读」或「读取和编辑稿件」。默认为关闭。授权适用于同一 Mac 账户下的所有本地进程。先查看[当前可用操作](../../docs/tech/202612/cli-skill.zh.md)，再按稿件 ID 读写。最后一条命令会用文件内容替换整篇脚本。
+保持桌面应用运行。同一 Mac 账户下的所有本地进程默认可以读取和编辑稿件。如需限制访问，可在「设置 → 通用 → YourBuddy CLI」选择「只读」或「关闭」。先查看[当前可用操作](../../docs/tech/202612/cli-skill.zh.md)，再按稿件 ID 读写。最后一条命令会用文件内容替换整篇脚本。
 
 ```sh
 yourbuddy capabilities --json

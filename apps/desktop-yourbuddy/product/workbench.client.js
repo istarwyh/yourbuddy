@@ -7,6 +7,7 @@ import { resolveWorkbenchBrand } from '../../desktop-tauri/product/personal-work
 import { helpUrl } from '../../desktop-tauri/product/personal-workbench/src/client/help-links.ts'
 import { en, zh } from '../../desktop-tauri/product/personal-workbench/src/client/locales.ts'
 import { installPersonalWorkbenchStyles } from '../../desktop-tauri/product/personal-workbench/src/client/styles.ts'
+import { defaultCliAccess } from './cli/protocol.mjs'
 import { Components, trackStarts } from './components.js'
 import { observeSessionAttention } from './attention.js'
 import productLogo from '../../desktop-tauri/app-icon.svg'
@@ -24,7 +25,7 @@ const messages = {
     'lifecycle.description': 'Restart to apply settings or manage the bundled dsh command for YourBuddy Desktop.',
     'lifecycle.cli.action': 'Manage dsh command',
     'cli.title': 'YourBuddy CLI',
-    'cli.access': 'Allow local agents and other processes under this Mac account to access the Library while YourBuddy is running.',
+    'cli.access': 'By default, local agents and other processes under this Mac account can read and edit drafts while YourBuddy is running.',
     'cli.off': 'Off',
     'cli.read': 'Read only',
     'cli.write': 'Read and edit drafts',
@@ -47,7 +48,7 @@ const messages = {
     'lifecycle.description': '重启以应用设置，或管理 YourBuddy Desktop 自带的 dsh 终端命令。',
     'lifecycle.cli.action': '管理 dsh 命令',
     'cli.title': 'YourBuddy CLI',
-    'cli.access': '允许当前 Mac 账户下的本地智能体及其他进程在 YourBuddy 运行时访问片库。',
+    'cli.access': 'YourBuddy 运行时，当前 Mac 账户下的本地智能体及其他进程默认可以读取和编辑片库稿件。',
     'cli.off': '关闭',
     'cli.read': '只读',
     'cli.write': '读取和编辑稿件',
@@ -84,7 +85,7 @@ function CliAccess({ scope, t }) {
         <div className="dpw-description">{t('cli.access')}</div>
       </div>
       <select className="dpw-button" aria-label={t('cli.title')} disabled={saving || !snapshot.value}
-        value={snapshot.value?.cliAccess ?? 'off'} onChange={event => save(event.target.value)}>
+        value={snapshot.value?.cliAccess ?? defaultCliAccess} onChange={event => save(event.target.value)}>
         <option value="off">{t('cli.off')}</option>
         <option value="read">{t('cli.read')}</option>
         <option value="write">{t('cli.write')}</option>

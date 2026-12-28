@@ -3,11 +3,12 @@ import { createHostNetworkProxyRoute } from '../../desktop-tauri/product/persona
 import Schema from '@deepseek-ai/schemastery'
 import { projectToolSchema } from '@deepseek-ai/dsh-tools'
 import { serveCli } from './cli/host.mjs'
+import { defaultCliAccess } from './cli/protocol.mjs'
 import { WorkbenchSettingsSchema } from '../../desktop-tauri/product/personal-workbench/src/settings.ts'
 
 export const Config = Schema.object({
   ...WorkbenchSettingsSchema.dict,
-  cliAccess: Schema.union(['off', 'read', 'write']).default('off').volatile(),
+  cliAccess: Schema.union(['off', 'read', 'write']).default(defaultCliAccess).volatile(),
 })
 
 /** The active Host probe uses this profile's authenticated Web server. */

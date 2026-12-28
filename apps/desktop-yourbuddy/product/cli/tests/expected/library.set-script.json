@@ -1,6 +1,6 @@
 {
   "id": "library.set-script",
-  "description": "Replace the complete script from stdin. Read it back by ID.",
+  "description": "Replace the complete script from stdin.",
   "effect": "replace",
   "stdin": "text",
   "input": {

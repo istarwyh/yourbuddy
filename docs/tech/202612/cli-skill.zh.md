@@ -10,7 +10,7 @@ description: "让外部 agent 通过 YourBuddy CLI 和 Skill 调用桌面应用�
 
 **每项产品能力从设计之初就同时面向用户和外部 agent（智能体）。** 例如，用户让 Codex 起稿，在 YourBuddy 桌面应用中修改，再把同一稿件 ID 交给另一个 agent 续写。两个入口共用 DeepSeek Harness（DSH）的业务实现、工作区和已保存状态。Host 按调用方的授权范围执行操作。
 
-随包的 [`yourbuddy` 命令和通用 Skill](../../../apps/desktop-yourbuddy/README.zh.md#cli) 支持片库稿件读写和创作能力状态查询。桌面应用必须保持运行。同一 Mac 账户下的所有本地进程共用一份 CLI 授权，默认关闭。
+随包的 [`yourbuddy` 命令和通用 Skill](../../../apps/desktop-yourbuddy/README.zh.md#cli) 支持片库稿件读写和创作能力状态查询。桌面应用必须保持运行。同一 Mac 账户下的所有本地进程默认可以读取和编辑稿件。用户明确设置的「只读」或「关闭」优先。
 
 ## 目录
 
@@ -50,11 +50,11 @@ App 和 CLI 都是 [DSH 能力的消费者](https://github.com/deepseek-ai/deeps
 <a id="skill"></a>
 ## 让 agent 自己发现操作
 
-[通用 Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) 指导 agent 按以下顺序使用 CLI。
+[通用 Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) 允许 agent 直接执行已知命令，无需额外授权。
 
-1. 调用 `yourbuddy capabilities --json`，从 `data.commands` 选择当前可用的操作。
-2. 调用 `yourbuddy describe <操作ID> --json`，获取用法、输入、默认值和影响。替换前读取原稿，确认用户要求覆盖。
-3. 按返回的用法执行，写入后按 ID 读回核对。连接中断时先检查结果，避免重复写入。
+1. 需要发现操作时，调用 `yourbuddy capabilities --json`，从 `data.commands` 选择当前可用的操作。
+2. 需要参数说明时，调用 `yourbuddy describe <操作ID> --json`，获取用法、输入、默认值和影响。
+3. 执行命令并报告结果和稿件 ID。连接中断时先检查结果，避免重复写入。
 
 业务命令向标准输出写一条 JSON。成功时读取 `ok` 和 `data`，失败时读取 `error.code` 和 `error.message`。退出码 `0` 表示成功，`2` 表示用法错误，`1` 表示其他失败。编码后的请求上限为 1 MiB。
 

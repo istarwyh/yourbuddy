@@ -17,7 +17,7 @@ const denied = { ok: false, error: { code: 'ACCESS_DENIED', message: 'Check Your
  * @returns {Promise<object>} JSON result for the CLI.
  */
 export async function dispatch(ctx, peer, access, projectToolSchema, request, signal) {
-  if (access !== 'read' && access !== 'write') return denied
+  if (access === 'off') return denied
   const operations = [
     ...libraryMethods(ctx, access).map(endpoint => libraryOperation(ctx, peer, endpoint)),
     ...toolOperations(ctx, projectToolSchema),
