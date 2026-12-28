@@ -14,7 +14,7 @@ const root = await realpath(await mkdtemp('/tmp/yb-cli-'))
 const app = join(root, 'YourBuddy Desktop.app')
 const launcher = join(app, 'Contents/Resources/runtime/cli/bin/y8')
 const cli = join(root, '.local/bin/y8')
-const skill = join(root, '.agents/skills/yourbuddy/SKILL.md')
+const skill = join(root, '.agents/skills/y8/SKILL.md')
 const deny = createServer(socket => socket.destroy())
 let electron
 
@@ -76,8 +76,10 @@ try {
   execFileSync(launcher, ['setup'], { cwd: root, env })
   assert.equal(await realpath(cli), launcher)
   assert.equal(await realpath(join(root, '.local/bin/yourbuddy')), launcher)
-  assert.equal(await realpath(skill), join(app, 'Contents/Resources/yourbuddy-cli/skills/yourbuddy/SKILL.md'))
-  assert.match(await readFile(skill, 'utf8'), /y8 capabilities --json/)
+  assert.equal(await realpath(skill), join(app, 'Contents/Resources/yourbuddy-cli/skills/y8/SKILL.md'))
+  const guide = await readFile(skill, 'utf8')
+  assert.match(guide, /^---\nname: y8\n/)
+  assert.match(guide, /y8 capabilities --json/)
   command(['capabilities'], '', 'HOST_NOT_RUNNING')
 
   electron = await _electron.launch({

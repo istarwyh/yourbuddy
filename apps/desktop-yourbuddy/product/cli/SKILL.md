@@ -1,5 +1,5 @@
 ---
-name: yourbuddy
+name: y8
 description: 用户希望通过 YourBuddy（y8）操作片库、查找或编辑稿件、接续桌面工作，或使用当前启用的 YourBuddy 插件能力时使用。需要在同一 Mac 账户下执行本机命令。
 ---
 

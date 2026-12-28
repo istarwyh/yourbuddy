@@ -15,7 +15,7 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 <a id="cli"></a>
 ## 安装 YourBuddy CLI 和 Skill
 
-从应用的固定安装位置运行一次 `setup`。它会在 `~/.local/bin` 安装 `y8` 命令，在 `~/.agents/skills` 安装 `yourbuddy` Skill，两者都链接到应用。若 `yourbuddy` 命令名尚未占用，还会创建同名兼容别名。将 `~/.local/bin` 加入终端的 `PATH`，让 agent 重新加载 Skill。其他支持本地命令的 agent 可按各自的方式加载同一个 `SKILL.md`。
+从应用的固定安装位置运行一次 `setup`。它会在 `~/.local/bin` 安装 `y8` 命令，在 `~/.agents/skills` 安装 `y8` Skill，两者都链接到应用。若 `yourbuddy` 命令名尚未占用，还会创建同名兼容别名。将 `~/.local/bin` 加入终端的 `PATH`，让 agent 重新加载 Skill。其他支持本地命令的 agent 可按各自的方式加载同一个 `SKILL.md`。
 
 ```sh
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup

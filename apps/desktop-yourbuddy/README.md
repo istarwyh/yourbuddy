@@ -15,7 +15,7 @@ Starting with 0.5.1, the packaged Host and `dsh` command share `~/Library/Applic
 <a id="cli"></a>
 ## Install the YourBuddy CLI and Skill
 
-Run `setup` once from the app's permanent location. It links the `y8` command in `~/.local/bin` and the `yourbuddy` Skill in `~/.agents/skills` to the app. It also creates a `yourbuddy` command alias if the name is free. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. Other agents with local command access can load the same `SKILL.md` through their own skill settings.
+Run `setup` once from the app's permanent location. It links the `y8` command in `~/.local/bin` and the `y8` Skill in `~/.agents/skills` to the app. It also creates a `yourbuddy` command alias if the name is free. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. Other agents with local command access can load the same `SKILL.md` through their own skill settings.
 
 ```sh
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup

@@ -91,7 +91,7 @@ export default {
     const bin = join(resources, 'runtime/cli/bin')
     const command = join(bin, 'y8')
     const profile = join(resources, 'yourbuddy-cli/profile')
-    const skill = join(resources, 'yourbuddy-cli/skills/yourbuddy')
+    const skill = join(resources, 'yourbuddy-cli/skills/y8')
     mkdirSync(profile, { recursive: true })
     mkdirSync(skill, { recursive: true })
     copyFileSync(join(cli, 'y8'), command)

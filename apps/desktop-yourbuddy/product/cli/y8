@@ -13,7 +13,7 @@ cli="$bin/../../../yourbuddy-cli"
 if [ "${1:-}" = setup ]; then
   command_link="$HOME/.local/bin/y8"
   legacy_link="$HOME/.local/bin/yourbuddy"
-  skill_link="$HOME/.agents/skills/yourbuddy"
+  skill_link="$HOME/.agents/skills/y8"
   check_link() {
     if [ -L "$1" ]; then
       [ "$(readlink "$1")" = "$2" ] && return 0
@@ -23,7 +23,7 @@ if [ "${1:-}" = setup ]; then
     printf 'YourBuddy: refusing to replace %s\n' "$1" >&2
     exit 1
   }
-  skill=$(CDPATH='' cd -- "$cli/skills/yourbuddy" && pwd -P)
+  skill=$(CDPATH='' cd -- "$cli/skills/y8" && pwd -P)
   check_link "$command_link" "$bin/y8"
   check_link "$skill_link" "$skill"
   mkdir -p "$(dirname "$command_link")" "$(dirname "$skill_link")"

@@ -10,6 +10,19 @@ Download `yourbuddy-desktop-<version>-mac-arm64.dmg` from the [latest YourBuddy 
 
 Open the DMG and copy the app to Applications. Open `YourBuddy Desktop.app` from Applications. Follow the release's system-opening instructions if macOS prompts you. Connect your model account or credentials before making an online request.
 
+## Install the y8 command and Skill
+
+Starting with 0.5.5, external agents can use `y8` to find and edit drafts in the desktop Library. **While Desktop is running, every process under the same Mac account has read and edit access by default.** To limit access, choose Read only or Off in Settings → General → YourBuddy CLI.
+
+Move the app to Applications, open it and run these commands in Terminal.
+
+```sh
+"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
+~/.local/bin/y8 capabilities --json
+```
+
+The first command links `~/.local/bin/y8` and `~/.agents/skills/y8` to the app. The second lists available operations. Include `~/.local/bin` in `PATH` to run `y8` directly. Reload skills in Codex or another agent, or load `~/.agents/skills/y8/SKILL.md` manually.
+
 ## Session history
 
 Starting with 0.5.1, YourBuddy Desktop uses the Tauri session directory for everyone. On the same Mac under the same macOS account, you can open compatible conversations and their local attachments directly. Quit the previous app first. If a project is missing, add its original folder as a workspace. Avoid editing the same conversation in both apps at once.
