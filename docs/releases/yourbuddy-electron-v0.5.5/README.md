@@ -40,10 +40,18 @@ Starting at 10:37 on December 28, 2026 (Asia/Shanghai), the `yourbuddy-electron-
 
 All 272 checksums in the [Ego Browser source bundle](yourbuddy-0.5.5-ego-browser-0.18.0-source.tar.gz) passed. Offline packaging and a TypeScript rebuild each matched the release plugin byte for byte. [Third-party notices](../../../YOURBUDDY_NOTICES.md) · [Tag source ZIP containing this folder](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.5.zip)
 
-**Release.** [0.5.5](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.5) uses a single [Apple Silicon DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.5/yourbuddy-desktop-0.5.5-mac-arm64.dmg). The app uses ad-hoc signing without Apple notarization. This record covers the release candidate. Public download, a live device update and website deployment require post-publication checks.
+**Release.** [0.5.5](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.5) uses a single [Apple Silicon DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.5/yourbuddy-desktop-0.5.5-mac-arm64.dmg). The app uses ad-hoc signing without Apple notarization.
 
 **Website.** The [bilingual download guide](../../user/product/download.md) covers setup and permission scope. Local builds and link checks passed for 63 pages.
 
 **Scope.** No live model, Antigravity or real account sign-in was exercised. Intel Macs, Windows and Linux are outside this desktop release.
+
+## Post-publication verification
+
+GitHub marked [0.5.5](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.5) as Latest. The tag points to [the merge of PR #145](https://github.com/istarwyh/yourbuddy/commit/d4b1689435a0db7cca8abc2375d82a6023f18b92). The anonymous DMG download matched the tested image byte for byte. The anonymous GitHub API returned HTTP 403 with zero requests remaining. The authenticated response from the same endpoint passed signature verification and offered the update to 0.5.3 and 0.5.4 and skipped 0.5.5 and 0.5.6. All seven archived files in the tag ZIP matched the pre-publication copies.
+
+On an Apple Silicon Mac, we quit 0.5.4, replaced the application from the public DMG and launched 0.5.5. Its signature verified and the existing data directories stayed in place. After `y8 setup`, Codex discovered one enabled user Skill named `y8`. The running Host answered `y8 capabilities --json` and `y8 describe library.set-script --json`. We left user drafts untouched. Automatic download and replacement on a real device remain unverified.
+
+After [deployment](https://github.com/istarwyh/yourbuddy/actions/runs/52212714069), the [Chinese](https://istarwyh.github.io/yourbuddy/download/) and [English](https://istarwyh.github.io/yourbuddy/en/download/) download pages showed the setup command and Skill path. Both release pages linked to GitHub Latest and both Ego Browser guides retained the Ego Lite instructions.
 
 `yourbuddy-desktop-0.5.5-mac-arm64.dmg` · 465,006,441 bytes · SHA-256 `bce004d9d222d27864a0186bab0ad036200a212694aa285b3fb19fe4d2171ee9`

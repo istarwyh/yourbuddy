@@ -40,10 +40,18 @@
 
 [Ego Browser 源码包](yourbuddy-0.5.5-ego-browser-0.18.0-source.tar.gz)内 272 项校验通过。断网打包和 TypeScript 重编得到的插件都与构建输入逐字节一致。[第三方声明](../../../YOURBUDDY_NOTICES.md) · [包含本目录的版本源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.5.zip)
 
-**发布。** [0.5.5](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.5) 使用单个 [Apple Silicon DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.5/yourbuddy-desktop-0.5.5-mac-arm64.dmg)，应用使用临时签名，未经 Apple 公证。此记录覆盖发布前的候选包。公开下载、用户设备上的自动升级及网站部署需在发布后核验。
+**发布。** [0.5.5](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.5) 使用单个 [Apple Silicon DMG](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.5/yourbuddy-desktop-0.5.5-mac-arm64.dmg)，应用使用临时签名，未经 Apple 公证。
 
 **网站。** [中英文下载说明](../../user/product/download.zh.md)包含安装步骤和权限范围。本地构建和 63 个页面的链接检查通过。
 
 **未覆盖范围。** 未调用在线模型，未实测 Antigravity 或真实账号登录。本次桌面发布不覆盖 Intel Mac、Windows 和 Linux。
+
+## 发布后验证
+
+GitHub 已将 [0.5.5](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.5) 标为 Latest，标签指向 [PR #145 的合并提交](https://github.com/istarwyh/yourbuddy/commit/d4b1689435a0db7cca8abc2375d82a6023f18b92)。匿名下载的 DMG 与实测文件逐字节一致。匿名访问更新接口时 GitHub 返回 HTTP 403 并报告配额用尽。登录后读取的同一更新清单通过签名验证，向 0.5.3 和 0.5.4 提供新版本，对 0.5.5 和 0.5.6 无更新。标签源码 ZIP 中的七个归档文件与发布前记录一致。
+
+在 Apple Silicon Mac 上，退出 0.5.4 后，用公开 DMG 中的应用替换原应用，再启动 0.5.5。应用签名有效，原有数据目录保留。运行 `y8 setup` 后，Codex 刷新发现一份已启用的用户级 `y8` Skill。`y8 capabilities --json` 和 `y8 describe library.set-script --json` 均通过本机 Host 返回结果。未改写用户稿件，也未验证真实设备的自动下载与替换。
+
+[网站部署](https://github.com/istarwyh/yourbuddy/actions/runs/52212714069)完成后，已核对[中文](https://istarwyh.github.io/yourbuddy/download/)和[英文](https://istarwyh.github.io/yourbuddy/en/download/)安装命令及 Skill 路径。两个语言版本的发布页均指向 GitHub 最新版本，Ego Browser 页面仍说明如何使用 Ego Lite。
 
 `yourbuddy-desktop-0.5.5-mac-arm64.dmg` · 465,006,441 字节 · SHA-256 `bce004d9d222d27864a0186bab0ad036200a212694aa285b3fb19fe4d2171ee9`
