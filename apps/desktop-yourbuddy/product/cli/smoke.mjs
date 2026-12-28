@@ -176,6 +176,46 @@ try {
   await capture(panel, 'library.png')
   console.log('Verified CLI ↔ Library round trip, unsaved edit conflict, and live editor refresh.')
 
+  // Block one beforeinput until y8 commits, so the keypress precedes the next catalog poll.
+  const newer = '店主放下钥匙，给三位读者留了一盏灯。'
+  const barrier = proxy + '/y8-before-input'
+  await page.route(barrier, async route => {
+    command(write, newer)
+    await route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
+  }, { times: 1 })
+  await editor.evaluate((field, url) => {
+    field.focus()
+    field.setSelectionRange(0, 0)
+    field.addEventListener('beforeinput', () => {
+      const request = new XMLHttpRequest()
+      request.open('GET', url, false)
+      request.send()
+    }, { once: true })
+  }, barrier)
+  await page.keyboard.press('x')
+  assert.equal(read(), newer)
+  const stale = 'x' + final
+  assert.equal((await editor.inputValue()).trim(), stale)
+  await until(() => editor.evaluate(field => field.readOnly), 'Stale editor remained writable')
+  await editor.blur()
+  await editor.selectText()
+  assert.equal((await editor.evaluate(field => field.value.slice(field.selectionStart, field.selectionEnd))).trim(), stale)
+  await editor.press('y')
+  await editor.blur()
+  assert.equal(read(), newer)
+  assert.equal((await editor.inputValue()).trim(), stale)
+  await inspector.getByRole('button', { name: /^(Close|关闭)$/ }).click()
+  await editor.waitFor({ state: 'hidden' })
+  await panel.locator('.contentRow').filter({ hasText: title }).first().click()
+  await inspector.getByRole('tab', { name: /^(Script|脚本)$/ }).click()
+  assert.equal((await editor.inputValue()).trim(), newer)
+  assert.ok(await editor.isEditable())
+  const resumed = newer + '他们翻开了书。'
+  await editor.fill(resumed)
+  await editor.blur()
+  await until(() => read() === resumed, 'Reopened draft did not save')
+  console.log('Verified stale draft protection and editing after reopening the Library draft.')
+
   // Selecting Design materializes a top-level session without a model request.
   const sessions = () => Array.fromAsync(glob('sessions/*/session-*', { cwd: paths.profile }))
   const before = new Set(await sessions())

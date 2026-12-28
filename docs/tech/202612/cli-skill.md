@@ -45,7 +45,7 @@ The Library editor saves through [`oilCreator/setScript`](../../../apps/desktop-
 
 For `y8 library set-script --id "$id" --stdin --json`, map `--id` to `request.id` and standard input to `request.text`. Read both required fields from the existing request codec. The Library uses hand-written descriptors, so the adapter cannot assume every method has the generated `input()` and `invoke()` helpers.
 
-The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) holds a `holdScriptEdit` stream while a script has unsaved edits. CLI writes to that draft return `CONFLICT`. Saving or disconnecting releases the editor's hold. A successful CLI write returns the draft ID and advances the catalog revision so Desktop refreshes the script. Saving requires no model call.
+The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) holds a `holdScriptEdit` stream while a script has unsaved edits. CLI writes to that draft return `CONFLICT`. Saving or disconnecting releases the editor's hold. A successful CLI write returns the draft ID and advances the catalog revision so Desktop refreshes the script. Saving requires no model call. If the CLI saves first and the editor cannot save a stale draft, the editor keeps the unsaved text read-only. Copy it before closing the draft. Reopen the draft to edit the latest version.
 
 <a id="skill"></a>
 ## Teach an agent to discover operations

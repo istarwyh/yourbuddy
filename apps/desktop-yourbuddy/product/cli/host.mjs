@@ -44,7 +44,7 @@ export async function dispatch(ctx, peer, access, projectToolSchema, request, si
     ].includes(error.code)) {
       return { ok: false, error: { code: error.code, message: error.message } }
     }
-    if (error.message?.startsWith('content not found:')) return { ok: false, error: { code: 'NOT_FOUND', message: 'Unknown draft ID.' } }
+    if (error.code === 'NOT_FOUND') return { ok: false, error: { code: 'NOT_FOUND', message: 'Unknown draft ID.' } }
     throw error
   }
 }

@@ -1,7 +1,11 @@
 /** Session-scoped discovery and execution of the Creator readiness operation. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { toolOperations } from './tools.mjs'
+import { HarnessError, toolOperations } from './source-fixture.mjs'
+
+function cliFailure(code) {
+  return error => error instanceof HarnessError && error.name === 'YourBuddyCliError' && error.code === code
+}
 
 function fixture() {
   const controller = new AbortController()
@@ -59,12 +63,12 @@ test('session selection cannot reach a hidden, revoked, child or side-session to
   const [operation] = list()
   const signal = new AbortController().signal
   for (const session of ['side', 'child', 'limited', 'closed']) {
-    await assert.rejects(operation.invoke({ session }, signal), { code: 'TOOL_UNAVAILABLE' })
+    await assert.rejects(operation.invoke({ session }, signal), cliFailure('TOOL_UNAVAILABLE'))
   }
-  await assert.rejects(operation.invoke({ session: 'main', name: 'run_code' }, signal), { code: 'USAGE' })
+  await assert.rejects(operation.invoke({ session: 'main', name: 'run_code' }, signal), cliFailure('USAGE'))
   ctx.tools.get = () => undefined
   assert.deepEqual(list(), [])
-  await assert.rejects(operation.invoke({ session: 'main' }, signal), { code: 'TOOL_UNAVAILABLE' })
+  await assert.rejects(operation.invoke({ session: 'main' }, signal), cliFailure('TOOL_UNAVAILABLE'))
 })
 
 test('tool policy denials and Agent cancellation end the operation without returning results', async () => {
@@ -72,7 +76,7 @@ test('tool policy denials and Agent cancellation end the operation without retur
   const [operation] = list()
   const run = () => operation.invoke({ session: 'main' }, new AbortController().signal)
   ctx.tools.execute = () => ({ results: [{ result: { isError: true, error: { info: { code: 'APPROVAL_REJECTED' } } } }] })
-  await assert.rejects(run(), { code: 'APPROVAL_REJECTED' })
+  await assert.rejects(run(), cliFailure('APPROVAL_REJECTED'))
   ctx.tools.execute = ({ signal }) => {
     controller.abort()
     signal.throwIfAborted()
@@ -84,7 +88,7 @@ test('a busy session refuses maintenance and an unavailable root removes the ope
   const { ctx, main, list } = fixture()
   const [operation] = list()
   main.runMaintenance = () => { throw new Error('already active') }
-  await assert.rejects(operation.invoke({ session: 'main' }, new AbortController().signal), { code: 'SESSION_BUSY' })
-  ctx.tools.get = () => { throw Object.assign(new Error('missing root'), { code: 'TOOL_REGISTRY_UNAVAILABLE' }) }
+  await assert.rejects(operation.invoke({ session: 'main' }, new AbortController().signal), cliFailure('SESSION_BUSY'))
+  ctx.tools.get = () => { throw new HarnessError('missing root', 'TOOL_REGISTRY_UNAVAILABLE') }
   assert.deepEqual(list(), [])
 })

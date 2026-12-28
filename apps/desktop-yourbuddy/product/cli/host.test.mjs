@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
 import { runClient } from './client.mjs'
-import { serveCli } from './host.mjs'
+import { HarnessError, serveCli } from './source-fixture.mjs'
 
 test('CLI reads live Typert grants, respects update admission and never exposes the owner API', {
   skip: process.platform === 'win32',
@@ -39,6 +39,7 @@ test('CLI reads live Typert grants, respects update admission and never exposes 
       async invoke({ namespace, method, args, peer }) {
         assert.equal(peer.principal.kind, 'yourbuddy-cli')
         assert.deepEqual(policy.bindings()[0].role.actions, [namespace + '/' + method])
+        if (args.request.id === 'missing') throw new HarnessError('Private library detail', 'NOT_FOUND')
         calls.push(args.request)
         return { ...args.request, secrets: { private: true } }
       },
@@ -76,6 +77,8 @@ test('CLI reads live Typert grants, respects update admission and never exposes 
   assert.deepEqual(calls, [])
   updating = false
   assert.deepEqual(await save(), { ok: true, data: { id: 'draft' } })
+  const missing = await call(['library', 'set-script', '--id', 'missing', '--stdin'], 'new text')
+  assert.deepEqual(missing.error, { code: 'NOT_FOUND', message: 'Unknown draft ID.' })
   assert.deepEqual(calls, [{ id: 'draft', text: 'new text' }])
   enabled = false
   assert.deepEqual((await call(['capabilities'])).data.commands, [])

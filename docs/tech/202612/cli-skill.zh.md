@@ -45,7 +45,7 @@ App 和 CLI 都是 [DSH 能力的消费者](https://github.com/deepseek-ai/deeps
 
 以 `y8 library set-script --id "$id" --stdin --json` 为例，`--id` 对应 `request.id`，标准输入对应 `request.text`。两个必填字段直接从现有请求定义中读取。片库使用手写的接口描述，适配时不能假设每个方法都有生成器提供的 `input()` 和 `invoke()`。
 
-[片库编辑器](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) 在有未保存的正文时保持一条 `holdScriptEdit` 流。同一稿件的 CLI 写入返回 `CONFLICT`。编辑器保存或断开后释放占用。CLI 写入成功后返回稿件 ID，桌面端根据片库修订号刷新。写入不调用模型。
+[片库编辑器](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) 在有未保存的正文时保持一条 `holdScriptEdit` 流。同一稿件的 CLI 写入返回 `CONFLICT`。编辑器保存或断开后释放占用。CLI 写入成功后返回稿件 ID，桌面端根据片库修订号刷新。写入不调用模型。如果 CLI 抢先保存，编辑器无法保存旧稿时会保留未保存的文字并切换为只读。请先复制这些文字，再关闭并重新打开稿件，继续编辑最新版本。
 
 <a id="skill"></a>
 ## 让 agent 自己发现操作

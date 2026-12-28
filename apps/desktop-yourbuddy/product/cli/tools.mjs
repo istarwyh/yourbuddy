@@ -1,11 +1,8 @@
 /** Expose Creator readiness through the live Agent's DSH tool pipeline. */
 import { randomUUID } from 'node:crypto'
+import { YourBuddyCliError } from './errors.mjs'
 
 const guide = 'oil_creator_guide'
-
-function failure(code, message) {
-  return Object.assign(new Error(message), { code })
-}
 
 function visibleGuide(ctx, agent) {
   const { origin } = agent.session.header
@@ -28,11 +25,11 @@ function readiness({ status: { capabilities } }) {
 
 async function invokeGuide(ctx, args, signal) {
   if (typeof args.session !== 'string' || !args.session || Object.keys(args).length !== 1) {
-    throw failure('USAGE', 'Supply only --session with a live YourBuddy session ID.')
+    throw new YourBuddyCliError('Supply only --session with a live YourBuddy session ID.', 'USAGE')
   }
   const agent = ctx.agents.get(args.session)
   if (!agent || !visibleGuide(ctx, agent)) {
-    throw failure('TOOL_UNAVAILABLE', 'Open a top-level session with the Creator guide enabled.')
+    throw new YourBuddyCliError('Open a top-level session with the Creator guide enabled.', 'TOOL_UNAVAILABLE')
   }
   signal.throwIfAborted()
   let pending
@@ -47,12 +44,13 @@ async function invokeGuide(ctx, args, signal) {
       operation.throwIfAborted()
       const { result } = batch.results[0]
       if (result.isError) {
-        throw failure(result.error.info?.code ?? 'TOOL_FAILED', 'DSH did not complete the Creator readiness check.')
+        throw new YourBuddyCliError('DSH did not complete the Creator readiness check.',
+          result.error.info?.code ?? 'TOOL_FAILED', { cause: result.error })
       }
       return readiness(result.value)
     })
   } catch (error) {
-    throw failure('SESSION_BUSY', 'Wait for the current session activity to finish.')
+    throw new YourBuddyCliError('Wait for the current session activity to finish.', 'SESSION_BUSY', { cause: error })
   }
   return pending
 }

@@ -1,4 +1,6 @@
 /** CLI presentation of the Library's existing Typert endpoints. */
+import { YourBuddyCliError } from './errors.mjs'
+
 const summary = ({ id, title }) => ({ id, title })
 
 // The hand-written Library descriptors carry the codecs but no method descriptions.
@@ -55,14 +57,14 @@ export function libraryOperation(ctx, peer, endpoint) {
     ...info, input,
     async invoke(args, signal) {
       if (Object.keys(args).some(key => !Object.hasOwn(input.properties, key))) {
-        throw Object.assign(new Error('Unexpected Library parameter.'), { code: 'USAGE' })
+        throw new YourBuddyCliError('Unexpected Library parameter.', 'USAGE')
       }
       const parsed = schema.safeParse({ ...info.defaults, ...args })
       if (!parsed.success || (info.stdin && !parsed.data[info.stdin].trim()) || parsed.data.title?.trim() === '') {
-        throw Object.assign(new Error('Check the arguments in y8 describe ' + info.id), { code: 'USAGE' })
+        throw new YourBuddyCliError('Check the arguments in y8 describe ' + info.id, 'USAGE')
       }
       if (method === 'setScript' && ctx.get('oilCreator').isScriptEditing(parsed.data.id)) {
-        throw Object.assign(new Error('Finish the pending edit in YourBuddy and read the draft again.'), { code: 'CONFLICT' })
+        throw new YourBuddyCliError('Finish the pending edit in YourBuddy and read the draft again.', 'CONFLICT')
       }
       const result = await ctx.typertGateway.invoke({
         namespace, method, args: { request: parsed.data }, peer, signal,
