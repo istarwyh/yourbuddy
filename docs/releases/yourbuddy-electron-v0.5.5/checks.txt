@@ -1,0 +1,64 @@
+YourBuddy Desktop 0.5.5    macOS 27.3 arm64    2026-12-28 Asia/Shanghai
+Product source fdb56e5a883fb1033ae2214af78a3b6cad944684
+DSH 42235f1263a2e7bd2e07617d27f498dcbb77a261 (0.3.0-rc.5)
+Tag yourbuddy-electron-v0.5.5
+Times are local. Paths below are placeholders. The sample drafts are synthetic.
+
+1. Build the candidate and check the signature (10:28).
+node apps/desktop-yourbuddy/build.mjs --upstream <DSH> --version 0.5.5 --dmg --refresh-product
+Passed. Reused the pinned DSH build, repacked the product and verified codesign --deep --strict.
+DMG yourbuddy-desktop-0.5.5-mac-arm64.dmg
+Size 465006397 bytes
+SHA-256 d86bb6bf2fa7c69a318bd73a2d67ffd491ffc60814e43e1a9eb7d32b1827a1f3
+
+2. Exercise CLI, Creator and release behavior locally (10:29).
+node --test apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/creator.test.mjs apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
+Passed. 10 tests, no skips. Includes access revocation and the Swift swap and restore helper.
+pnpm run test:snapshot snapshots/session/headless.snapshot.ts -t wechat-publisher
+Passed. 1 selected, 203 skipped by filter. No live WeChat submission.
+pnpm run website:check
+Passed. 73 tests and 63 pages. No production deployment implied.
+pnpm run lint
+Passed.
+
+3. Install in an empty home and look up y8 from Codex (10:30).
+Run the candidate's runtime/cli/bin/y8 setup twice. Compare y8 --help to yourbuddy --help.
+Passed. Links and help agreed. Skill format and installed file matched the product source.
+Codex app-server skills/list with forceReload returned one enabled user Skill named y8.
+The path resolved to Contents/Resources/yourbuddy-cli/skills/y8/SKILL.md. Zero loading errors.
+
+4. Drive the packaged client and Desktop together (10:30).
+node apps/desktop-yourbuddy/product/cli/smoke.mjs <app> <playwright> <evidence>
+Passed. Isolated home, local Host, external proxy traffic denied. No model request.
+Confirm write access before opening settings. Disable access, then try read-only and edit modes.
+Create a draft, replace the script, read it in the Library and hold one autosave for a conflict.
+Blur to commit the edit, read it via y8 and observe the next CLI change in the open editor.
+Query library.readiness using a new top-level session.
+Verified setup, Skill, missing Host, and off/read/write permissions.
+Verified CLI ↔ Library round trip, unsaved edit conflict, and live editor refresh.
+Verified Creator readiness in the newly opened session.
+
+5. Check the signed offer (10:31).
+node apps/desktop-yourbuddy/update/release.mjs 0.5.5 <dmg> <notes> --key <external key>
+Passed. Applied the packaged readDmgOffer with the release public key to a local feed response.
+The offer matched version, size, SHA-256 and URL for 0.5.3 and 0.5.4.
+The same input offered nothing to 0.5.5 or 0.5.6.
+
+6. Verify the included Ego Browser source (10:31).
+yourbuddy-0.5.5-ego-browser-0.18.0-source.tar.gz
+SHA-256 e3a28271416e6c1d2e08badb0229d74c616f8f9b1dfba03518788a87d31a040f
+Passed. 272 checksums. Both network-disabled builds matched dsh-ego-browser-0.18.0.tgz.
+Plugin SHA-256 09f3352e32f6937aa2741301a593f7b7208afc20a6209b8df50bb1d2ffe80301
+
+7. Install from the candidate DMG and exercise the workbench (10:31).
+node apps/desktop-yourbuddy/smoke-install.mjs <dmg> <playwright> --media-desk --sign-in --after-update 0.5.4
+Passed. Loopback sign-in and a simulated update receipt. No real accounts or user projects.
+PASS: loopback account authorization returns to YourBuddy Desktop
+PASS: simulated replacement reaches the packaged workspace boot acknowledgement
+PASS: all six official defaults and the native macOS Computer Use provider are active
+PASS: central workbench, right conversation, resize, collapse, restore, fullscreen, file save, Git diff and terminal
+PASS: desktop settings, Codex, context tools, sidebar, browser, marketplace, Harbor, Library and Design
+PASS: bundled Media Desk, local image upload and scheduled draft after cold restart
+PASS: desktop and terminal share the Tauri data directory and retain separate Electron settings
+PASS: packaged dsh, pnpm and Harbor commands leave the application signature intact
+PASS: DMG install, application signature and ID, first run with external proxy requests denied, bundled help, both presets, Pomodoro start and pause, cold restart
