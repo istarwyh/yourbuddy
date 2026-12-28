@@ -53,7 +53,7 @@ test('the CLI derives flags from the Host and propagates a revoked write without
   const { data } = await call(['capabilities', '--json'])
   assert.deepEqual(data.commands, [command])
   const help = await call(['describe', id, '--json'])
-  assert.equal(help.data.usage, 'yourbuddy notes replace --path <string> --stdin [--limit <integer>] --json')
+  assert.equal(help.data.usage, 'y8 notes replace --path <string> --stdin [--limit <integer>] --json')
   assert.deepEqual(help, await call(['notes', 'replace', '--help']))
   assert.equal((await call([id, '--stdin'], 'draft')).error.code, 'USAGE')
   const args = ['notes', 'replace', '--path', '本地 文件', '--stdin', '--json']

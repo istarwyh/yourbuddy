@@ -15,20 +15,20 @@ Starting with 0.5.1, the packaged Host and `dsh` command share `~/Library/Applic
 <a id="cli"></a>
 ## Install the YourBuddy CLI and Skill
 
-Run `setup` once from the app's permanent location. It links `~/.local/bin/yourbuddy` and `~/.agents/skills/yourbuddy` to the app and leaves unrelated files in place. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. Other agents with local command access can load the same `SKILL.md` through their own skill settings.
+Run `setup` once from the app's permanent location. It links the `y8` command in `~/.local/bin` and the `yourbuddy` Skill in `~/.agents/skills` to the app. It also creates a `yourbuddy` command alias if the name is free. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. Other agents with local command access can load the same `SKILL.md` through their own skill settings.
 
 ```sh
-"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/yourbuddy" setup
+"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
 ```
 
 Keep Desktop open. By default, every process under the same Mac account can read and edit drafts. To limit access, choose Read only or Off in Settings → General → YourBuddy CLI. Inspect [available operations](../../docs/tech/202612/cli-skill.md) and select a draft ID. The last command replaces the entire script with the file contents.
 
 ```sh
-yourbuddy capabilities --json
-yourbuddy describe library.set-script --json
-yourbuddy library list --json
-yourbuddy library get --id "$id" --json
-yourbuddy library set-script --id "$id" --stdin --json < script.txt
+y8 capabilities --json
+y8 describe library.set-script --json
+y8 library list --json
+y8 library get --id "$id" --json
+y8 library set-script --id "$id" --stdin --json < script.txt
 ```
 
 Run `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs` at the repository root. After packaging, run `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` with the built `.app` and the Playwright package directory.

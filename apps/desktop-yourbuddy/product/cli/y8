@@ -11,7 +11,8 @@ done
 bin=$(CDPATH='' cd -- "$(dirname "$launcher")" && pwd -P)
 cli="$bin/../../../yourbuddy-cli"
 if [ "${1:-}" = setup ]; then
-  command_link="$HOME/.local/bin/yourbuddy"
+  command_link="$HOME/.local/bin/y8"
+  legacy_link="$HOME/.local/bin/yourbuddy"
   skill_link="$HOME/.agents/skills/yourbuddy"
   check_link() {
     if [ -L "$1" ]; then
@@ -23,11 +24,14 @@ if [ "${1:-}" = setup ]; then
     exit 1
   }
   skill=$(CDPATH='' cd -- "$cli/skills/yourbuddy" && pwd -P)
-  check_link "$command_link" "$bin/yourbuddy"
+  check_link "$command_link" "$bin/y8"
   check_link "$skill_link" "$skill"
   mkdir -p "$(dirname "$command_link")" "$(dirname "$skill_link")"
-  [ -L "$command_link" ] || ln -s "$bin/yourbuddy" "$command_link"
+  [ -L "$command_link" ] || ln -s "$bin/y8" "$command_link"
   [ -L "$skill_link" ] || ln -s "$skill" "$skill_link"
+  if [ ! -e "$legacy_link" ] && [ ! -L "$legacy_link" ] && ! command -v yourbuddy >/dev/null 2>&1; then
+    ln -s "$bin/yourbuddy" "$legacy_link"
+  fi
   printf '%s\n' "$command_link" "$skill_link"
   case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo 'Add ~/.local/bin to PATH or use the full command path.';; esac
   exit 0

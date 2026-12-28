@@ -26,7 +26,7 @@ export async function dispatch(ctx, peer, access, projectToolSchema, request, si
     return { ok: true, data: { commands: operations.map(({ id, description, effect }) => ({ id, description, effect })) } }
   }
   const operation = operations.find(item => item.id === request?.id)
-  if (!operation) return { ok: false, error: { code: 'UNAVAILABLE', message: 'Run yourbuddy capabilities to see permitted operations.' } }
+  if (!operation) return { ok: false, error: { code: 'UNAVAILABLE', message: 'Run y8 capabilities to see permitted operations.' } }
   const { invoke, ...info } = operation
   if (request.op === 'describe') return { ok: true, data: info }
   if (request.op !== 'invoke' || !request.args || typeof request.args !== 'object' || Array.isArray(request.args)) {

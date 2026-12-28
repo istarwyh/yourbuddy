@@ -10,10 +10,10 @@ export const name = 'yourbuddy-cli'
 export const inject = ['cmdlineArgs', 'appReady', 'appExit']
 
 const usage = [
-  'yourbuddy setup',
-  'yourbuddy capabilities --json',
-  'yourbuddy describe <operation> --json',
-  'yourbuddy <operation> [options] --json',
+  'y8 setup',
+  'y8 capabilities --json',
+  'y8 describe <operation> --json',
+  'y8 <operation> [options] --json',
 ]
 const access = 'Run YourBuddy Desktop under this Mac account. The CLI can read and edit drafts by default.'
 const failure = (code, message) => ({ ok: false, error: { code, message } })
@@ -45,7 +45,7 @@ async function send(home, payload, signal) {
 
 function describe(info) {
   const options = {}
-  const words = ['yourbuddy', ...info.id.split('.')]
+  const words = ['y8', ...info.id.split('.')]
   for (const [key, schema] of Object.entries(info.input.properties ?? {})) {
     const stdin = key === info.stdin
     const flag = stdin ? 'stdin' : key

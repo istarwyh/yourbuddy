@@ -59,7 +59,7 @@ export function libraryOperation(ctx, peer, endpoint) {
       }
       const parsed = schema.safeParse({ ...info.defaults, ...args })
       if (!parsed.success || (info.stdin && !parsed.data[info.stdin].trim()) || parsed.data.title?.trim() === '') {
-        throw Object.assign(new Error('Check the arguments in yourbuddy describe ' + info.id), { code: 'USAGE' })
+        throw Object.assign(new Error('Check the arguments in y8 describe ' + info.id), { code: 'USAGE' })
       }
       if (method === 'setScript' && ctx.get('oilCreator').isScriptEditing(parsed.data.id)) {
         throw Object.assign(new Error('Finish the pending edit in YourBuddy and read the draft again.'), { code: 'CONFLICT' })

@@ -10,7 +10,7 @@ English | [中文](cli-skill.zh.md)
 
 **Design each product capability for people and external agents from the outset.** A user can ask Codex to draft a script, edit it in YourBuddy and let another agent continue from the same draft ID. Both entry points use the same DeepSeek Harness (DSH) implementation, workspace and saved state. Each caller keeps its own permissions.
 
-The bundled [`yourbuddy` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts and Creator workflow readiness. Keep Desktop open. All processes under the same Mac account can read and edit drafts by default. An explicit Read only or Off setting takes precedence.
+The bundled [`y8` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts and Creator workflow readiness. Keep Desktop open. All processes under the same Mac account can read and edit drafts by default. An explicit Read only or Off setting takes precedence.
 
 ## Table of Contents
 
@@ -32,7 +32,7 @@ The App and CLI are [consumers of DSH capabilities](https://github.com/deepseek-
 
 The plugin identifies public operations and supplies only missing presentation details, such as an alias, a standard input field or the result fields to return. If a tool wraps a service and adds approval, expose that action once through the tool. Keep internal methods and UI gestures private.
 
-The [launcher](../../../apps/desktop-yourbuddy/product/cli/yourbuddy) runs a one-shot client through the bundled `dsh --profile yourbuddy`. The client loads its profile under a temporary `DSH_HOME` and connects to `cli/host.sock` in the Desktop data directory. The Host applies its update restrictions to these requests. The CLI reports `HOST_NOT_RUNNING` when Desktop is closed. Only the Desktop Host opens the Library data.
+The [launcher](../../../apps/desktop-yourbuddy/product/cli/y8) runs a one-shot client through the bundled `dsh --profile yourbuddy`. The client loads its profile under a temporary `DSH_HOME` and connects to `cli/host.sock` in the Desktop data directory. The Host applies its update restrictions to these requests. The CLI reports `HOST_NOT_RUNNING` when Desktop is closed. Only the Desktop Host opens the Library data.
 
 The [Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) creates a separate `yourbuddy-cli` principal. Discovery, help and execution each check current access and active plugin registrations. Disabled access returns `ACCESS_DENIED`. Read access allows `library.list`, `library.get` and `library.revision`. Edit access adds `library.create` and `library.set-script`. Knowing an unavailable operation's name gives no access to it.
 
@@ -43,7 +43,7 @@ Both modes offer [`library.readiness`](../../../apps/desktop-yourbuddy/product/c
 
 The Library editor saves through [`oilCreator/setScript`](../../../apps/desktop-tauri/product/oil-creator/lib/typert.host.js#L355-L390). The [service](../../../apps/desktop-tauri/product/oil-creator/lib/index.js#L4051-L4057) accepts a draft ID and the complete text. The tool [`oil_update_content`](../../../apps/desktop-tauri/product/oil-creator/lib/index.js#L4793-L4799) edits metadata. Enumerating tools alone misses the script operation.
 
-For `yourbuddy library set-script --id "$id" --stdin --json`, map `--id` to `request.id` and standard input to `request.text`. Read both required fields from the existing request codec. The Library uses hand-written descriptors, so the adapter cannot assume every method has the generated `input()` and `invoke()` helpers.
+For `y8 library set-script --id "$id" --stdin --json`, map `--id` to `request.id` and standard input to `request.text`. Read both required fields from the existing request codec. The Library uses hand-written descriptors, so the adapter cannot assume every method has the generated `input()` and `invoke()` helpers.
 
 The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) holds a `holdScriptEdit` stream while a script has unsaved edits. CLI writes to that draft return `CONFLICT`. Saving or disconnecting releases the editor's hold. A successful CLI write returns the draft ID and advances the catalog revision so Desktop refreshes the script. Saving requires no model call.
 
@@ -52,8 +52,8 @@ The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.pat
 
 The [shared Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) lets agents run known commands directly without an extra authorization prompt.
 
-1. To discover available operations, call `yourbuddy capabilities --json` and read `data.commands`.
-2. For usage, inputs, defaults and effects, call `yourbuddy describe <operation> --json`.
+1. To discover available operations, call `y8 capabilities --json` and read `data.commands`.
+2. For usage, inputs, defaults and effects, call `y8 describe <operation> --json`.
 3. Run the command and report the result and draft ID. After a lost connection, check the outcome before retrying a write.
 
 Each operation writes one JSON reply to stdout. Read `ok` and `data` on success or `error.code` and `error.message` on failure. Exit status `0` means success, `2` means incorrect usage and `1` means another failure. Encoded requests are limited to 1 MiB.

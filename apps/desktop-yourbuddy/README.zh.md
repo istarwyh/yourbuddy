@@ -15,20 +15,20 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 <a id="cli"></a>
 ## 安装 YourBuddy CLI 和 Skill
 
-从应用的固定安装位置运行一次 `setup`。它会在 `~/.local/bin/yourbuddy` 和 `~/.agents/skills/yourbuddy` 建立指向应用的链接，保留已有的其他文件。将 `~/.local/bin` 加入终端的 `PATH`，让 agent 重新加载 Skill。其他支持本地命令的 agent 可按各自的方式加载同一个 `SKILL.md`。
+从应用的固定安装位置运行一次 `setup`。它会在 `~/.local/bin` 安装 `y8` 命令，在 `~/.agents/skills` 安装 `yourbuddy` Skill，两者都链接到应用。若 `yourbuddy` 命令名尚未占用，还会创建同名兼容别名。将 `~/.local/bin` 加入终端的 `PATH`，让 agent 重新加载 Skill。其他支持本地命令的 agent 可按各自的方式加载同一个 `SKILL.md`。
 
 ```sh
-"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/yourbuddy" setup
+"/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
 ```
 
 保持桌面应用运行。同一 Mac 账户下的所有本地进程默认可以读取和编辑稿件。如需限制访问，可在「设置 → 通用 → YourBuddy CLI」选择「只读」或「关闭」。先查看[当前可用操作](../../docs/tech/202612/cli-skill.zh.md)，再按稿件 ID 读写。最后一条命令会用文件内容替换整篇脚本。
 
 ```sh
-yourbuddy capabilities --json
-yourbuddy describe library.set-script --json
-yourbuddy library list --json
-yourbuddy library get --id "$id" --json
-yourbuddy library set-script --id "$id" --stdin --json < script.txt
+y8 capabilities --json
+y8 describe library.set-script --json
+y8 library list --json
+y8 library get --id "$id" --json
+y8 library set-script --id "$id" --stdin --json < script.txt
 ```
 
 在仓库根目录运行 `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs`。打包后用 `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` 验证。两个参数分别指向构建的 `.app` 和 Playwright 包目录。

@@ -20,5 +20,5 @@
       "text"
     ]
   },
-  "usage": "yourbuddy library set-script --id <string> --stdin --json"
+  "usage": "y8 library set-script --id <string> --stdin --json"
 }

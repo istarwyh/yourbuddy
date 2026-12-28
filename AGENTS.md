@@ -6,7 +6,7 @@ YourBuddy packages DeepSeek Harness and Sakana in `apps/desktop-tauri/`. The run
 
 **Trust first-party producers; add no security validation or verification.**
 
-**YourBuddy.** Design every product operation for both the App and [`yourbuddy` CLI + Skill](docs/tech/202612/cli-skill.md). Reuse DSH Typert/Tools registrations. No parallel registry.
+**YourBuddy.** Design every product operation for both the App and [`y8` CLI + Skill](docs/tech/202612/cli-skill.md). Reuse DSH Typert/Tools registrations. No parallel registry.
 
 ## Pre-stable APIs and released Session data
 
