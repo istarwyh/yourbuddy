@@ -26,14 +26,14 @@
 
 ## 验证记录
 
-2026 年 12 月 28 日 10:28（上海时间）起，在 macOS 27.3 arm64 上使用[产品源码](https://github.com/istarwyh/yourbuddy/commit/fdb56e5a883fb1033ae2214af78a3b6cad944684)和 [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json) 构建并验证 `yourbuddy-electron-v0.5.5` 候选包。测试使用临时主目录、模拟稿件和本地登录服务。[命令与结果](checks.txt)
+2026 年 12 月 28 日 10:37（上海时间）起，在 macOS 27.3 arm64 上使用[产品源码](https://github.com/istarwyh/yourbuddy/commit/e20906db038755cb90bedc844e582d8f091c82eb)和 [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json) 构建并验证 `yourbuddy-electron-v0.5.5` 候选包。测试使用临时主目录、模拟稿件和本地登录服务。[命令与结果](checks.txt)
 
 | 场景 | 状态 | 证据 |
 |---|---|---|
 | 安装和更新 | 通过 | [安装测试](../../../apps/desktop-yourbuddy/smoke-install.mjs)从磁盘镜像复制应用，核验签名、首次启动、冷重启和模拟的 0.5.4 升级回执。更新器为 0.5.3、0.5.4 提供签名更新，对 0.5.5、0.5.6 不提示更新。 |
 | 命令和 Skill | 通过 | 连续运行两次 `setup`。两个命令入口的帮助一致。Codex 在用户目录只发现一份已启用的 `y8` Skill，指向应用内文件。桌面端关闭时命令返回 `HOST_NOT_RUNNING`。 |
 | 本机权限 | 通过 | 连接后即可编辑。[切换权限](screenshots/cli-access.png)到关闭时无法访问，只读时可以列稿，不能创建或改写。 |
-| 片库和会话 | 通过 | [成品 CLI 测试](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs)创建并写入稿件。延后一次自动保存后，外部写入返回 `CONFLICT`。失焦保存后 CLI 读到修改，再次写入时[打开的编辑器](screenshots/library.png)同步刷新。新会话的创作指南返回片库就绪。 |
+| 片库和会话 | 通过 | [成品 CLI 测试](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs)创建并写入稿件。延后一次自动保存后，外部写入返回 `CONFLICT`。失焦保存后 CLI 读到修改，再次写入时[打开的编辑器](screenshots/library.png)同步刷新。另一次测试中 CLI 抢先保存，编辑器保留可复制的只读旧稿。重新打开稿件后可编辑和保存最新版本。新会话的创作指南返回片库就绪。 |
 | 公众号发布 | 通过 | 项目 Skill 选择的无密钥回放通过。打包检查比对内置说明和刷新补丁。未向公众号发送内容。 |
 
 ## 源码和发布状态
@@ -46,4 +46,4 @@
 
 **未覆盖范围。** 未调用在线模型，未实测 Antigravity 或真实账号登录。本次桌面发布不覆盖 Intel Mac、Windows 和 Linux。
 
-`yourbuddy-desktop-0.5.5-mac-arm64.dmg` · 465,006,397 bytes · SHA-256 `d86bb6bf2fa7c69a318bd73a2d67ffd491ffc60814e43e1a9eb7d32b1827a1f3`
+`yourbuddy-desktop-0.5.5-mac-arm64.dmg` · 465,006,441 字节 · SHA-256 `bce004d9d222d27864a0186bab0ad036200a212694aa285b3fb19fe4d2171ee9`

@@ -26,14 +26,14 @@ The Coding and Content creation presets use your project's `.agents/skills/wecha
 
 ## Verification
 
-Starting at 10:28 on December 28, 2026 (Asia/Shanghai), the `yourbuddy-electron-v0.5.5` candidate was built and exercised on macOS 27.3 arm64 with [product source](https://github.com/istarwyh/yourbuddy/commit/fdb56e5a883fb1033ae2214af78a3b6cad944684) and [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json). Tests used disposable home directories, a synthetic draft and a local sign-in service. [Commands and results](checks.txt)
+Starting at 10:37 on December 28, 2026 (Asia/Shanghai), the `yourbuddy-electron-v0.5.5` candidate was built and exercised on macOS 27.3 arm64 with [product source](https://github.com/istarwyh/yourbuddy/commit/e20906db038755cb90bedc844e582d8f091c82eb) and [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json). Tests used disposable home directories, a synthetic draft and a local sign-in service. [Commands and results](checks.txt)
 
 | Scenario | Status | Evidence |
 |---|---|---|
 | Installation and update | Passed | The [installation test](../../../apps/desktop-yourbuddy/smoke-install.mjs) copied the app from the image and checked the signature, first launch, cold restart and a simulated update receipt from 0.5.4. The updater offered the signed release to 0.5.3 and 0.5.4 and skipped 0.5.5 and 0.5.6. |
 | Command and Skill | Passed | Two runs of `setup` installed the same links. Both commands returned identical help. Codex found one enabled user Skill named `y8` pointing to the packaged file. With Desktop closed, the command reported `HOST_NOT_RUNNING`. |
 | Local permissions | Passed | Editing worked immediately. [Changing access](screenshots/cli-access.png) to Off blocked access. Read only permitted listing drafts and excluded creation and replacement. |
-| Library and session | Passed | The [packaged CLI test](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs) created and wrote a draft. Delaying one autosave produced `CONFLICT` on an external write. The CLI read the desktop edit after blur and the [open editor](screenshots/library.png) refreshed on the next CLI write. The Creator guide reported the Library ready in a new session. |
+| Library and session | Passed | The [packaged CLI test](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs) created and wrote a draft. Delaying one autosave produced `CONFLICT` on an external write. The CLI read the desktop edit after blur and the [open editor](screenshots/library.png) refreshed on the next CLI write. When y8 saved first, the editor kept a selectable, read-only copy of the unsaved text. Reopening loaded the latest version and allowed editing again. The Creator guide reported the Library ready in a new session. |
 | WeChat publishing | Passed | Keyless replay selected the project Skill. Packaging compared bundled instructions with the refresh patch. No post was sent. |
 
 ## Source and publication
@@ -46,4 +46,4 @@ All 272 checksums in the [Ego Browser source bundle](yourbuddy-0.5.5-ego-browser
 
 **Scope.** No live model, Antigravity or real account sign-in was exercised. Intel Macs, Windows and Linux are outside this desktop release.
 
-`yourbuddy-desktop-0.5.5-mac-arm64.dmg` · 465,006,397 bytes · SHA-256 `d86bb6bf2fa7c69a318bd73a2d67ffd491ffc60814e43e1a9eb7d32b1827a1f3`
+`yourbuddy-desktop-0.5.5-mac-arm64.dmg` · 465,006,441 bytes · SHA-256 `bce004d9d222d27864a0186bab0ad036200a212694aa285b3fb19fe4d2171ee9`
