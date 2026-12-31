@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SDK_DISTRIBUTION = "deepseek-harness-sdk"
 RUNTIME_DISTRIBUTION = "deepseek-harness-runtime-bin"
-WHEEL_SIZE_LIMIT_BYTES = 100_000_000
+WHEEL_SIZE_REPORT_THRESHOLD_BYTES = 100_000_000
 PLATFORM_MANIFEST = ROOT / "python" / "sdk-runtime" / "platforms.json"
 
 
@@ -286,15 +286,12 @@ def verify_wheel(
     platform: tuple[str, str] | None,
 ) -> None:
     wheel_bytes = wheel.stat().st_size
-    if wheel_bytes > WHEEL_SIZE_LIMIT_BYTES:
+    # Size is diagnostic only. Registry limits belong to the actual publisher.
+    if wheel_bytes > WHEEL_SIZE_REPORT_THRESHOLD_BYTES:
         try:
             print(json.dumps(wheel_size_report(wheel, wheel_bytes)), flush=True)
         except (OSError, RuntimeError, zipfile.BadZipFile, zlib.error) as error:
             print(f"Wheel size report unavailable: {type(error).__name__}", flush=True)
-        raise RuntimeError(
-            f"{wheel} is {wheel_bytes} bytes and exceeds the configured PyPI single-file limit "
-            f"budget of {WHEEL_SIZE_LIMIT_BYTES} bytes"
-        )
     expected_tag = "py3-none-any" if platform is None else f"py3-none-{platform[0]}"
     expected_distribution = SDK_DISTRIBUTION if package == "sdk" else RUNTIME_DISTRIBUTION
     dist_info = f"{expected_distribution.replace('-', '_')}-{version}.dist-info"

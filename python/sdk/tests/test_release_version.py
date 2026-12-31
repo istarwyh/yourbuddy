@@ -191,23 +191,31 @@ def test_stage_runtime_rejects_a_noncanonical_executable_name(tmp_path: Path) ->
         )
 
 
-def test_wheel_verification_rejects_oversized_artifacts(
+def test_wheel_verification_still_rejects_large_non_zip_artifacts(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     wheel = tmp_path / "oversized.whl"
     with wheel.open("wb") as output:
         output.truncate(100_000_001)
-    with pytest.raises(RuntimeError, match="PyPI single-file limit"):
+    with pytest.raises(zipfile.BadZipFile):
         build_python_release.verify_wheel(wheel, "runtime", "1.2.3", ("win_amd64", "runtime.exe"))
     assert "Wheel size report unavailable: BadZipFile" in capsys.readouterr().out
 
 
-def test_oversized_wheel_reports_member_sizes_and_exact_duplicates(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_large_valid_wheel_passes_and_reports_member_sizes_and_duplicates(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     wheel = tmp_path / "oversized.whl"
     payload = bytes(range(256)) * 20
-    with zipfile.ZipFile(wheel, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+    # A sparse prefix keeps this a real ZIP above the old 100 MB cap without
+    # allocating 100 MB of fixture payload on each test run.
+    with wheel.open("wb") as output:
+        output.truncate(100_000_001)
+    with zipfile.ZipFile(wheel, "a", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("deepseek_harness_sdk-1.2.3.dist-info/WHEEL", "Tag: py3-none-any\n")
+        archive.writestr("deepseek_harness_sdk-1.2.3.dist-info/METADATA",
+                         "Name: deepseek-harness-sdk\nVersion: 1.2.3\nLicense-Expression: MIT\n"
+                         "License-File: LICENSE\nRequires-Dist: deepseek-harness-runtime-bin==1.2.3\n")
         archive.writestr("runtime/", b"")
         archive.writestr("runtime/first", payload)
         archive.writestr("runtime/alias", payload)
@@ -215,10 +223,8 @@ def test_oversized_wheel_reports_member_sizes_and_exact_duplicates(
         archive.writestr("runtime/small", b"small")
     with zipfile.ZipFile(wheel) as archive:
         sizes = {item.filename: item.compress_size for item in archive.infolist()}
-    monkeypatch.setitem(build_python_release.verify_wheel.__globals__, "WHEEL_SIZE_LIMIT_BYTES", 1)
-
-    with pytest.raises(RuntimeError, match="single-file limit"):
-        build_python_release.verify_wheel(wheel, "runtime", "1.2.3", ("win_amd64", "runtime.exe"))
+    assert wheel.stat().st_size > 100_000_000
+    build_python_release.verify_wheel(wheel, "sdk", "1.2.3", None)
 
     report = json.loads(capsys.readouterr().out)
     assert report["wheel_bytes"] == wheel.stat().st_size
