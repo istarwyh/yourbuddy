@@ -191,9 +191,45 @@ def test_stage_runtime_rejects_a_noncanonical_executable_name(tmp_path: Path) ->
         )
 
 
-def test_wheel_verification_rejects_oversized_artifacts(tmp_path: Path) -> None:
+def test_wheel_verification_rejects_oversized_artifacts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     wheel = tmp_path / "oversized.whl"
     with wheel.open("wb") as output:
         output.truncate(100_000_001)
     with pytest.raises(RuntimeError, match="PyPI single-file limit"):
         build_python_release.verify_wheel(wheel, "runtime", "1.2.3", ("win_amd64", "runtime.exe"))
+    assert "Wheel size report unavailable: BadZipFile" in capsys.readouterr().out
+
+
+def test_oversized_wheel_reports_member_sizes_and_exact_duplicates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wheel = tmp_path / "oversized.whl"
+    payload = bytes(range(256)) * 20
+    with zipfile.ZipFile(wheel, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("runtime/", b"")
+        archive.writestr("runtime/first", payload)
+        archive.writestr("runtime/alias", payload)
+        archive.writestr("runtime/large", bytes(range(256)) * 200)
+        archive.writestr("runtime/small", b"small")
+    with zipfile.ZipFile(wheel) as archive:
+        sizes = {item.filename: item.compress_size for item in archive.infolist()}
+    monkeypatch.setitem(build_python_release.verify_wheel.__globals__, "WHEEL_SIZE_LIMIT_BYTES", 1)
+
+    with pytest.raises(RuntimeError, match="single-file limit"):
+        build_python_release.verify_wheel(wheel, "runtime", "1.2.3", ("win_amd64", "runtime.exe"))
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["wheel_bytes"] == wheel.stat().st_size
+    assert report["zip_overhead_bytes"] == wheel.stat().st_size - sum(sizes.values())
+    largest = report["largest_members"]
+    assert largest[0] == {
+        "path": "runtime/large", "uncompressed_bytes": 51200,
+        "compressed_bytes": sizes["runtime/large"],
+    }
+    assert len(report["duplicate_groups"]) == 1
+    duplicate = report["duplicate_groups"][0]
+    assert duplicate["member_count"] == 2
+    assert duplicate["members"] == ["runtime/alias", "runtime/first"]
+    assert duplicate["compressed_bytes"] == sizes["runtime/alias"] + sizes["runtime/first"]

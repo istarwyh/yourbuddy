@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import email
+import hashlib
 import json
 import os
 import re
@@ -14,12 +15,15 @@ import stat
 import subprocess
 import tempfile
 import zipfile
+import zlib
+from collections import defaultdict
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK_DISTRIBUTION = "deepseek-harness-sdk"
 RUNTIME_DISTRIBUTION = "deepseek-harness-runtime-bin"
+WHEEL_SIZE_LIMIT_BYTES = 100_000_000
 PLATFORM_MANIFEST = ROOT / "python" / "sdk-runtime" / "platforms.json"
 
 
@@ -229,14 +233,68 @@ def stage_runtime(destination: Path, version: str, executable: Path, executable_
     shutil.copytree(source_directory / resources, runtime_dir / resources)
 
 
+def wheel_size_report(wheel: Path, wheel_bytes: int) -> dict:
+    """Describe the largest ZIP members and byte-identical payloads without extracting files."""
+    with zipfile.ZipFile(wheel) as archive:
+        entries = archive.infolist()
+        members = [item for item in entries if not item.is_dir()]
+        largest = sorted(members, key=lambda item: (-item.compress_size, item.filename))[:20]
+        candidates: dict[tuple[int, int], list[zipfile.ZipInfo]] = defaultdict(list)
+        for item in members:
+            if item.file_size:
+                candidates[item.file_size, item.CRC].append(item)
+        duplicate_groups = []
+        for group in candidates.values():
+            if len(group) < 2:
+                continue
+            identical: dict[str, list[zipfile.ZipInfo]] = defaultdict(list)
+            for item in group:
+                digest = hashlib.sha256()
+                with archive.open(item) as source:
+                    while chunk := source.read(1024 * 1024):
+                        digest.update(chunk)
+                identical[digest.hexdigest()].append(item)
+            for sha256, copies in identical.items():
+                if len(copies) > 1:
+                    duplicate_groups.append({
+                        "sha256": sha256,
+                        "member_count": len(copies),
+                        "uncompressed_bytes_per_member": copies[0].file_size,
+                        "compressed_bytes": sum(item.compress_size for item in copies),
+                        "members": sorted(item.filename for item in copies)[:8],
+                    })
+        compressed_bytes = sum(item.compress_size for item in entries)
+        return {
+            "wheel_bytes": wheel_bytes,
+            "compressed_member_bytes": compressed_bytes,
+            "zip_overhead_bytes": wheel_bytes - compressed_bytes,
+            "member_count": len(members),
+            "largest_members": [
+                {"path": item.filename, "uncompressed_bytes": item.file_size, "compressed_bytes": item.compress_size}
+                for item in largest
+            ],
+            "duplicate_groups": sorted(
+                duplicate_groups, key=lambda group: (-group["compressed_bytes"], group["sha256"])
+            )[:10],
+        }
+
+
 def verify_wheel(
     wheel: Path,
     package: str,
     version: str,
     platform: tuple[str, str] | None,
 ) -> None:
-    if wheel.stat().st_size > 100_000_000:
-        raise RuntimeError(f"{wheel} is {wheel.stat().st_size} bytes and exceeds the PyPI single-file limit of 100000000 bytes")
+    wheel_bytes = wheel.stat().st_size
+    if wheel_bytes > WHEEL_SIZE_LIMIT_BYTES:
+        try:
+            print(json.dumps(wheel_size_report(wheel, wheel_bytes)), flush=True)
+        except (OSError, RuntimeError, zipfile.BadZipFile, zlib.error) as error:
+            print(f"Wheel size report unavailable: {type(error).__name__}", flush=True)
+        raise RuntimeError(
+            f"{wheel} is {wheel_bytes} bytes and exceeds the configured PyPI single-file limit "
+            f"budget of {WHEEL_SIZE_LIMIT_BYTES} bytes"
+        )
     expected_tag = "py3-none-any" if platform is None else f"py3-none-{platform[0]}"
     expected_distribution = SDK_DISTRIBUTION if package == "sdk" else RUNTIME_DISTRIBUTION
     dist_info = f"{expected_distribution.replace('-', '_')}-{version}.dist-info"
