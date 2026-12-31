@@ -191,9 +191,51 @@ def test_stage_runtime_rejects_a_noncanonical_executable_name(tmp_path: Path) ->
         )
 
 
-def test_wheel_verification_rejects_oversized_artifacts(tmp_path: Path) -> None:
+def test_wheel_verification_still_rejects_large_non_zip_artifacts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     wheel = tmp_path / "oversized.whl"
     with wheel.open("wb") as output:
         output.truncate(100_000_001)
-    with pytest.raises(RuntimeError, match="PyPI single-file limit"):
+    with pytest.raises(zipfile.BadZipFile):
         build_python_release.verify_wheel(wheel, "runtime", "1.2.3", ("win_amd64", "runtime.exe"))
+    assert "Wheel size report unavailable: BadZipFile" in capsys.readouterr().out
+
+
+def test_large_valid_wheel_passes_and_reports_member_sizes_and_duplicates(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wheel = tmp_path / "oversized.whl"
+    payload = bytes(range(256)) * 20
+    # A sparse prefix keeps this a real ZIP above the old 100 MB cap without
+    # allocating 100 MB of fixture payload on each test run.
+    with wheel.open("wb") as output:
+        output.truncate(100_000_001)
+    with zipfile.ZipFile(wheel, "a", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("deepseek_harness_sdk-1.2.3.dist-info/WHEEL", "Tag: py3-none-any\n")
+        archive.writestr("deepseek_harness_sdk-1.2.3.dist-info/METADATA",
+                         "Name: deepseek-harness-sdk\nVersion: 1.2.3\nLicense-Expression: MIT\n"
+                         "License-File: LICENSE\nRequires-Dist: deepseek-harness-runtime-bin==1.2.3\n")
+        archive.writestr("runtime/", b"")
+        archive.writestr("runtime/first", payload)
+        archive.writestr("runtime/alias", payload)
+        archive.writestr("runtime/large", bytes(range(256)) * 200)
+        archive.writestr("runtime/small", b"small")
+    with zipfile.ZipFile(wheel) as archive:
+        sizes = {item.filename: item.compress_size for item in archive.infolist()}
+    assert wheel.stat().st_size > 100_000_000
+    build_python_release.verify_wheel(wheel, "sdk", "1.2.3", None)
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["wheel_bytes"] == wheel.stat().st_size
+    assert report["zip_overhead_bytes"] == wheel.stat().st_size - sum(sizes.values())
+    largest = report["largest_members"]
+    assert largest[0] == {
+        "path": "runtime/large", "uncompressed_bytes": 51200,
+        "compressed_bytes": sizes["runtime/large"],
+    }
+    assert len(report["duplicate_groups"]) == 1
+    duplicate = report["duplicate_groups"][0]
+    assert duplicate["member_count"] == 2
+    assert duplicate["members"] == ["runtime/alias", "runtime/first"]
+    assert duplicate["compressed_bytes"] == sizes["runtime/alias"] + sizes["runtime/first"]

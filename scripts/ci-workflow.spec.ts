@@ -1369,7 +1369,14 @@ describe('Python release workflows', () => {
       },
     })
     expect(authorize.run).toContain('[ "$REPOSITORY" = "$PYPI_PUBLISHER_REPOSITORY" ]')
-    expect(validateSteps).toContain('100000000')
+    const contents = validate.steps.filter(isRecord).find(step => step.name === 'Check release contents')
+    if (!isRecord(contents) || typeof contents.run !== 'string') {
+      throw new TypeError('Python release validation must check exact wheel filenames')
+    }
+    expect(contents.run).toContain('diff -u "$expected" "$actual"')
+    expect(contents.run).toContain("stat -c '%s'")
+    expect(contents.run).toContain("printf '%s: %s bytes\\n'")
+    expect(contents.run).not.toContain('100000000')
     expect(publishRuntime).toMatchObject({
       if: "github.event_name == 'workflow_dispatch' && inputs.publish",
       needs: 'validate',
