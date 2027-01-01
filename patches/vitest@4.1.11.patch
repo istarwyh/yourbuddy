@@ -1,0 +1,38 @@
+diff --git a/dist/chunks/index.DC7d2Pf8.js b/dist/chunks/index.DC7d2Pf8.js
+--- a/dist/chunks/index.DC7d2Pf8.js
++++ b/dist/chunks/index.DC7d2Pf8.js
+@@ -1,5 +1,6 @@
+ import { URL as URL$1 } from 'node:url';
+ import { Console } from 'node:console';
++import { createRequire } from 'node:module';
+ 
+ // SEE https://github.com/jsdom/jsdom/blob/master/lib/jsdom/living/interfaces.js
+ const LIVING_KEYS = [
+@@ -572,6 +573,14 @@
+ 	// this returns a hidden Symbol(impl)
+ 	// this is cursed, and jsdom should just implement fetch API itself
+ 	const implSymbol = Object.getOwnPropertySymbols(Object.getOwnPropertyDescriptors(new window.Blob()))[0];
++	// jsdom 31 stores wrapper/impl associations in generated bindings, not own symbols.
++	const require = createRequire(import.meta.url);
++	let implForWrapper;
++	try {
++		implForWrapper = require("jsdom/lib/generated/idl/webidl2js-internals.js").implForWrapper;
++	} catch (error) {
++		if (error.code !== "MODULE_NOT_FOUND") throw error;
++	}
+ 	const utils = {
+ 		window,
+ 		makeCompatFormData(formData) {
+@@ -583,8 +592,10 @@
+ 			return nodeFormData;
+ 		},
+ 		makeCompatBlob(blob) {
+-			const buffer = blob[implSymbol]._buffer;
+-			return new NodeBlob_([buffer], { type: blob.type });
++			const impl = implForWrapper ? implForWrapper(blob) : blob[implSymbol];
++			const bytes = impl?._bytes ?? impl?._buffer;
++			if (!ArrayBuffer.isView(bytes)) throw new TypeError("Vitest cannot read the bytes of a jsdom Blob");
++			return new NodeBlob_([bytes], { type: blob.type });
+ 		}
+ 	};
+ 	return utils;

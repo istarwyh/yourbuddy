@@ -101,3 +101,4 @@ patchedDependencies:
   mdast-util-gfm-autolink-literal@2.0.1: patches/mdast-util-gfm-autolink-literal@2.0.1.patch
   micromark-extension-gfm-autolink-literal@2.1.0: patches/micromark-extension-gfm-autolink-literal@2.1.0.patch
   node-pty@1.2.0-beta.19: patches/node-pty@1.2.0-beta.19.patch
+  vitest@4.1.11: patches/vitest@4.1.11.patch
