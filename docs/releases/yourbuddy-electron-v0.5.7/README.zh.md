@@ -35,12 +35,20 @@
 
 ## 交付状态
 
-**产品。** [0.5.7 发布页](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.7)计划提供单个 Apple Silicon DMG。应用采用临时代码签名，未经 Apple 公证。正式发布、公开下载和线上更新提示尚未验证。
+**产品。** [0.5.7 发布页](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.7)已提供单个 Apple Silicon DMG。应用采用临时代码签名，未经 Apple 公证。已核验公开下载和更新清单。
 
-**归档。** 本地验证记录已就绪，[Tag 源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.7.zip)尚待公开下载核验。本地签名更新清单为 0.5.5 和 0.5.6 选中实测 DMG，对 0.5.7 和 0.5.8 不提示更新。
+**归档。** 本地验证记录已就绪，[Tag 源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.7.zip)已通过公开下载核验。签名更新清单为 0.5.5 和 0.5.6 选中实测 DMG，对 0.5.7 和 0.5.8 不提示更新。
 
-**网站。** 线上部署尚未验证。
+**网站。** [站点部署](https://github.com/istarwyh/yourbuddy/actions/runs/53142699455)已完成。已在线核对[中文](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/)和[英文指南](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/)中的脚注规则。两种语言的下载页均指向最新发布版本。
 
 **范围。** 离线回放和模拟服务未执行真实微信素材上传、草稿写入、手机预览、发表或群发。未在真实设备上实测自动替换。桌面版本不涵盖 Intel Mac、Windows 和 Linux。
 
 yourbuddy-desktop-0.5.7-mac-arm64.dmg · 465,226,060 字节 · SHA-256 `487e275864254ed93724b17f8b8fb22be261bac0c90b31f0ce3f38280a25bc56`
+
+## 发布后验证
+
+GitHub 将 0.5.7 标为 Latest，标签指向 [PR #162 的合并提交](https://github.com/istarwyh/yourbuddy/commit/d6930239719652f275444938c75b32e39d1ff721)。公开下载的 DMG 与实测安装包逐字节一致，标签源码 ZIP 内的 7 个归档文件也与发布前一致。匿名和登录后读取的更新清单均通过签名验证。
+
+在 Apple Silicon Mac 上退出 0.5.6，使用与公开下载逐字节一致的 DMG 手动升级至 0.5.7。签名有效，原有会话和微信文件保留。运行中的桌面应用提供 11 个微信命令，CLI 和 Skill 使用内置资源。两篇历史文章的离线回放结果与打包前一致，去掉上标后核对失败。
+
+[yourbuddy-desktop-0.5.7-mac-arm64.dmg](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.7/yourbuddy-desktop-0.5.7-mac-arm64.dmg) · 465,226,060 字节 · SHA-256 `487e275864254ed93724b17f8b8fb22be261bac0c90b31f0ce3f38280a25bc56`

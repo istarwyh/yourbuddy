@@ -35,12 +35,20 @@ The `yourbuddy-electron-v0.5.7` [product source](https://github.com/istarwyh/you
 
 ## Delivery status
 
-**Product.** The [0.5.7 release](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.7) targets one Apple Silicon DMG. The app uses ad-hoc signing without Apple notarization. Publication, public download and the live update offer remain unverified.
+**Product.** The [0.5.7 release](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.7) provides one Apple Silicon DMG. The app uses ad-hoc signing without Apple notarization. The public download and signed update feed passed verification.
 
-**Archive.** Local evidence is ready. The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.7.zip) awaits public verification. The local signed update offer selected the tested DMG for 0.5.5 and 0.5.6, with no update for 0.5.7 or 0.5.8.
+**Archive.** Local evidence is ready. The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.7.zip) passed public verification. The signed update offer selected the tested DMG for 0.5.5 and 0.5.6, with no update for 0.5.7 or 0.5.8.
 
-**Website.** Live deployment remains unverified.
+**Website.** [Deployment](https://github.com/istarwyh/yourbuddy/actions/runs/53142699455) succeeded. The live [Chinese](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/) and [English guides](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/) describe numbered references. Both download pages linked to the latest release.
 
 **Scope.** The replays and simulated service did not exercise live WeChat uploads, draft writes, phone previews, publication or mass messaging. Automatic replacement on a real device remains unverified. Intel Macs, Windows and Linux are outside this desktop release.
 
 yourbuddy-desktop-0.5.7-mac-arm64.dmg · 465,226,060 bytes · SHA-256 `487e275864254ed93724b17f8b8fb22be261bac0c90b31f0ce3f38280a25bc56`
+
+## Post-publication verification
+
+GitHub marked 0.5.7 as Latest. The tag points to [the merge of PR #162](https://github.com/istarwyh/yourbuddy/commit/d6930239719652f275444938c75b32e39d1ff721). The public DMG download matched the tested image byte for byte. All seven release files in the tag ZIP matched the pre-publication archive. The anonymous and authenticated update responses both passed signature verification.
+
+On an Apple Silicon Mac, the tester quit 0.5.6 and manually upgraded to 0.5.7 from the DMG matched to the public download. The signature remained valid. Existing sessions and WeChat files were retained. The running app offered 11 WeChat commands through the bundled CLI and Skill. Two offline replays reproduced the results above. Removing a superscript failed verification.
+
+[yourbuddy-desktop-0.5.7-mac-arm64.dmg](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.7/yourbuddy-desktop-0.5.7-mac-arm64.dmg) · 465,226,060 bytes · SHA-256 `487e275864254ed93724b17f8b8fb22be261bac0c90b31f0ce3f38280a25bc56`
