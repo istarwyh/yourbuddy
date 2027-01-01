@@ -1,9 +1,10 @@
 /** Draft-only policy shared by Typert callers and y8. */
+import { rejectContent, WeChatError } from '../errors.mjs'
 import { articleStats, verifyArticle } from './article.mjs'
-import { rejectContent, revision } from './files.mjs'
+import { revision } from './files.mjs'
 
 function conflict(message) {
-  throw Object.assign(new Error(message), { code: 'WECHAT_CONFLICT' })
+  throw new WeChatError(message, 'WECHAT_CONFLICT')
 }
 
 /**

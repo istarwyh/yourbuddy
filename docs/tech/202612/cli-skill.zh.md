@@ -57,7 +57,7 @@ App 和 CLI 都是 [DSH 能力的消费者](https://github.com/deepseek-ai/deeps
 
 写入后，Host 会重新读取微信草稿。即使命令返回 `ok: true`，也要分别核对保存状态 `data.saved` 和回读结果 `data.verified`。回读失败时先执行 `wechat.draft.verify`，避免重复写入。若从编辑器导出 HTML，可用 `wechat.article.verify` 离线比对正文，查看 `data.ok`。两种比对都会报告缺失的链接、文字和结构变化，以及图片顺序和 CDN 地址的检查结果。手机预览仍需人工核实。
 
-微信接口返回错误时，`error.wechatCode` 提供数字错误码。遇到 48001 时到公众号后台查询发表记录。[Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) 要求智能体先收集脱敏复现信息，获授权后向 [YourBuddy 提交问题](https://github.com/istarwyh/yourbuddy/issues)。
+Host 使用 `HarnessError` 表示正文错误、草稿冲突和公众号接口失败。CLI 返回稳定的错误码和可行的处理建议。微信接口返回错误时，`error.wechatCode` 提供数字错误码。遇到 48001 时到公众号后台查询发表记录。[Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) 要求智能体先收集脱敏复现信息，获授权后向 [YourBuddy 提交问题](https://github.com/istarwyh/yourbuddy/issues)。
 
 <a id="skill"></a>
 ## 让 agent 自己发现操作

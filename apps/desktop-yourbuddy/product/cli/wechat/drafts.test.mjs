@@ -4,7 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { checkNew, page, review, submission, summary } from './drafts.mjs'
+import { HarnessError, WeChatError } from '../source-fixture.mjs'
+
+const { checkNew, page, review, submission, summary } = await import('./drafts.mjs')
 
 const url = 'https://example.org/posts/intro'
 const link = 'https://mp.weixin.qq.com/s/old'
@@ -65,7 +67,13 @@ test('published lookup filters articles but advances by record and stops on inco
 
 test('a replacement requires the same target, complete media and an unchanged single-article draft', () => {
   const reject = (article, draft, code, message, args = request) =>
-    assert.throws(() => submission(article, args, draft), { code, message })
+    assert.throws(() => submission(article, args, draft), error => {
+      assert.ok(error instanceof HarnessError && error instanceof WeChatError)
+      assert.equal(error.name, 'WeChatError')
+      assert.equal(error.code, code)
+      assert.match(error.message, message)
+      return true
+    })
   reject(edition, { ...previous, news_item: [{ ...item, digest: '已改' }] }, 'WECHAT_CONFLICT', /变更/)
   reject(edition, { news_item: [item, item] }, 'WECHAT_CONTENT', /多图文/)
   reject(edition, { news_item: [{ ...item, article_type: 'newspic' }] }, 'WECHAT_CONTENT', /非图文/)

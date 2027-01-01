@@ -122,7 +122,8 @@ try {
   }
   // Only supply inline HTML. The original URL points at the local deny server.
   const prepare = ['wechat', 'article', 'prepare', '--url', proxy + '/article', '--stdin']
-  const html = '<article><h1>书店夜读</h1><p>门口亮着一盏灯。</p></article>'
+  const html = '<article><h1>书店夜读</h1><p>门口亮着一盏灯。</p><p>It is now here.</p></article>'
+  command(prepare, '<article><p>Missing title</p></article>', 'WECHAT_CONTENT')
   const edition = command(prepare, html)
   assert.equal(edition.title, '书店夜读')
   assert.equal(edition.phonePreview, 'unchecked')
@@ -144,6 +145,7 @@ try {
   assert.deepEqual(command(['wechat', 'article', 'get', '--id', edition.id]), edition)
   const verify = ['wechat', 'article', 'verify', '--id', edition.id, '--stdin']
   assert.equal(command(verify, body).ok, true)
+  assert.equal(command(verify, body.replace('now here', 'nowhere')).ok, false)
   assert.equal(command(verify, body.replace('一盏灯', '两盏灯')).ok, false)
   await grant('write')
   const restored = ids().filter(id => id.startsWith('wechat.') && !readable.includes(id))

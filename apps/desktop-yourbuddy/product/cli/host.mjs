@@ -1,4 +1,5 @@
 /** Local CLI access to enabled Desktop capabilities under a separate DSH principal. */
+import { WeChatError } from './errors.mjs'
 import { desktopMethods, desktopOperation } from './library.mjs'
 import { toolOperations } from './tools.mjs'
 import { listen } from './socket.mjs'
@@ -38,13 +39,16 @@ export async function dispatch(ctx, peer, access, projectToolSchema, request, si
   } catch (error) {
     if (error.code === 'remote-access/denied') return denied
     if (error.code === 'CONFLICT') return { ok: false, error: { code: 'CONFLICT', message: 'Finish editing in Desktop and re-read the draft.' } }
+    if (error instanceof WeChatError) {
+      const detail = { name: error.name, code: error.code, message: error.message }
+      if (error.wechatCode !== undefined) detail.wechatCode = error.wechatCode
+      return { ok: false, error: detail }
+    }
     if ([
-      'WECHAT_ERROR', 'WECHAT_CONFLICT', 'WECHAT_CONTENT', 'USAGE', 'TOOL_UNAVAILABLE', 'SESSION_BUSY', 'TOOL_FAILED',
+      'USAGE', 'TOOL_UNAVAILABLE', 'SESSION_BUSY', 'TOOL_FAILED',
       'APPROVAL_REJECTED', 'APPROVAL_CANCELLED', 'APPROVAL_UNAVAILABLE',
     ].includes(error.code)) {
-      const detail = { code: error.code, message: error.message }
-      if (error.code === 'WECHAT_ERROR' && Number.isInteger(error.wechatCode)) detail.wechatCode = error.wechatCode
-      return { ok: false, error: detail }
+      return { ok: false, error: { code: error.code, message: error.message } }
     }
     if (error.code === 'NOT_FOUND') return { ok: false, error: { code: 'NOT_FOUND', message: 'Unknown draft ID.' } }
     throw error

@@ -1,4 +1,5 @@
 /** WeChat account reads, image uploads and single-article draft writes for y8. */
+import { WeChatError } from '../errors.mjs'
 import {
   apiPost, apiUpload, fileHash, getCachedUpload, setCachedUpload,
 } from '../../../../desktop-tauri/product/oil-creator/skills/wechat-publisher/wechat-publisher.mjs'
@@ -33,9 +34,10 @@ function failure(error, signal, maySave) {
     message = '无法读写公众号所需的本地文件，请检查权限。'
   }
   if (maySave && !Number.isInteger(error?.wechatCode)) message += '请先核对草稿箱，避免重复提交。'
-  const result = Object.assign(new Error(message), { code: 'WECHAT_ERROR' })
-  if (!signal.aborted && Number.isInteger(error?.wechatCode)) result.wechatCode = error.wechatCode
-  return result
+  return new WeChatError(message, 'WECHAT_ERROR', {
+    cause: error,
+    wechatCode: !signal.aborted && Number.isInteger(error?.wechatCode) ? error.wechatCode : undefined,
+  })
 }
 
 function mediaId(data) {

@@ -1,7 +1,9 @@
 /** Fixture-only checks for blog extraction, mobile formatting and draft read-back. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { articleStats, formatArticle, isWeChatImage, prepareArticle, previewArticle, verifyArticle } from './article.mjs'
+import '../source-fixture.mjs'
+
+const { articleStats, formatArticle, isWeChatImage, prepareArticle, previewArticle, verifyArticle } = await import('./article.mjs')
 
 const url = 'https://blog.example/posts/article'
 const related = 'https://mp.weixin.qq.com/s/earlier'
@@ -71,4 +73,14 @@ test('matching prose alone cannot mask dropped links, structural edits or replac
   assert.equal(verifyArticle(draft, formatArticle(article, { imageUrls: imageUrls.toReversed() })).imagesInOrder, false)
   assert.equal(isWeChatImage(url), false)
   assert.deepEqual(verifyArticle(draft, draft.replace(imageUrls[0], url)).invalidImages, [url])
+})
+
+test('draft review distinguishes joined words from changes in HTML spacing', () => {
+  const expected = '<p>It is now here.</p><p>Next.</p>'
+  const saved = '<p>It is <strong>now</strong>&nbsp; \nhere.</p>\n<p>Next.</p>'
+  assert.equal(verifyArticle(expected, saved).ok, true)
+  const joined = verifyArticle(expected, '<p>It is nowhere.</p><p>Next.</p>')
+  assert.equal(joined.textEqual, false)
+  assert.equal(joined.ok, false)
+  assert.equal(joined.expected.characters, joined.actual.characters)
 })

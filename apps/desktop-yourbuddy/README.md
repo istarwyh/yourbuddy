@@ -33,6 +33,8 @@ y8 library set-script --id "$id" --stdin --json < script.txt
 
 For WeChat Official Accounts, run `y8 describe wechat.article.prepare --json` to check that the running Host offers [the draft workflow](../../docs/tech/202612/cli-skill.md#wechat) with your current permissions. Edit access also lets local callers upload images and save drafts using the Host's configured WeChat account. The CLI cannot publish or send broadcasts.
 
+Both draft checks preserve word breaks and code indentation. Repeated whitespace in prose counts as a single space. Character counts exclude whitespace, so equal counts alone cannot establish that the text matches.
+
 Run `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs` at the repository root. After packaging, run `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` with the built `.app` and the Playwright package directory.
 
 ## Build the DMG with automatic updates
