@@ -10,12 +10,13 @@ English | [中文](cli-skill.zh.md)
 
 **Design each product capability for people and external agents from the outset.** A user can ask Codex to draft a script, edit it in YourBuddy and let another agent continue from the same draft ID. Both entry points use the same DeepSeek Harness (DSH) implementation, workspace and saved state. Each caller keeps its own permissions.
 
-The bundled [`y8` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts and Creator workflow readiness. Keep Desktop open. All processes under the same Mac account can read and edit drafts by default. An explicit Read only or Off setting takes precedence.
+The bundled [`y8` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts, Creator workflow readiness and WeChat Official Account drafts. Keep Desktop open. All processes under the same Mac account can read and edit drafts by default. An explicit Read only or Off setting takes precedence.
 
 ## Table of Contents
 
 - [Reuse DSH registrations](#dsh)
 - [Save a script from either entry point](#script)
+- [Prepare and verify a WeChat draft](#wechat)
 - [Teach an agent to discover operations](#skill)
 - [Acceptance criteria](#acceptance)
 - [Dev Note](#dev-note)
@@ -34,7 +35,7 @@ The plugin identifies public operations and supplies only missing presentation d
 
 The [launcher](../../../apps/desktop-yourbuddy/product/cli/y8) runs a one-shot client through the bundled `dsh --profile yourbuddy`. The client loads its profile under a temporary `DSH_HOME` and connects to `cli/host.sock` in the Desktop data directory. The Host applies its update restrictions to these requests. The CLI reports `HOST_NOT_RUNNING` when Desktop is closed. Only the Desktop Host opens the Library data.
 
-The [Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) creates a separate `yourbuddy-cli` principal. Discovery, help and execution each check current access and active plugin registrations. Disabled access returns `ACCESS_DENIED`. Read access allows `library.list`, `library.get` and `library.revision`. Edit access adds `library.create` and `library.set-script`. Knowing an unavailable operation's name gives no access to it.
+The [Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) creates a separate `yourbuddy-cli` principal. Discovery, help and execution each check current access and active plugin registrations. Disabled access returns `ACCESS_DENIED`. For the Library, read access allows `library.list`, `library.get` and `library.revision`. Edit access adds `library.create` and `library.set-script`. Knowing an unavailable operation's name gives no access to it.
 
 Both modes offer [`library.readiness`](../../../apps/desktop-yourbuddy/product/cli/tools.mjs) when a live top-level session can access `oil_creator_guide`. The caller supplies the session ID with `--session`. The Host executes the tool as a maintenance task on that session and returns only workflow states. A busy session returns `SESSION_BUSY`.
 
@@ -46,6 +47,17 @@ The Library editor saves through [`oilCreator/setScript`](../../../apps/desktop-
 For `y8 library set-script --id "$id" --stdin --json`, map `--id` to `request.id` and standard input to `request.text`. Read both required fields from the existing request codec. The Library uses hand-written descriptors, so the adapter cannot assume every method has the generated `input()` and `invoke()` helpers.
 
 The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) holds a `holdScriptEdit` stream while a script has unsaved edits. CLI writes to that draft return `CONFLICT`. Saving or disconnecting releases the editor's hold. A successful CLI write returns the draft ID and advances the catalog revision so Desktop refreshes the script. Saving requires no model call. If the CLI saves first and the editor cannot save a stale draft, the editor keeps the unsaved text read-only. Copy it before closing the draft. Reopen the draft to edit the latest version.
+
+<a id="wechat"></a>
+## Prepare and verify a WeChat draft
+
+The [WeChat service](../../../apps/desktop-yourbuddy/product/cli/wechat/service.js) registers its request schemas and CLI effects with Typert on the Desktop Host. Any agent with CLI access can follow the [shared workflow](../../../apps/desktop-yourbuddy/product/cli/references/wechat.md) without a session ID. Read only access permits inspecting local editions, searching published articles, reading drafts and comparing content. Preparing an edition, saving a backup, uploading assets and writing drafts require Edit access.
+
+`wechat.article.prepare` saves the body and a phone-width preview under the Host's `DSH_HOME/wechat` without WeChat credentials. Account operations reuse the Host's `wechat-publisher` configuration and cache. After uploading images, use the returned edition `id`. The Host checks for drafts with the same title or source URL before creation. An update checks the target `mediaId` and `revision` and backs up the single article before replacement. Handle multi-article drafts and native video in the WeChat editor. The CLI cannot publish or send broadcasts.
+
+After a write, the Host reads the draft back. Check `data.saved` and `data.verified` separately, even when the command returns `ok: true`. If the read fails, run `wechat.draft.verify` before attempting another write. For HTML exported from the editor, `wechat.article.verify` compares the body offline and returns `data.ok`. Both comparisons report missing links, changes to text and structure, and image order and CDN checks. A phone preview still requires human review.
+
+A WeChat API error includes a numeric `error.wechatCode`. For 48001, use the account dashboard to look up prior articles. The [Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) directs agents to collect a redacted reproduction first and report it to the [issue tracker](https://github.com/istarwyh/yourbuddy/issues) when authorized.
 
 <a id="skill"></a>
 ## Teach an agent to discover operations

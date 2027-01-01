@@ -1,0 +1,26 @@
+{
+  "id": "wechat.article.verify",
+  "effect": "read",
+  "description": "Compare an edition with saved body HTML on stdin, entirely offline.",
+  "stdin": "html",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "html": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "id",
+      "html"
+    ],
+    "additionalProperties": false
+  },
+  "usage": "y8 wechat article verify --id <string> --stdin --json"
+}

@@ -80,6 +80,8 @@ try {
   const guide = await readFile(skill, 'utf8')
   assert.match(guide, /^---\nname: y8\n/)
   assert.match(guide, /y8 capabilities --json/)
+  assert.match(guide, /istarwyh\/yourbuddy\/issues/)
+  assert.match(await readFile(join(skill, '../references/wechat.md'), 'utf8'), /error\.wechatCode/)
   command(['capabilities'], '', 'HOST_NOT_RUNNING')
 
   electron = await _electron.launch({
@@ -114,16 +116,41 @@ try {
   }
   assert.equal(await access.inputValue(), 'write')
   await capture(page.locator('.dpw-card').filter({ has: access }), 'cli-access.png')
-  const action = command(['describe', 'library.set-script'])
-  const expected = new URL('./tests/expected/library.set-script.json', import.meta.url)
-  assert.deepEqual(action, JSON.parse(await readFile(expected, 'utf8')))
+  for (const id of ['library.set-script', 'wechat.article.verify']) {
+    const expected = new URL('./tests/expected/' + id + '.json', import.meta.url)
+    assert.deepEqual(command(['describe', id]), JSON.parse(await readFile(expected, 'utf8')))
+  }
+  // Only supply inline HTML. The original URL points at the local deny server.
+  const prepare = ['wechat', 'article', 'prepare', '--url', proxy + '/article', '--stdin']
+  const html = '<article><h1>书店夜读</h1><p>门口亮着一盏灯。</p></article>'
+  const edition = command(prepare, html)
+  assert.equal(edition.title, '书店夜读')
+  assert.equal(edition.phonePreview, 'unchecked')
+  const body = await readFile(edition.body, 'utf8')
+  assert.match(body, /门口亮着一盏灯。/)
+  assert.match(await readFile(edition.preview, 'utf8'), /书店夜读/)
   await grant('off')
   command(['capabilities'], '', 'ACCESS_DENIED')
   await grant('read')
-  assert.ok(ids().includes('library.list'))
+  const readable = ids()
+  assert.ok(readable.includes('library.list'))
   command(['describe', 'library.create'], '', 'UNAVAILABLE')
   command(['library', 'create', '--title', 'Revoked'], '', 'UNAVAILABLE')
+  assert.deepEqual(readable.filter(id => id.startsWith('wechat.')).sort(), [
+    'wechat.article.get', 'wechat.article.verify', 'wechat.draft.get', 'wechat.draft.list',
+    'wechat.draft.verify', 'wechat.published.search',
+  ])
+  command(prepare, html, 'UNAVAILABLE')
+  assert.deepEqual(command(['wechat', 'article', 'get', '--id', edition.id]), edition)
+  const verify = ['wechat', 'article', 'verify', '--id', edition.id, '--stdin']
+  assert.equal(command(verify, body).ok, true)
+  assert.equal(command(verify, body.replace('一盏灯', '两盏灯')).ok, false)
   await grant('write')
+  const restored = ids().filter(id => id.startsWith('wechat.') && !readable.includes(id))
+  assert.deepEqual(restored.sort(), [
+    'wechat.article.prepare', 'wechat.assets.upload', 'wechat.draft.backup', 'wechat.draft.create', 'wechat.draft.update',
+  ])
+  console.log('Verified offline WeChat preparation, read-only comparison and restored draft permissions.')
   await page.keyboard.press('Escape')
   await access.waitFor({ state: 'hidden' })
   console.log('Verified setup, Skill, missing Host, and off/read/write permissions.')

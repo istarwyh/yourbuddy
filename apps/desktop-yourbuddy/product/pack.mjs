@@ -131,6 +131,7 @@ async function prepareWorkbenchClient(directory) {
       '@deepseek-ai/dsh-error': hostVersion,
       '@deepseek-ai/dsh-http-proxy': hostVersion,
       '@deepseek-ai/dsh-tools': hostVersion,
+      '@deepseek-ai/dsh-typert-protocol': hostVersion,
     },
     license: 'MIT',
     type: 'module',

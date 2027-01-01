@@ -1,5 +1,5 @@
 /** Local CLI access to enabled Desktop capabilities under a separate DSH principal. */
-import { libraryMethods, libraryOperation } from './library.mjs'
+import { desktopMethods, desktopOperation } from './library.mjs'
 import { toolOperations } from './tools.mjs'
 import { listen } from './socket.mjs'
 
@@ -19,7 +19,7 @@ const denied = { ok: false, error: { code: 'ACCESS_DENIED', message: 'Check Your
 export async function dispatch(ctx, peer, access, projectToolSchema, request, signal) {
   if (access === 'off') return denied
   const operations = [
-    ...libraryMethods(ctx, access).map(endpoint => libraryOperation(ctx, peer, endpoint)),
+    ...desktopMethods(ctx, access).map(endpoint => desktopOperation(ctx, peer, endpoint)),
     ...toolOperations(ctx, projectToolSchema),
   ]
   if (request?.op === 'list') {
@@ -39,10 +39,12 @@ export async function dispatch(ctx, peer, access, projectToolSchema, request, si
     if (error.code === 'remote-access/denied') return denied
     if (error.code === 'CONFLICT') return { ok: false, error: { code: 'CONFLICT', message: 'Finish editing in Desktop and re-read the draft.' } }
     if ([
-      'USAGE', 'TOOL_UNAVAILABLE', 'SESSION_BUSY', 'TOOL_FAILED',
+      'WECHAT_ERROR', 'WECHAT_CONFLICT', 'WECHAT_CONTENT', 'USAGE', 'TOOL_UNAVAILABLE', 'SESSION_BUSY', 'TOOL_FAILED',
       'APPROVAL_REJECTED', 'APPROVAL_CANCELLED', 'APPROVAL_UNAVAILABLE',
     ].includes(error.code)) {
-      return { ok: false, error: { code: error.code, message: error.message } }
+      const detail = { code: error.code, message: error.message }
+      if (error.code === 'WECHAT_ERROR' && Number.isInteger(error.wechatCode)) detail.wechatCode = error.wechatCode
+      return { ok: false, error: detail }
     }
     if (error.code === 'NOT_FOUND') return { ok: false, error: { code: 'NOT_FOUND', message: 'Unknown draft ID.' } }
     throw error
@@ -60,7 +62,7 @@ export async function serveCli(ctx, access, projectToolSchema) {
   ctx.remoteAccess.registerPolicy(principal.kind, {
     bindings: () => [{
       resource: { kind: 'global' },
-      role: { resource: 'global', name: 'yourbuddy-cli', actions: libraryMethods(ctx, access.get()).map(item => item.namespace + '/' + item.method) },
+      role: { resource: 'global', name: 'yourbuddy-cli', actions: desktopMethods(ctx, access.get()).map(item => item.namespace + '/' + item.method) },
     }],
   })
   ctx.on('loader/volatile-update', () => ctx.remoteAccess.invalidate(principal))

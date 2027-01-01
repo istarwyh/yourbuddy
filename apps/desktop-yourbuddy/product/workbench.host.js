@@ -2,6 +2,7 @@
 import { createHostNetworkProxyRoute } from '../../desktop-tauri/product/personal-workbench/src/host-network-proxy.ts'
 import Schema from '@deepseek-ai/schemastery'
 import { projectToolSchema } from '@deepseek-ai/dsh-tools'
+import { registerWeChat } from './cli/wechat/service.js'
 import { serveCli } from './cli/host.mjs'
 import { defaultCliAccess } from './cli/protocol.mjs'
 import { WorkbenchSettingsSchema } from '../../desktop-tauri/product/personal-workbench/src/settings.ts'
@@ -22,6 +23,7 @@ export const inject = ['webServer']
 export function apply(ctx, config) {
   if (process.env.YOURBUDDY_DESKTOP === '1') {
     ctx.inject(['connection', 'remoteAccess', 'typert', 'typertGateway', 'agents', 'tools'], async host => {
+      registerWeChat(host)
       try {
         await serveCli(host, config.cliAccess, projectToolSchema)
       } catch (error) {

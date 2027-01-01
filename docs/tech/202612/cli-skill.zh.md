@@ -10,12 +10,13 @@ description: "让外部 agent 通过 YourBuddy CLI 和 Skill 调用桌面应用�
 
 **每项产品能力从设计之初就同时面向用户和外部 agent（智能体）。** 例如，用户让 Codex 起稿，在 YourBuddy 桌面应用中修改，再把同一稿件 ID 交给另一个 agent 续写。两个入口共用 DeepSeek Harness（DSH）的业务实现、工作区和已保存状态。Host 按调用方的授权范围执行操作。
 
-随包的 [`y8` 命令和通用 Skill](../../../apps/desktop-yourbuddy/README.zh.md#cli) 支持片库稿件读写和创作能力状态查询。桌面应用必须保持运行。同一 Mac 账户下的所有本地进程默认可以读取和编辑稿件。用户明确设置的「只读」或「关闭」优先。
+随包的 [`y8` 命令和通用 Skill](../../../apps/desktop-yourbuddy/README.zh.md#cli) 支持读写片库稿件和微信公众号草稿，也能查询创作能力状态。桌面应用必须保持运行。同一 Mac 账户下的所有本地进程默认可以读取和编辑稿件。用户明确设置的「只读」或「关闭」优先。
 
 ## 目录
 
 - [复用 DSH 注册机制](#dsh)
 - [从两个入口保存同一份脚本](#script)
+- [排版与核对微信公众号草稿](#wechat)
 - [让 agent 自己发现操作](#skill)
 - [验收标准](#acceptance)
 - [开发备注](#dev-note)
@@ -34,7 +35,7 @@ App 和 CLI 都是 [DSH 能力的消费者](https://github.com/deepseek-ai/deeps
 
 [启动脚本](../../../apps/desktop-yourbuddy/product/cli/y8) 通过随包 `dsh --profile yourbuddy` 启动一次性客户端。客户端在临时 `DSH_HOME` 中加载配置档，通过桌面数据目录下的 `cli/host.sock` 连接当前 Host，沿用桌面更新期间的请求限制。桌面应用未启动时返回 `HOST_NOT_RUNNING`。只有桌面 Host 打开片库数据。
 
-[Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) 为 CLI 创建独立的 `yourbuddy-cli` 身份。每次发现、查询和执行都按当前授权与插件注册项筛选操作。关闭访问时返回 `ACCESS_DENIED`。只读允许 `library.list`、`library.get` 和 `library.revision`。编辑权限另外允许 `library.create` 和 `library.set-script`。即使调用方知道操作名，也无法执行当前未开放的操作。
+[Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) 为 CLI 创建独立的 `yourbuddy-cli` 身份。每次发现、查询和执行都按当前授权与插件注册项筛选操作。关闭访问时返回 `ACCESS_DENIED`。对于片库，只读权限允许 `library.list`、`library.get` 和 `library.revision`。编辑权限另外允许 `library.create` 和 `library.set-script`。即使调用方知道操作名，也无法执行当前未开放的操作。
 
 只读和编辑模式都可以查询 [`library.readiness`](../../../apps/desktop-yourbuddy/product/cli/tools.mjs)。只有运行中的顶层会话能访问 `oil_creator_guide` 时才显示该命令。调用方须用 `--session` 指定会话 ID。Host 在该会话的维护任务中执行工具，只返回各工作流的状态。会话忙时返回 `SESSION_BUSY`。
 
@@ -46,6 +47,17 @@ App 和 CLI 都是 [DSH 能力的消费者](https://github.com/deepseek-ai/deeps
 以 `y8 library set-script --id "$id" --stdin --json` 为例，`--id` 对应 `request.id`，标准输入对应 `request.text`。两个必填字段直接从现有请求定义中读取。片库使用手写的接口描述，适配时不能假设每个方法都有生成器提供的 `input()` 和 `invoke()`。
 
 [片库编辑器](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.patch) 在有未保存的正文时保持一条 `holdScriptEdit` 流。同一稿件的 CLI 写入返回 `CONFLICT`。编辑器保存或断开后释放占用。CLI 写入成功后返回稿件 ID，桌面端根据片库修订号刷新。写入不调用模型。如果 CLI 抢先保存，编辑器无法保存旧稿时会保留未保存的文字并切换为只读。请先复制这些文字，再关闭并重新打开稿件，继续编辑最新版本。
+
+<a id="wechat"></a>
+## 排版与核对微信公众号草稿
+
+[公众号服务](../../../apps/desktop-yourbuddy/product/cli/wechat/service.js)在桌面 Host 上向 Typert 注册请求参数和 CLI 操作类型。有 CLI 访问权限的 agent 可以按[通用工作流](../../../apps/desktop-yourbuddy/product/cli/references/wechat.md)操作，无需指定会话 ID。只读权限允许查看本地版本、检索已发表文章、读取草稿和核对内容。生成本地版本、保存备份、上传素材和写入草稿都需要编辑权限。
+
+`wechat.article.prepare` 将正文和手机宽度的预览保存到 Host 的 `DSH_HOME/wechat` 目录，无需微信凭据。涉及公众号的操作复用 Host 的 `wechat-publisher` 配置和缓存。上传图片后请使用返回的版本 `id`。通过接口新建草稿前，Host 会按标题和原文地址查重。更新前先核对目标草稿的 `mediaId` 和 `revision`，备份原稿后再替换单篇图文。多图文和原生视频请在微信编辑器中处理。CLI 不支持发表或群发。
+
+写入后，Host 会重新读取微信草稿。即使命令返回 `ok: true`，也要分别核对保存状态 `data.saved` 和回读结果 `data.verified`。回读失败时先执行 `wechat.draft.verify`，避免重复写入。若从编辑器导出 HTML，可用 `wechat.article.verify` 离线比对正文，查看 `data.ok`。两种比对都会报告缺失的链接、文字和结构变化，以及图片顺序和 CDN 地址的检查结果。手机预览仍需人工核实。
+
+微信接口返回错误时，`error.wechatCode` 提供数字错误码。遇到 48001 时到公众号后台查询发表记录。[Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) 要求智能体先收集脱敏复现信息，获授权后向 [YourBuddy 提交问题](https://github.com/istarwyh/yourbuddy/issues)。
 
 <a id="skill"></a>
 ## 让 agent 自己发现操作

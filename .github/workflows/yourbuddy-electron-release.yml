@@ -83,6 +83,8 @@ jobs:
         run: |
           printf 'YOURBUDDY_DSH_CHECKOUT=%s/yourbuddy-dsh\nYOURBUDDY_CANDIDATE=%s/yourbuddy-candidate\n' \
             "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Install the product bundler dependencies
+        run: pnpm --filter . install --frozen-lockfile --ignore-scripts
       - name: Fetch the pinned DSH source
         shell: bash
         run: |

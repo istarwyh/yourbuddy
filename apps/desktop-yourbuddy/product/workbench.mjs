@@ -1,6 +1,21 @@
 /** Build the shared YourBuddy settings and brand components for Electron. */
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+
+// These dependencies are distributed inside the Host bundle.
+function publisherLicenses() {
+  const require = createRequire(import.meta.url)
+  const parse = require.resolve('parse5')
+  const files = {
+    'wechat-publisher': join(import.meta.dirname, '../../desktop-tauri/product/oil-creator/skills/wechat-publisher'),
+    parse5: dirname(dirname(parse)),
+    entities: dirname(dirname(createRequire(parse).resolve('entities'))),
+    zod: dirname(require.resolve('zod')),
+  }
+  return Object.entries(files).map(([name, root]) =>
+    '/*! ' + name + '\n' + readFileSync(join(root, 'LICENSE'), 'utf8') + ' */').join('\n')
+}
 
 /**
  * Build both plugin entries with the pinned checkout's TypeScript bundler.
@@ -16,6 +31,8 @@ export async function buildWorkbench(directory, upstream) {
     entryPoints: [join(import.meta.dirname, 'workbench.host.js')],
     outfile: join(directory, 'index.js'),
     platform: 'node',
+    footer: { js: publisherLicenses() },
+    define: { 'import.meta.main': 'false' },
     format: 'esm',
     target: 'node24',
     external: ['@deepseek-ai/*'],
