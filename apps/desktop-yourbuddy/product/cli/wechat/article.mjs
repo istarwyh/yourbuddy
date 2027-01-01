@@ -36,7 +36,7 @@ function escape(value) {
 }
 
 function absolute(value, base) {
-  const url = typeof value === 'string' && value && URL.parse(value, base)
+  const url = typeof value === 'string' && value.trim() && URL.parse(value, base)
   return url && ['http:', 'https:'].includes(url.protocol) ? url.href : ''
 }
 
@@ -123,8 +123,26 @@ function highlighted(value, phrases, insideLink) {
   return result
 }
 
-function render(root, { url, heading, imageUrls = [], highlights = [], links = {}, mode }) {
+function wechatArticle(href) {
+  const url = URL.parse(href)
+  return url?.hostname === 'mp.weixin.qq.com' && /^\/s(?:\/|$)/.test(url.pathname)
+}
+
+function references(notes) {
+  if (!notes.size) return ''
+  const items = [...notes].map(([href, { number, label }]) =>
+    `<p><strong>[${number}] ${escape(label)}</strong><br>${escape(href)}</p>`)
+  return '<section style="margin-top:32px;border-top:1px solid #d7dde4;font-size:13px;color:#526172;line-height:1.6;overflow-wrap:anywhere">'
+    + '<p style="color:#24354b;font-size:16px;font-weight:600;margin:16px 0 8px">参考资料</p>'
+    + '<p>网址可复制，也可点文末「阅读原文」查看。</p>' + items.join('') + '</section>'
+}
+
+function render(root, { url, heading, imageUrls = [], highlights = [], links = {}, externalLinks, mode }) {
   const styled = mode === 'format'
+  const notes = new Map()
+  const reserved = new Set(styled ? [...elements(root)].filter(node => node.tagName === 'sup').map(prose) : [])
+  let number = 0
+  const replacements = new Map(Object.entries(links))
   const phrases = new Map()
   for (const phrase of new Set([...highlights, ...Object.keys(links)])) {
     if (phrase) phrases.set(phrase, { bold: highlights.includes(phrase), href: absolute(links[phrase], url) })
@@ -153,12 +171,21 @@ function render(root, { url, heading, imageUrls = [], highlights = [], links = {
       attrs = ` src="${escape(src)}" alt="${escape(attr(node, 'alt'))}"`
     } else if (tag === 'a') {
       const href = attr(node, 'href')
-      const label = text(node).trim()
-      const replacement = phrases.get(label)?.href
-      const target = absolute(replacement || links[href] || href, url)
-      if (!target || !href || href.startsWith('#')) return children(insideLink)
-      if (replacement) phrases.set(label, { ...phrases.get(label), href: '' })
-      attrs = ` href="${escape(target)}"`
+      const target = absolute(href, url)
+      if (!target || href.trimStart().startsWith('#')) return children(insideLink)
+      const label = prose(node)
+      const replacement = replacements.get(target) || replacements.get(label)
+      if (replacement && phrases.has(label)) phrases.set(label, { ...phrases.get(label), href: '' })
+      const destination = wechatArticle(target) ? target : absolute(replacement, url) || target
+      if (styled && externalLinks === 'endnotes' && !wechatArticle(destination)) {
+        if (!notes.has(destination)) {
+          const name = label && label !== destination ? label : new URL(destination).hostname
+          do { number++ } while (reserved.has(`[${number}]`))
+          notes.set(destination, { number, label: name })
+        }
+        return `${children(true)}<sup>[${notes.get(destination).number}]</sup>`
+      }
+      attrs = ` href="${escape(destination)}"`
     } else if (videoTags.has(tag) || tag === 'source') {
       const src = absolute(imageSource(node), url)
       const vid = attr(node, 'data-vid') || attr(node, 'vid')
@@ -183,7 +210,7 @@ function render(root, { url, heading, imageUrls = [], highlights = [], links = {
     const value = tag === 'code' ? escape(text(node)) : children(insideLink || tag === 'a')
     return `${open}${value}</${tag}>`
   }
-  return root.childNodes.map(child => visit(child)).join('').trim()
+  return root.childNodes.map(child => visit(child)).join('').trim() + references(notes)
 }
 
 function inspect(html) {
@@ -196,9 +223,15 @@ function inspect(html) {
     href: attr(node, 'href'), label: prose(node),
   }))
   const videos = nodes.filter(node => videoTags.has(node.tagName)).map(videoId)
+  const paragraphs = all('p').map(prose)
+  const start = paragraphs.lastIndexOf('参考资料')
+  const endnotes = start < 0 ? [] : paragraphs.slice(start + 1).filter(line => /^\[\d+\] .+ https?:\/\/\S+$/.test(line))
+  const numbers = new Set(endnotes.map(line => line.split(' ', 1)[0]))
+  const citations = all('sup').map(prose).filter(mark => numbers.has(mark))
   // WeChat can drop data attributes but preserves the formula's paragraph or bold run.
   const formulas = nodes.filter(node => (node.tagName === 'p' || node.tagName === 'strong')
-    && (formula(node) || (node.childNodes.every(child => !child.tagName) && /[≈=]/.test(text(node)))))
+    && (formula(node) || (node.childNodes.every(child => !child.tagName) && /[≈=]/.test(text(node))
+      && !/^\[\d+\] /.test(text(node)))))
     .map(prose)
   const structure = nodes.filter(node => /^(h[1-6]|table|tr|td|th|li|pre)$/.test(node.tagName)).map(node => [
     node.tagName, node.tagName === 'pre' ? text(node) : prose(node), attr(node, 'rowspan'), attr(node, 'colspan'),
@@ -208,9 +241,10 @@ function inspect(html) {
     tables: all('table').length, cells: all('td').length + all('th').length, lists: all('li').length,
     codeBlocks: all('pre').length, formulas: formulas.length, images: images.length, videos: videos.length, links: links.length,
     wechatLinks: links.filter(link => URL.parse(link.href)?.hostname === 'mp.weixin.qq.com').length,
+    citations: citations.length, endnotes: endnotes.length,
     htmlLength: html.length,
   }
-  return { stats, value, structure, images, videos, formulas, links }
+  return { stats, value, structure, images, videos, formulas, links, citations, endnotes }
 }
 
 /**
@@ -227,12 +261,19 @@ export function articleStats(html) {
  * @param input HTML fragment or blog page, source URL, optional title and inline annotations.
  * @returns Unstyled body, ordered source images, annotations and source counts.
  */
-export function prepareArticle({ html, url, title, highlights = [], links = {} }) {
+export function prepareArticle({ html, url, title, highlights = [], links = {}, externalLinks = 'endnotes' }) {
   const page = body(html)
+  const resolved = new Map(Object.entries(links))
+  for (const node of elements(page.root)) {
+    if (node.tagName !== 'a') continue
+    const href = attr(node, 'href')
+    const target = absolute(href, url)
+    if (target && Object.hasOwn(links, href) && !resolved.has(target)) resolved.set(target, links[href])
+  }
   const clean = render(page.root, { url, heading: page.heading, mode: 'prepare' })
   const { stats, images } = inspect(clean)
   const headline = (title || page.title).replace(/原始\s*Markdown\s*HTML\s*$/i, '').trim()
-  return { title: headline, html: clean, url, images, stats, highlights, links }
+  return { title: headline, html: clean, url, images, stats, highlights, links: Object.fromEntries(resolved), externalLinks }
 }
 
 /**
@@ -246,7 +287,7 @@ export function formatArticle(article, { imageUrls = [], highlights = article.hi
     rejectContent('请按原文顺序逐张提供正文图片地址。')
   }
   const { root } = body(article.html)
-  const content = render(root, { url: article.url, imageUrls, highlights, links, mode: 'format' })
+  const content = render(root, { url: article.url, imageUrls, highlights, links, externalLinks: article.externalLinks, mode: 'format' })
   return `<section style="${styles.section}">${content}</section>`
 }
 
@@ -279,6 +320,8 @@ export function verifyArticle(expectedHtml, actualHtml) {
   const structureEqual = JSON.stringify(before.structure) === JSON.stringify(after.structure)
   const videosEqual = JSON.stringify(before.videos) === JSON.stringify(after.videos)
   const formulasEqual = JSON.stringify(before.formulas) === JSON.stringify(after.formulas)
+  const endnotesEqual = JSON.stringify(before.citations) === JSON.stringify(after.citations)
+    && JSON.stringify(before.endnotes) === JSON.stringify(after.endnotes)
   const invalidImages = after.images.map(({ src }) => src).filter(src => !photoId(src))
   const imagesInOrder = before.images.length === after.images.length
     && before.images.every(({ src }, index) => photoId(src) && photoId(src) === photoId(after.images[index].src))
@@ -289,8 +332,8 @@ export function verifyArticle(expectedHtml, actualHtml) {
     remaining.splice(match, 1)
     return false
   }).map(link => link.href)
-  const ok = textEqual && structureEqual && videosEqual && formulasEqual && imagesInOrder && !missingLinks.length && !remaining.length
-  return { ok, textEqual, structureEqual, imagesInOrder, invalidImages, videosEqual, formulasEqual, missingLinks,
+  const ok = textEqual && structureEqual && videosEqual && formulasEqual && endnotesEqual && imagesInOrder && !missingLinks.length && !remaining.length
+  return { ok, textEqual, structureEqual, imagesInOrder, invalidImages, videosEqual, formulasEqual, endnotesEqual, missingLinks,
     unexpectedLinks: remaining.map(link => link.href), expected: before.stats, actual: after.stats }
 }
 

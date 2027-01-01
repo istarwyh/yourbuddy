@@ -40,7 +40,7 @@ export async function store(root, article, assets = {}) {
   const preview = join(directory, 'preview.html')
   const ready = (assets.imageUrls ?? article.images.map(image => image.src)).every(isWeChatImage)
   const info = { id, title: article.title, url: article.url, sourceStats: article.stats, stats: articleStats(html), body, preview,
-    imagesReady: ready, coverId: assets.coverId ?? null, phonePreview: 'unchecked' }
+    externalLinks: article.externalLinks ?? 'inline', imagesReady: ready, coverId: assets.coverId ?? null, phonePreview: 'unchecked' }
   await mkdir(directory, { recursive: true, mode: 0o700 })
   await save(body, html)
   await save(preview, previewArticle({ ...article, html }))
@@ -56,7 +56,12 @@ export async function store(root, article, assets = {}) {
  */
 export async function load(root, id) {
   try {
-    return JSON.parse(await readFile(join(root, id, 'edition.json'), 'utf8'))
+    const edition = JSON.parse(await readFile(join(root, id, 'edition.json'), 'utf8'))
+    if (!edition.info.externalLinks) {
+      edition.info.externalLinks = 'inline'
+      edition.info.stats = articleStats(edition.html)
+    }
+    return edition
   } catch (error) {
     if (error.code === 'ENOENT') rejectContent('找不到这个本地版本，请核对 article prepare 或 assets upload 返回的 id。', error)
     throw error

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.5/y8-wechat-endnotes/guide.md
+/:
+  en: 6408ec14378cf3a4
+  zh: 7b43a2e22cfd6185
+/keep-external-hyperlinks-in-a-y8-wechat-edition:
+  en: 902f31adffecf8ef
+  zh: 56addcca2d28a488
+/keep-external-hyperlinks-in-a-y8-wechat-edition/change:
+  en: aaff7b495a6df0c5
+  zh: a72c44306b97d2e0
+/keep-external-hyperlinks-in-a-y8-wechat-edition/migration:
+  en: fc5a9f53c7038cc4
+  zh: 26263b1ba6b99a67
