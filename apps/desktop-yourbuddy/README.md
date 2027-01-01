@@ -15,7 +15,7 @@ Starting with 0.5.1, the packaged Host and `dsh` command share `~/Library/Applic
 <a id="cli"></a>
 ## Install the YourBuddy CLI and Skill
 
-Run `setup` once from the app's permanent location. It links the `y8` command in `~/.local/bin` and the `y8` Skill in `~/.agents/skills` to the app. It also creates a `yourbuddy` command alias if the name is free. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. Other agents with local command access can load the same `SKILL.md` through their own skill settings.
+Run `setup` once from the app's permanent location. It links the `y8` command in `~/.local/bin` and the `y8` Skill in `~/.agents/skills` to the app. It also creates a `yourbuddy` command alias if the name is free. Include `~/.local/bin` in your shell's `PATH` and reload skills in your agent. For other agents with local command access, load the whole `y8` Skill directory, including `references/`.
 
 ```sh
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
@@ -31,13 +31,16 @@ y8 library get --id "$id" --json
 y8 library set-script --id "$id" --stdin --json < script.txt
 ```
 
-Run `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs` at the repository root. After packaging, run `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` with the built `.app` and the Playwright package directory.
+For WeChat Official Accounts, run `y8 describe wechat.article.prepare --json` to check that the running Host offers [the draft workflow](../../docs/tech/202612/cli-skill.md#wechat) with your current permissions. Edit access also lets local callers upload images and save drafts using the Host's configured WeChat account. The CLI cannot publish or send broadcasts.
+
+Run `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs` at the repository root. After packaging, run `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` with the built `.app` and the Playwright package directory.
 
 ## Build the DMG with automatic updates
 
 Use an Apple Silicon Mac with Xcode, Rust, pnpm and Node 24.24.0 or a supported newer version with Node-API headers. Clone the tag in [the assembly file](assembly.json) to a separate directory.
 
 ```sh
+pnpm --filter . install --frozen-lockfile --ignore-scripts
 git clone --branch dsh-v0.3.0-rc.5 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.2 --dmg
 ```

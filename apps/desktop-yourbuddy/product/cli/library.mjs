@@ -1,4 +1,4 @@
-/** CLI presentation of the Library's existing Typert endpoints. */
+/** CLI presentation of enabled Desktop Typert endpoints. */
 import { YourBuddyCliError } from './errors.mjs'
 
 const summary = ({ id, title }) => ({ id, title })
@@ -29,16 +29,23 @@ const views = {
 }
 
 /**
- * Derive the allowed actions from currently mounted Library methods.
+ * Derive the allowed actions from currently mounted Typert methods.
  * @param {object} ctx - Desktop Host services.
  * @param {string} access - Live user selection.
  * @returns {object[]} Public Typert methods with their presentation settings.
  */
-export function libraryMethods(ctx, access) {
-  if (access === 'off' || !ctx.get('oilCreator')) return []
-  return ctx.typert.local.list().filter(endpoint => endpoint.namespace === 'oilCreator'
-    && endpoint.service === 'oilCreator' && Object.hasOwn(views, endpoint.method)
-    && (access === 'write' || views[endpoint.method].effect === 'read'))
+export function desktopMethods(ctx, access) {
+  if (access === 'off') return []
+  return ctx.typert.local.list().filter(endpoint => {
+    const view = presentation(endpoint)
+    return view && ctx.get(endpoint.service) && (access === 'write' || view.effect === 'read')
+  })
+}
+
+function presentation({ namespace, service, method, cli }) {
+  if (namespace !== service) return
+  if (namespace === 'yourbuddyWeChat') return cli
+  if (namespace === 'oilCreator' && Object.hasOwn(views, method)) return views[method]
 }
 
 /**
@@ -48,19 +55,19 @@ export function libraryMethods(ctx, access) {
  * @param {object} endpoint - Live Library invocation descriptor.
  * @returns {object} Command metadata and invocation for this request.
  */
-export function libraryOperation(ctx, peer, endpoint) {
+export function desktopOperation(ctx, peer, endpoint) {
   const { method, namespace } = endpoint
-  const { project, ...info } = views[method]
+  const { project, ...info } = presentation(endpoint)
   const schema = endpoint.parameters[0].codec.schema
   const input = schema.toJSONSchema({ io: 'input' })
   return {
     ...info, input,
     async invoke(args, signal) {
       if (Object.keys(args).some(key => !Object.hasOwn(input.properties, key))) {
-        throw new YourBuddyCliError('Unexpected Library parameter.', 'USAGE')
+        throw new YourBuddyCliError('Unexpected parameter.', 'USAGE')
       }
       const parsed = schema.safeParse({ ...info.defaults, ...args })
-      if (!parsed.success || (info.stdin && !parsed.data[info.stdin].trim()) || parsed.data.title?.trim() === '') {
+      if (!parsed.success || (info.stdin && parsed.data[info.stdin]?.trim() === '') || parsed.data.title?.trim() === '') {
         throw new YourBuddyCliError('Check the arguments in y8 describe ' + info.id, 'USAGE')
       }
       if (method === 'setScript' && ctx.get('oilCreator').isScriptEditing(parsed.data.id)) {
@@ -69,7 +76,7 @@ export function libraryOperation(ctx, peer, endpoint) {
       const result = await ctx.typertGateway.invoke({
         namespace, method, args: { request: parsed.data }, peer, signal,
       })
-      return project(result)
+      return project ? project(result) : result
     },
   }
 }

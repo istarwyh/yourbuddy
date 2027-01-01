@@ -1,0 +1,83 @@
+YourBuddy Desktop 0.5.6   macOS 27.3 arm64   2027-01-01 Asia/Shanghai (UTC+08:00)
+Tag yourbuddy-electron-v0.5.6
+Product source ad4957578ed2e1be7ff2ffd5c36540829e7cbee3
+Pinned DSH 42235f1263a2e7bd2e07617d27f498dcbb77a261 (0.3.0-rc.5)
+Paths below use placeholders. No real account identifiers or draft content are included.
+
+1. Preliminary development checks in the worktree based on 4f81aed163193f8615bff4a8b20d0822bc373418.
+Exercise the draft workflow with synthetic HTML and simulated WeChat responses (17:29–17:30).
+node --test apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs
+Passed. Seven tests. Rendering kept the images, code indentation, formulas and links.
+Removing a link or reordering images failed verification as expected.
+In an isolated DSH profile, use the y8 client and the candidate Host plugin with a mock HTTP transport.
+Upload images and a cover twice. Create a draft and retry with the same source on a subsequent page.
+Passed. The second upload used cached results and the duplicate check prevented a second create.
+Read the draft, update it, then retry with the older revision.
+Passed. The update backed up the body and metadata, preserved comment settings and rejected a stale edit.
+Simulate a truncated body, an altered title and a failed read after an acknowledged write.
+Passed. All three returned saved=true and verified=false. The failed read suggested wechat.draft.verify.
+This used an isolated Host and synthetic responses, without the release installer or a live WeChat write.
+
+2. Rebuild the corresponding browser source (17:56).
+yourbuddy-0.5.6-ego-browser-0.18.0-source.tar.gz
+SHA-256 028993ca91b01885381190e9bcbd2a19dbb2d1d823544e171d26c6fd3340824c
+Node.js 26.1.0 and npm 11.13.0 with npm_config_offline=true.
+Extract the archive, run shasum -a 256 -c SHA256SUMS and node pack.mjs in the extracted directory.
+Follow the enclosed README to build the TypeScript source with cached dependencies and repack.
+Passed. All 272 checksums matched. Both builds produced identical dsh-ego-browser-0.18.0.tgz files.
+Plugin SHA-256 09f3352e32f6937aa2741301a593f7b7208afc20a6209b8df50bb1d2ffe80301
+
+At 17:59, both outputs matched the plugin used for the 0.5.6 package byte for byte (971585 bytes).
+
+3. Build the bilingual website and check the local output (17:56–17:57).
+PRODUCT_SITE_BASE_URL=https://istarwyh.github.io/yourbuddy/ pnpm website:check
+Passed. Hugo 0.172.1, Go 1.27.4. 73 tests and 63 product HTML pages.
+Check both languages of the download and Oil Creator guides for y8 issue reporting and draft review.
+The local build does not establish a public deployment.
+
+4. Exercise product source ad4957578ed2e1be7ff2ffd5c36540829e7cbee3 (17:56–17:59).
+pnpm run build
+Passed all 10 gates, including the aggregate Host and Client checks.
+node --test apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs apps/desktop-yourbuddy/product/creator.test.mjs apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
+Passed all 17 tests. Coverage included account-specific token and image reuse, the Creator snapshot, update metadata and the macOS replacement helper.
+In a temporary profile, run the y8 client against the candidate Workbench and a simulated WeChat API.
+Passed. The CLI reported numeric error.wechatCode 48001 and omitted the simulated server message.
+It rejected a duplicate on a second page, backed up the original before writing and retained the draft ID after a failed read.
+pnpm run test:snapshot snapshots/session/headless.snapshot.ts -t wechat-publisher
+Passed. One selected scenario, 203 skipped by filter.
+The package dependency check, workspace constraints, default product isolation and product classifications passed.
+The documentation quick checks passed 22 gates, and doc-sync passed all 44 gates.
+
+5. Build the Apple Silicon disk image with Node.js 24.24.0 (17:58–18:02).
+node apps/desktop-yourbuddy/build.mjs --upstream <DSH> --version 0.5.6 --dmg --refresh-product
+Passed. Prepared the pinned upstream from source and assembled the product from ad4957578ed2e1be7ff2ffd5c36540829e7cbee3.
+codesign --verify --deep --strict <app>
+Passed. The Creator snapshot and the packaged workflow reference matched the reviewed input.
+DMG yourbuddy-desktop-0.5.6-mac-arm64.dmg
+Size 465216884 bytes
+SHA-256 387b7cb9d988ae0fa70a011a6ca99bfce1b5653323fb5617cb1ace0eccf8444c
+
+6. Test the packaged CLI in a fresh profile (18:02).
+node apps/desktop-yourbuddy/product/cli/smoke.mjs <app> <playwright> <screenshots>
+Passed. The packaged Skill includes the WeChat reference and problem reporting instructions.
+With no Host the CLI reported HOST_NOT_RUNNING. With access off it returned ACCESS_DENIED.
+Read-only access allowed local HTML verification and hid upload and draft writes. Restoring edit access restored those commands.
+A pending Library edit blocked a conflicting CLI write. The open editor refreshed after a successful replacement.
+The test used a synthetic story and an isolated home. The active session returned Creator readiness.
+Run the packaged workbench with the simulated WeChat API in a disposable Host.
+Passed. Verified 11 operations, media order, cover cache, pagination, backup, conflict, saved-but-unverified responses and numeric error 48001.
+Run y8 setup twice with an isolated PATH, then refresh Codex skills.
+Passed. The alias help matched y8 and Codex detected one enabled Skill with the correct path and zero load errors.
+
+7. Sign and verify the local update offer (18:03).
+node apps/desktop-yourbuddy/update/release.mjs 0.5.6 <dmg> <notes> --key <external key>
+Passed. The updater accepted the signed metadata and selected the measured DMG for 0.5.4 and 0.5.5.
+It offered no update to 0.5.6 or 0.5.7. This used a local release response.
+
+8. Install from the DMG in an isolated home (18:02–18:04).
+node apps/desktop-yourbuddy/smoke-install.mjs <dmg> <playwright> --media-desk --sign-in --after-update 0.5.5
+Passed all nine checks. A loopback account authorized the test installation.
+The simulated replacement acknowledged workspace boot. All six defaults and native Computer Use were active.
+Tested the workbench, file save, Git diff, terminal, settings, both presets and the Pomodoro timer.
+A scheduled Media Desk draft and its local image survived cold restart.
+Desktop and terminal shared the Tauri data directory. Packaged commands preserved the app signature.

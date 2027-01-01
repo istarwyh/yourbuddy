@@ -17,7 +17,6 @@
  *   wechat-publisher search <keyword>               Search local records
  */
 
-import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, basename, extname, dirname } from 'node:path';
@@ -44,8 +43,15 @@ const UPLOAD_CACHE_PATH = join(DATA_DIR, 'upload-cache.json');
 
 // ── Upload Cache (dedup by file content hash) ───────────────
 
+function accountKey(appId) {
+  return createHash('sha256').update(appId).digest('hex');
+}
+
+// Carry the account through the upload, even if the on-disk settings change before it completes.
 function fileHash(filePath) {
-  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+  const owner = accountKey(loadConfig().appId);
+  const digest = createHash('sha256').update(readFileSync(filePath)).digest('hex');
+  return `${owner}:${digest}`;
 }
 
 function loadUploadCache() {
@@ -108,13 +114,14 @@ function loadConfig() {
 
 // ── Proxy-aware fetch via HTTP CONNECT tunnel ────────────────
 
-function createTunnel(proxyUrl, targetHost, targetPort) {
+function createTunnel(proxyUrl, targetHost, targetPort, signal) {
   return new Promise((resolve, reject) => {
     const proxy = new URL(proxyUrl);
     const req = http.request({
       host: proxy.hostname,
       port: proxy.port,
       method: 'CONNECT',
+      signal,
       path: `${targetHost}:${targetPort}`,
     });
     req.on('connect', (_res, socket) => {
@@ -135,7 +142,7 @@ async function proxyFetch(url, options = {}) {
   if (!cfg.proxy) return fetch(url, options);
 
   const target = new URL(url);
-  const socket = await createTunnel(cfg.proxy, target.hostname, target.port || 443);
+  const socket = await createTunnel(cfg.proxy, target.hostname, target.port || 443, options.signal);
   const agent = new https.Agent({ socket, rejectUnauthorized: true });
 
   const body = options.body;
@@ -177,9 +184,11 @@ async function proxyFetch(url, options = {}) {
       path: target.pathname + target.search,
       method: options.method || 'GET',
       headers: reqHeaders,
+      signal: options.signal,
       agent,
     }, (res) => {
       const chunks = [];
+      res.on('error', reject);
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => {
         const buf = Buffer.concat(chunks);
@@ -199,10 +208,11 @@ async function proxyFetch(url, options = {}) {
 
 // ── Access Token ────────────────────────────────────────────
 
-function loadCachedToken() {
+function loadCachedToken(appId = loadConfig().appId) {
   if (!existsSync(TOKEN_PATH)) return null;
   try {
     const data = JSON.parse(readFileSync(TOKEN_PATH, 'utf-8'));
+    if (data.account !== accountKey(appId)) return null;
     if (data.accessToken && data.expiresAt > Date.now() + TOKEN_REFRESH_MARGIN_MS) {
       return data.accessToken;
     }
@@ -210,52 +220,58 @@ function loadCachedToken() {
   return null;
 }
 
-function saveToken(accessToken, expiresIn) {
+function saveToken(appId, accessToken, expiresIn) {
   ensureDataDir();
   writeFileSync(TOKEN_PATH, JSON.stringify({
+    account: accountKey(appId),
     accessToken,
     expiresAt: Date.now() + expiresIn * 1000,
     refreshedAt: new Date().toISOString(),
   }, null, 2));
 }
 
-async function getAccessToken() {
-  const cached = loadCachedToken();
+async function readResponse(res, action) {
+  if (!res.ok) throw new Error(`${action}: HTTP ${res.status}`);
+  const data = await res.json();
+  if (data.errcode) {
+    const error = new Error(`${action}: [${data.errcode}] ${data.errmsg}`);
+    error.wechatCode = data.errcode;
+    throw error;
+  }
+  return data;
+}
+
+async function getAccessToken(signal) {
+  const cfg = loadConfig();
+  const cached = loadCachedToken(cfg.appId);
   if (cached) return cached;
 
-  const cfg = loadConfig();
   const url = `${API_BASE}/cgi-bin/token?grant_type=client_credential&appid=${cfg.appId}&secret=${cfg.appSecret}`;
-  const res = await proxyFetch(url);
-  const data = await res.json();
+  const res = await proxyFetch(url, { signal });
+  const data = await readResponse(res, 'Failed to get access_token');
+  if (!data.access_token) throw new Error('Missing WeChat access token');
 
-  if (data.errcode) {
-    throw new Error(`Failed to get access_token: [${data.errcode}] ${data.errmsg}`);
-  }
-
-  saveToken(data.access_token, data.expires_in);
+  saveToken(cfg.appId, data.access_token, data.expires_in);
   return data.access_token;
 }
 
 // ── API Helpers ─────────────────────────────────────────────
 
-async function apiPost(urlPath, body) {
-  const token = await getAccessToken();
+async function apiPost(urlPath, body, signal) {
+  const token = await getAccessToken(signal);
   const sep = urlPath.includes('?') ? '&' : '?';
   const url = `${API_BASE}${urlPath}${sep}access_token=${token}`;
   const res = await proxyFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
-  const data = await res.json();
-  if (data.errcode && data.errcode !== 0) {
-    throw new Error(`WeChat API error: [${data.errcode}] ${data.errmsg}`);
-  }
-  return data;
+  return readResponse(res, 'WeChat API error');
 }
 
-async function apiUpload(urlPath, filePath, fieldName = 'media') {
-  const token = await getAccessToken();
+async function apiUpload(urlPath, filePath, fieldName = 'media', signal) {
+  const token = await getAccessToken(signal);
   const sep = urlPath.includes('?') ? '&' : '?';
   const url = `${API_BASE}${urlPath}${sep}access_token=${token}`;
 
@@ -265,12 +281,8 @@ async function apiUpload(urlPath, filePath, fieldName = 'media') {
   const form = new FormData();
   form.append(fieldName, blob, basename(filePath));
 
-  const res = await proxyFetch(url, { method: 'POST', body: form });
-  const data = await res.json();
-  if (data.errcode && data.errcode !== 0) {
-    throw new Error(`Upload failed: [${data.errcode}] ${data.errmsg}`);
-  }
-  return data;
+  const res = await proxyFetch(url, { method: 'POST', body: form, signal });
+  return readResponse(res, 'Upload failed');
 }
 
 function getMimeType(filePath) {
@@ -287,6 +299,7 @@ function getMimeType(filePath) {
 
 function getDb() {
   ensureDataDir();
+  const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
   return new DatabaseSync(DB_PATH);
 }
 
@@ -1064,9 +1077,10 @@ function getArg(args, flag) {
   return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
 }
 
-const [,, cmd, sub, ...rest] = process.argv;
+export { apiPost, apiUpload, fileHash, getCachedUpload, setCachedUpload };
 
 async function main() {
+  const [,, cmd, sub, ...rest] = process.argv;
   switch (cmd) {
     case 'init':
       initDb();
@@ -1126,7 +1140,8 @@ async function main() {
   }
 }
 
-main().catch(e => {
+// Node 22 before 22.18 does not expose import.meta.main.
+if (import.meta.main ?? (process.argv[1] === import.meta.filename)) main().catch(e => {
   console.error('Error:', e.message);
   process.exit(1);
 });

@@ -240,6 +240,9 @@ importers:
       papaparse:
         specifier: 5.7.2
         version: 5.7.2
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       pnpm:
         specifier: 11.29.1
         version: 11.29.1

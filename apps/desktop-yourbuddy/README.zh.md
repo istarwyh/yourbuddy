@@ -15,7 +15,7 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 <a id="cli"></a>
 ## 安装 YourBuddy CLI 和 Skill
 
-从应用的固定安装位置运行一次 `setup`。它会在 `~/.local/bin` 安装 `y8` 命令，在 `~/.agents/skills` 安装 `y8` Skill，两者都链接到应用。若 `yourbuddy` 命令名尚未占用，还会创建同名兼容别名。将 `~/.local/bin` 加入终端的 `PATH`，让 agent 重新加载 Skill。其他支持本地命令的 agent 可按各自的方式加载同一个 `SKILL.md`。
+从应用的固定安装位置运行一次 `setup`。它会在 `~/.local/bin` 安装 `y8` 命令，在 `~/.agents/skills` 安装 `y8` Skill，两者都链接到应用。若 `yourbuddy` 命令名尚未占用，还会创建同名兼容别名。将 `~/.local/bin` 加入终端的 `PATH`，让 agent 重新加载 Skill。为其他支持本地命令的 agent 加载完整的 `y8` Skill 目录，包括 `references/`。
 
 ```sh
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
@@ -31,13 +31,16 @@ y8 library get --id "$id" --json
 y8 library set-script --id "$id" --stdin --json < script.txt
 ```
 
-在仓库根目录运行 `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs`。打包后用 `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` 验证。两个参数分别指向构建的 `.app` 和 Playwright 包目录。
+使用微信公众号前，运行 `y8 describe wechat.article.prepare --json`，确认当前 Host 和访问权限支持[公众号草稿工作流](../../docs/tech/202612/cli-skill.zh.md#wechat)。有编辑权限的本地进程还可以使用 Host 已配置的公众号上传图片和保存草稿。CLI 止于草稿，不会发表或群发。
+
+在仓库根目录运行 `node --test apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs`。打包后用 `node apps/desktop-yourbuddy/product/cli/smoke.mjs "$app" "$playwright"` 验证。两个参数分别指向构建的 `.app` 和 Playwright 包目录。
 
 ## 构建支持自动升级的 DMG
 
 使用装有 Xcode、Rust、pnpm 及带 Node-API 头文件的 Node 24.24.0 或受支持更新版本的 Apple Silicon Mac。将[装配清单](assembly.json)固定的标签检出到独立目录。
 
 ```sh
+pnpm --filter . install --frozen-lockfile --ignore-scripts
 git clone --branch dsh-v0.3.0-rc.5 --depth 1 https://github.com/deepseek-ai/deepseek-harness.git /tmp/yourbuddy-dsh
 node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.5.2 --dmg
 ```

@@ -10,6 +10,7 @@ Add the newest release first after its archive exists in the tagged commit. Link
 
 | Release | Channel | User notes | Verification archive | Product status |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.6](yourbuddy-electron-v0.5.6/README.md) | YourBuddy Electron Desktop | Included | WeChat draft preparation, backups and verification with y8 | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.5](yourbuddy-electron-v0.5.5/README.md) | YourBuddy Electron Desktop | Included | y8 command and Skill, two-way editing, installation and signed offer | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.4](yourbuddy-electron-v0.5.4/README.md) | YourBuddy Electron Desktop | Included | Native Ego Lite, installer, Chrome fallback, plugin source and signed offer | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.3](yourbuddy-electron-v0.5.3/README.md) | YourBuddy Electron Desktop | Included | Agent Browser settings, plugin source, installation and signed offer | Single Apple Silicon DMG |
