@@ -1,0 +1,99 @@
+YourBuddy Desktop 0.5.7   macOS 27.3 arm64   2027-01-01 Asia/Shanghai (UTC+08:00)
+Tag yourbuddy-electron-v0.5.7
+Product source 4aa81326c0500fe3239323c75f34ece85cc7168a
+Pinned DSH 42235f1263a2e7bd2e07617d27f498dcbb77a261 (0.3.0-rc.5)
+All times refer to this release run. Single timestamps indicate completion.
+Examples use placeholders. The archive omits private articles, local paths and account identifiers.
+
+1. Rebuild the corresponding browser source (20:42).
+yourbuddy-0.5.7-ego-browser-0.18.0-source.tar.gz
+SHA-256 e720d88ecea56bcd2341f8d85da661cff0b05baa532c22d5eb0b2364b1f08ca5
+Node.js 26.1.0 and npm 11.13.0 with npm_config_offline=true.
+Extract the archive, run shasum -a 256 -c SHA256SUMS and node pack.mjs in the extracted directory.
+Follow the enclosed README to build the TypeScript source with cached dependencies and repack.
+Passed. All 272 checksums matched. Both builds produced identical dsh-ego-browser-0.18.0.tgz files.
+The plugin in the 0.5.7 package has the same SHA-256. Its size is 971585 bytes.
+Plugin SHA-256 09f3352e32f6937aa2741301a593f7b7208afc20a6209b8df50bb1d2ffe80301
+
+2. Build the bilingual website and inspect both Oil Creator guides (20:43).
+PRODUCT_SITE_BASE_URL=https://istarwyh.github.io/yourbuddy/ pnpm website:check
+Passed. Hugo 0.172.1 and Go 1.27.4. 73 tests and 63 product HTML pages.
+Both guides contained the 0.5.7 example number, --links, repeated URL handling,
+the reference section and the explanation of Read original.
+The local build does not establish a public deployment.
+
+3. Verify source behavior and build the product.
+node --test apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs apps/desktop-yourbuddy/product/creator.test.mjs apps/desktop-yourbuddy/update/release.test.mjs apps/desktop-yourbuddy/update/swap.test.mjs
+Passed all 20 tests (20:52:47). Coverage included repeated URLs, mapped articles, media order, draft checks and updater behavior.
+pnpm run test:snapshot snapshots/session/headless.snapshot.ts -t wechat-publisher
+Passed one keyless scenario before the relative-link correction (source 41cdda499a41347b2ca8493a09b09918bdecdeda) (20:45:57). The filter skipped 203 other scenarios.
+pnpm run build
+Passed all 10 gates before the relative-link correction (source 41cdda499a41347b2ca8493a09b09918bdecdeda) (20:48:21).
+pnpm run doc-sync
+Passed all 44 gates before the relative-link correction (source 41cdda499a41347b2ca8493a09b09918bdecdeda) (20:48:24). This predates the final candidate evidence.
+
+4. Replay two previously saved articles offline (20:52:47).
+Use the local source HTML, existing assets and the previous draft read-backs.
+Compare the original submissions with those read-backs, then prepare fresh editions from the same inputs.
+Passed. The earlier read-backs lacked 2 and 15 links respectively.
+The first new edition retained 6 WeChat links, 6 images and 1 table. It had 1 citation and 1 reference.
+The second contained 0 WeChat links, 6 images, 2 tables and 2 formulas. 15 citations produced 13 references.
+Both previews included Read original. Removing a superscript caused endnotesEqual=false.
+Formatting the saved editions without new options reproduced their original HTML.
+Neither new edition was sent to WeChat.
+At 20:52:47 load both previews in an offline Chromium browser at widths of 320, 375 and 430 CSS pixels.
+Passed. All six views showed the expected distinct plain-text URLs and Read original with no horizontal overflow.
+Browser emulation does not establish WeChat rendering on a phone.
+
+5. Check the real y8 CLI and isolated Host against a simulated WeChat service (21:03:14).
+Run the packaged Host. Prepare a synthetic article in endnotes and inline modes. Upload test images, create and update drafts.
+Passed. Across 44 CLI calls the created and updated drafts each used [1], [2], [1], [3] with three references.
+The Host rejected a duplicate on the second page and a stale update. It backed up the draft before replacing it.
+Remove an endnote or WeChat link, alter the text or title, or fail the read after a successful write.
+All five cases returned saved=true and verified=false. The failed read returned code 40164.
+A later verification succeeded. Published article lookup reported permission error 48001.
+Separately, open an edition prepared by 0.5.6 and upload its images through the simulated service (21:03:03).
+Passed. The edition retained one inline link and no endnotes. Its original file was byte-for-byte unchanged.
+
+6. Build the Apple Silicon disk image with Node.js 24.24.0 (21:01:36–21:03:10).
+The first installation test stopped after seven checks. Separate runtime preparation omitted YOURBUDDY_BUILD_ROOTS,
+so the pnpm launcher was absent. This image was discarded before publication. The product source is unchanged.
+Regenerate the runtime with YOURBUDDY_BUILD_ROOTS set to the prepared product roots.json as in build.mjs.
+node apps/desktop-yourbuddy/build.mjs --upstream <DSH> --version 0.5.7 --dmg --reuse-prepared
+Passed. The following image was used for the local installation and signed offer.
+DMG yourbuddy-desktop-0.5.7-mac-arm64.dmg
+Size 465226060 bytes
+SHA-256 487e275864254ed93724b17f8b8fb22be261bac0c90b31f0ce3f38280a25bc56
+
+7. Test the packaged CLI in a fresh profile (21:03:11–21:03:32).
+node apps/desktop-yourbuddy/product/cli/smoke.mjs <app> <playwright> <screenshots>
+Passed. Two links to the same destination produced two citations and one reference.
+A changed reference URL failed the read-only check. Editing access restored the draft commands.
+The CLI and Library exchanged edits, rejected a conflicting write and refreshed the open editor.
+Setup, the bundled Skill, missing Host behavior and Creator readiness passed.
+At 21:03:18 a separate isolated Host used the packaged plugin and simulated WeChat responses.
+Passed. One repeated external URL produced two citations and one endnote alongside a WeChat link.
+The references survived media conversion and reloading. A missing superscript failed draft verification.
+The mock service returned permission code 48001.
+
+8. Verify setup and the signed local update offer (21:03:11–21:03:12).
+Run y8 setup twice, compare alias help and check Skill discovery in Codex.
+Passed. Codex detected the enabled y8 Skill at the expected path with zero load errors.
+node apps/desktop-yourbuddy/update/release.mjs 0.5.7 <dmg> <notes> --key <external key>
+Passed. The two signed metadata records matched the measured size and SHA-256.
+The updater accepted the local response for 0.5.5 and 0.5.6 and offered no update to 0.5.7 or 0.5.8.
+Public release metadata and automatic replacement on a real device remain unverified.
+
+9. Install from the DMG in an isolated home (21:03:32–21:05:02).
+node apps/desktop-yourbuddy/smoke-install.mjs <dmg> <playwright> --media-desk --sign-in --after-update 0.5.6
+Passed all nine checks. Loopback sign-in and the simulated upgrade reached the packaged workspace.
+All six defaults and native Computer Use were active. File save, Git diff, terminal and settings passed.
+A scheduled Media Desk draft with a local image survived cold restart.
+Desktop and terminal shared the Tauri data directory. Packaged commands preserved the application signature.
+
+10. Inspect the separate repository CI performance job on the product commit.
+https://github.com/istarwyh/yourbuddy/actions/runs/53141215183/job/164559262002
+Three timing checks exceeded their budgets in the Linux job (two conversation-fold cases and long-session browser).
+Local follow-up on macOS at 21:04 used the same source and unmodified budgets after building the benchmark workers.
+pnpm exec vitest run --config config/vitest/vitest.bench.config.ts --no-file-parallelism --maxWorkers=1 benchmarks/conversation-fold/conversation-fold.bench.client.ts benchmarks/long-session-browser/long-session.bench.ts -t 'publishes 16384|opens, pages, navigates and streams'
+All three selected tests passed locally, with 14 other tests excluded by the filter. This does not establish a passing Linux CI result.
