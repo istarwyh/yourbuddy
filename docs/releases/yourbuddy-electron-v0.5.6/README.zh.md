@@ -25,12 +25,12 @@
 
 ## 验证
 
-`yourbuddy-electron-v0.5.6` 的[产品源码](https://github.com/istarwyh/yourbuddy/commit/ad4957578ed2e1be7ff2ffd5c36540829e7cbee3)验证环境为 macOS 27.3 arm64、Node.js 26.1.0 和 [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json)。[命令、输入与结果](checks.txt)
+`yourbuddy-electron-v0.5.6` 的[产品源码](https://github.com/istarwyh/yourbuddy/commit/6fc85745dae70ef3c52713dcb640489d5cf8840a)验证环境为 macOS 27.3 arm64、Node.js 26.1.0 和 [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json)。[命令、输入与结果](checks.txt)
 
 | 场景 | 状态 | 证据 |
 |---|---|---|
 | DMG 安装 | 通过 | 9 项检查全部通过，包括模拟从 0.5.5 升级、本地回环登录、冷启动后检查 Media Desk 定时草稿和应用签名复核。 |
-| 微信公众号草稿 | 通过 | [源码测试](../../../apps/desktop-yourbuddy/product/cli/wechat/drafts.test.mjs)和使用模拟微信响应的隔离 Host 验证了链接缺失、图片顺序、跨页查重、备份和旧版本冲突。模拟保存成功但回读失败时，返回 `saved: true` 和 `verified: false`。 |
+| 微信公众号草稿 | 通过 | [源码测试](../../../apps/desktop-yourbuddy/product/cli/wechat/drafts.test.mjs)和使用模拟微信响应的隔离 Host 验证了链接缺失、图片顺序、跨页查重、备份和旧版本冲突。[问题 #156](https://github.com/istarwyh/yourbuddy/issues/156) 的回归测试区分了英文单词合并和排版空白变化。模拟保存成功但回读失败时，返回 `saved: true` 和 `verified: false`。 |
 | 打包后的命令 | 通过 | [CLI 测试](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs)覆盖离线排版、只读核对与[权限切换](screenshots/cli-access.png)。[片库编辑器](screenshots/library.png)在 CLI 写入后刷新，发生冲突时保留未保存的修改。 |
 | 浏览器源码 | 通过 | [Ego Browser 源码包](yourbuddy-0.5.6-ego-browser-0.18.0-source.tar.gz)中的 272 项校验和全部通过。离线打包与 TypeScript 重建得到的插件包逐字节一致。[第三方声明](../../../YOURBUDDY_NOTICES.md) |
 | 网站 | 通过 | 本地按生产配置构建，73 项测试通过，检查了 63 个产品页面的链接和资源，包括中英文下载页与 Oil Creator 指南。 |
@@ -41,6 +41,6 @@
 
 **归档。** [Tag 源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.6.zip)包含本目录。签名更新清单为 0.5.4 和 0.5.5 选中实测 DMG，对 0.5.6 和 0.5.7 不提示更新。
 
-**网站。** 双语指南已通过本地检查，线上部署尚未验证。
+**网站。** [网站部署 53123607180](https://github.com/istarwyh/yourbuddy/actions/runs/53123607180) 已发布提交 [72b96bd](https://github.com/istarwyh/yourbuddy/commit/72b96bd50915dbe26d30197735babc91f84b6c56)。已在线核实[中文](https://istarwyh.github.io/yourbuddy/download/)和[英文](https://istarwyh.github.io/yourbuddy/en/download/)下载页的问题反馈说明，以及 Oil Creator [中文](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/)和[英文](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/)指南中的草稿核对与手机预览步骤。
 
 **范围。** 模拟服务未执行真实的素材上传、草稿写入、手机预览、发表或群发。[问题 #154](https://github.com/istarwyh/yourbuddy/issues/154) 记录了权限错误的处理。隔离环境中的 CLI 返回数字错误码 48001，未暴露模拟服务端消息。桌面版本不涵盖 Intel Mac、Windows 和 Linux。
