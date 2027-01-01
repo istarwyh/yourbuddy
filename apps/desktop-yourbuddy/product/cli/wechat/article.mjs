@@ -142,10 +142,11 @@ function render(root, { url, heading, imageUrls = [], highlights = [], links = {
   const notes = new Map()
   const reserved = new Set(styled ? [...elements(root)].filter(node => node.tagName === 'sup').map(prose) : [])
   let number = 0
-  const replacements = new Map(Object.entries(links))
+  const replacements = new Map(Object.entries(links).filter(([key]) => absolute(key)))
   const phrases = new Map()
   for (const phrase of new Set([...highlights, ...Object.keys(links)])) {
-    if (phrase) phrases.set(phrase, { bold: highlights.includes(phrase), href: absolute(links[phrase], url) })
+    const href = replacements.has(phrase) ? '' : absolute(links[phrase], url)
+    if (phrase && (href || highlights.includes(phrase))) phrases.set(phrase, { bold: highlights.includes(phrase), href })
   }
   let index = 0
   function visit(node, insideLink = false) {
@@ -174,7 +175,7 @@ function render(root, { url, heading, imageUrls = [], highlights = [], links = {
       const target = absolute(href, url)
       if (!target || href.trimStart().startsWith('#')) return children(insideLink)
       const label = prose(node)
-      const replacement = replacements.get(target) || replacements.get(label)
+      const replacement = replacements.get(target) || phrases.get(label)?.href
       if (replacement && phrases.has(label)) phrases.set(label, { ...phrases.get(label), href: '' })
       const destination = wechatArticle(target) ? target : absolute(replacement, url) || target
       if (styled && externalLinks === 'endnotes' && !wechatArticle(destination)) {
@@ -256,6 +257,30 @@ export function articleStats(html) {
   return inspect(html).stats
 }
 
+// Resolve before formatting so a verified article covers earlier references with different wording.
+function resolveLinks(root, url, links) {
+  const resolved = new Map(Object.entries(links))
+  if (!resolved.size) return links
+  const anchors = []
+  for (const node of elements(root)) {
+    if (node.tagName !== 'a') continue
+    const href = attr(node, 'href')
+    const target = absolute(href, url)
+    if (!target || href.trimStart().startsWith('#')) continue
+    if (href !== target && Object.hasOwn(links, href)) {
+      resolved.delete(href)
+      if (!resolved.has(target)) resolved.set(target, links[href])
+    }
+    anchors.push({ target, label: prose(node) })
+  }
+  for (const { target, label } of anchors) {
+    if (!resolved.has(label) || absolute(label)) continue
+    if (!resolved.has(target) && !wechatArticle(target)) resolved.set(target, resolved.get(label))
+    resolved.delete(label)
+  }
+  return Object.fromEntries(resolved)
+}
+
 /**
  * Extract the complete article with resolved resources and no site controls.
  * @param input HTML fragment or blog page, source URL, optional title and inline annotations.
@@ -263,17 +288,10 @@ export function articleStats(html) {
  */
 export function prepareArticle({ html, url, title, highlights = [], links = {}, externalLinks = 'endnotes' }) {
   const page = body(html)
-  const resolved = new Map(Object.entries(links))
-  for (const node of elements(page.root)) {
-    if (node.tagName !== 'a') continue
-    const href = attr(node, 'href')
-    const target = absolute(href, url)
-    if (target && Object.hasOwn(links, href) && !resolved.has(target)) resolved.set(target, links[href])
-  }
   const clean = render(page.root, { url, heading: page.heading, mode: 'prepare' })
   const { stats, images } = inspect(clean)
   const headline = (title || page.title).replace(/原始\s*Markdown\s*HTML\s*$/i, '').trim()
-  return { title: headline, html: clean, url, images, stats, highlights, links: Object.fromEntries(resolved), externalLinks }
+  return { title: headline, html: clean, url, images, stats, highlights, links: resolveLinks(page.root, url, links), externalLinks }
 }
 
 /**
