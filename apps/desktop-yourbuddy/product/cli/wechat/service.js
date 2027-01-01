@@ -2,9 +2,10 @@
 import { join } from 'node:path'
 import { bindTypertRemote, Remote } from '@deepseek-ai/dsh-typert-protocol'
 import { z } from 'zod'
+import { rejectContent } from '../errors.mjs'
 import { isWeChatImage, prepareArticle, verifyArticle } from './article.mjs'
 import { checkNew, page, review, submission, summary } from './drafts.mjs'
-import { backup, download, load, rejectContent, store, upload } from './files.mjs'
+import { backup, download, load, store, upload } from './files.mjs'
 import { createPublisher } from './publisher.mjs'
 
 const namespace = 'yourbuddyWeChat'

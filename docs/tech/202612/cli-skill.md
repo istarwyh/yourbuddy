@@ -57,7 +57,7 @@ The [WeChat service](../../../apps/desktop-yourbuddy/product/cli/wechat/service.
 
 After a write, the Host reads the draft back. Check `data.saved` and `data.verified` separately, even when the command returns `ok: true`. If the read fails, run `wechat.draft.verify` before attempting another write. For HTML exported from the editor, `wechat.article.verify` compares the body offline and returns `data.ok`. Both comparisons report missing links, changes to text and structure, and image order and CDN checks. A phone preview still requires human review.
 
-A WeChat API error includes a numeric `error.wechatCode`. For 48001, use the account dashboard to look up prior articles. The [Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) directs agents to collect a redacted reproduction first and report it to the [issue tracker](https://github.com/istarwyh/yourbuddy/issues) when authorized.
+The Host uses `HarnessError` for content errors, draft conflicts and publisher failures. The CLI exposes the stable error code and a safe next action. A WeChat API error includes a numeric `error.wechatCode`. For 48001, use the account dashboard to look up prior articles. The [Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) directs agents to collect a redacted reproduction first and report it to the [issue tracker](https://github.com/istarwyh/yourbuddy/issues) when authorized.
 
 <a id="skill"></a>
 ## Teach an agent to discover operations

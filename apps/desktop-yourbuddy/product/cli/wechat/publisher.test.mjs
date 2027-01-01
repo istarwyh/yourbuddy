@@ -5,6 +5,24 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { dispatch, HarnessError, WeChatError } from '../source-fixture.mjs'
+
+test('the Host returns WeChat error identity and API status while keeping the cause private', async t => {
+  const id = 'wechat.published.search'
+  const schema = { toJSONSchema: () => ({ properties: {} }), safeParse: data => ({ success: true, data }) }
+  const endpoint = { service: 'yourbuddyWeChat', namespace: 'yourbuddyWeChat', method: 'published',
+    cli: { id, effect: 'read' }, parameters: [{ codec: { schema } }] }
+  const failure = new WeChatError('请使用公众号后台。', 'WECHAT_ERROR', { cause: new Error('private'), wechatCode: 48001 })
+  const ctx = {
+    agents: { list: () => [] }, get: key => key === endpoint.service,
+    typert: { local: { list: () => [endpoint] } },
+    typertGateway: { invoke() { throw failure } },
+  }
+  const response = await dispatch(ctx, {}, 'read', undefined, { op: 'invoke', id, args: {} }, t.signal)
+  assert.deepEqual(response, {
+    ok: false, error: { name: 'WeChatError', code: 'WECHAT_ERROR', message: '请使用公众号后台。', wechatCode: 48001 },
+  })
+})
 
 test('y8 shares publisher caches, reads draft and published sources, and bounds writes to a single draft', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'y8-wechat-'))
@@ -93,7 +111,15 @@ test('y8 shares publisher caches, reads draft and published sources, and bounds 
       })
     }),
   )
-  await assert.rejects(publisher.update('draft', article), { code: 'WECHAT_ERROR', wechatCode: 48001, message: /^(?!.*fixture-secret).*48001.*权限/ })
+  await assert.rejects(publisher.update('draft', article), error => {
+    assert.ok(error instanceof HarnessError && error instanceof WeChatError)
+    assert.equal(error.name, 'WeChatError')
+    assert.equal(error.code, 'WECHAT_ERROR')
+    assert.equal(error.wechatCode, 48001)
+    assert.equal(error.cause.wechatCode, 48001)
+    assert.match(error.message, /^(?!.*fixture-secret).*48001.*权限/)
+    return true
+  })
   await assert.rejects(publisher.create(article), error => {
     assert.equal(error.code, 'WECHAT_ERROR')
     assert.equal(error.wechatCode, undefined)

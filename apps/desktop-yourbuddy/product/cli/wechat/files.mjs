@@ -5,17 +5,10 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { rejectContent } from '../errors.mjs'
 import { articleStats, formatArticle, isWeChatImage, previewArticle } from './article.mjs'
 
 const run = promisify(execFile)
-
-/**
- * Signal a problem that must be resolved before saving a draft.
- * @param message Public text with no request credentials.
- */
-export function rejectContent(message) {
-  throw Object.assign(new Error(message), { code: 'WECHAT_CONTENT' })
-}
 
 /**
  * Identify the exact article edition or remote revision.
@@ -65,7 +58,7 @@ export async function load(root, id) {
   try {
     return JSON.parse(await readFile(join(root, id, 'edition.json'), 'utf8'))
   } catch (error) {
-    if (error.code === 'ENOENT') rejectContent('找不到这个本地版本，请核对 article prepare 或 assets upload 返回的 id。')
+    if (error.code === 'ENOENT') rejectContent('找不到这个本地版本，请核对 article prepare 或 assets upload 返回的 id。', error)
     throw error
   }
 }
@@ -94,15 +87,17 @@ export async function backup(root, mediaId, draft) {
  * @returns Response for a successful request.
  */
 export async function download(url, signal) {
+  const unavailable = '无法读取原文或图片。可用 Ego Browser 获取正文 HTML 后通过 --stdin 传入，并检查原图地址。'
   try {
     const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) })
     if (response.ok) return response
     await response.body?.cancel()
   } catch (error) {
     signal.throwIfAborted()
-    if (error.name === 'TimeoutError') rejectContent('读取资源超时。请核对网络或用 --stdin 传入已提取的正文。')
+    if (error.name === 'TimeoutError') rejectContent('读取资源超时。请核对网络或用 --stdin 传入已提取的正文。', error)
+    rejectContent(unavailable, error)
   }
-  rejectContent('无法读取原文或图片。可用 Ego Browser 获取正文 HTML 后通过 --stdin 传入，并检查原图地址。')
+  rejectContent(unavailable)
 }
 
 async function imageFile(directory, url, signal) {
@@ -118,8 +113,8 @@ async function imageFile(directory, url, signal) {
     await run('/usr/bin/sips', ['-s', 'format', 'jpeg', path, '--out', file], { signal })
   } catch (error) {
     signal.throwIfAborted()
-    if (error.code === 'ENOENT') rejectContent('本机未找到 sips，请先将原图转换为 JPEG 或 PNG。')
-    rejectContent('无法转换图片。请提供 JPEG、PNG 或 GIF，或在 macOS 上使用 sips 支持的格式。')
+    if (error.code === 'ENOENT') rejectContent('本机未找到 sips，请先将原图转换为 JPEG 或 PNG。', error)
+    rejectContent('无法转换图片。请提供 JPEG、PNG 或 GIF，或在 macOS 上使用 sips 支持的格式。', error)
   }
   return file
 }

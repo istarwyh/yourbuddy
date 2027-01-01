@@ -1,5 +1,6 @@
 /** Transform blog HTML into a mobile article and compare a saved draft with its submitted body. */
 import { parse } from 'parse5'
+import { rejectContent } from '../errors.mjs'
 
 const emphasis = 'color:#0057B8;font-weight:600'
 const styles = {
@@ -56,15 +57,18 @@ function* elements(node) {
   }
 }
 
-function text(node) {
+const blocks = /^(article|section|div|p|blockquote|h[1-6]|li|td|th|pre|hr)$/
+
+function text(node, separateBlocks = false) {
   if (node.nodeName === '#text') return node.value
   if (!node.tagName || ignored(node)) return ''
   if (node.tagName === 'br') return '\n'
-  return node.childNodes.map(text).join('')
+  const value = node.childNodes.map(child => text(child, separateBlocks)).join('')
+  return separateBlocks && blocks.test(node.tagName) ? '\n' + value + '\n' : value
 }
 
-function compact(value) {
-  return value.replace(/[\s\u200b\ufeff]/g, '')
+function prose(node) {
+  return text(node, true).replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim()
 }
 
 function imageSource(node) {
@@ -145,7 +149,7 @@ function render(root, { url, heading, imageUrls = [], highlights = [], links = {
       if (styled && math === 'block') style = 'margin:15px 0;padding:12px 8px;background:#f1f6fb;text-align:center;font-size:14px;font-weight:600;color:#0057B8'
     } else if (tag === 'img') {
       const src = absolute(imageUrls[index++] ?? imageSource(node), url)
-      if (!src && mode !== 'preview') throw Object.assign(new Error('正文图片需要可访问的 HTTP(S) 地址。'), { code: 'WECHAT_CONTENT' })
+      if (!src && mode !== 'preview') rejectContent('正文图片需要可访问的 HTTP(S) 地址。')
       attrs = ` src="${escape(src)}" alt="${escape(attr(node, 'alt'))}"`
     } else if (tag === 'a') {
       const href = attr(node, 'href')
@@ -186,21 +190,21 @@ function inspect(html) {
   const { root } = body(html)
   const nodes = [...elements(root)]
   const all = tag => nodes.filter(node => node.tagName === tag)
-  const value = compact(text(root))
+  const value = prose(root)
   const images = all('img').map(node => ({ src: imageSource(node), alt: attr(node, 'alt') }))
   const links = all('a').filter(node => attr(node, 'href')).map(node => ({
-    href: attr(node, 'href'), label: compact(text(node)),
+    href: attr(node, 'href'), label: prose(node),
   }))
   const videos = nodes.filter(node => videoTags.has(node.tagName)).map(videoId)
   // WeChat can drop data attributes but preserves the formula's paragraph or bold run.
   const formulas = nodes.filter(node => (node.tagName === 'p' || node.tagName === 'strong')
     && (formula(node) || (node.childNodes.every(child => !child.tagName) && /[≈=]/.test(text(node)))))
-    .map(node => compact(text(node)))
+    .map(prose)
   const structure = nodes.filter(node => /^(h[1-6]|table|tr|td|th|li|pre)$/.test(node.tagName)).map(node => [
-    node.tagName, node.tagName === 'pre' ? text(node) : compact(text(node)), attr(node, 'rowspan'), attr(node, 'colspan'),
+    node.tagName, node.tagName === 'pre' ? text(node) : prose(node), attr(node, 'rowspan'), attr(node, 'colspan'),
   ])
   const stats = {
-    characters: value.length, headings: ['h2', 'h3', 'h4'].map(tag => all(tag).length),
+    characters: value.replaceAll(' ', '').length, headings: ['h2', 'h3', 'h4'].map(tag => all(tag).length),
     tables: all('table').length, cells: all('td').length + all('th').length, lists: all('li').length,
     codeBlocks: all('pre').length, formulas: formulas.length, images: images.length, videos: videos.length, links: links.length,
     wechatLinks: links.filter(link => URL.parse(link.href)?.hostname === 'mp.weixin.qq.com').length,
@@ -239,7 +243,7 @@ export function prepareArticle({ html, url, title, highlights = [], links = {} }
  */
 export function formatArticle(article, { imageUrls = [], highlights = article.highlights, links = article.links } = {}) {
   if (imageUrls.length && imageUrls.length !== article.images.length) {
-    throw new Error('请按原文顺序逐张提供正文图片地址。')
+    rejectContent('请按原文顺序逐张提供正文图片地址。')
   }
   const { root } = body(article.html)
   const content = render(root, { url: article.url, imageUrls, highlights, links, mode: 'format' })

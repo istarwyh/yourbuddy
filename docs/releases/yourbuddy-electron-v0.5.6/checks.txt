@@ -1,6 +1,6 @@
 YourBuddy Desktop 0.5.6   macOS 27.3 arm64   2027-01-01 Asia/Shanghai (UTC+08:00)
 Tag yourbuddy-electron-v0.5.6
-Product source ad4957578ed2e1be7ff2ffd5c36540829e7cbee3
+Product source 6fc85745dae70ef3c52713dcb640489d5cf8840a
 Pinned DSH 42235f1263a2e7bd2e07617d27f498dcbb77a261 (0.3.0-rc.5)
 Paths below use placeholders. No real account identifiers or draft content are included.
 
@@ -27,7 +27,7 @@ Follow the enclosed README to build the TypeScript source with cached dependenci
 Passed. All 272 checksums matched. Both builds produced identical dsh-ego-browser-0.18.0.tgz files.
 Plugin SHA-256 09f3352e32f6937aa2741301a593f7b7208afc20a6209b8df50bb1d2ffe80301
 
-At 17:59, both outputs matched the plugin used for the 0.5.6 package byte for byte (971585 bytes).
+Both outputs matched the plugin used in the final package byte for byte (971585 bytes).
 
 3. Build the bilingual website and check the local output (17:56–17:57).
 PRODUCT_SITE_BASE_URL=https://istarwyh.github.io/yourbuddy/ pnpm website:check
@@ -48,19 +48,27 @@ Passed. One selected scenario, 203 skipped by filter.
 The package dependency check, workspace constraints, default product isolation and product classifications passed.
 The documentation quick checks passed 22 gates, and doc-sync passed all 44 gates.
 
-5. Build the Apple Silicon disk image with Node.js 24.24.0 (17:58–18:02).
+4a. Review corrections at 6fc85745dae70ef3c52713dcb640489d5cf8840a (18:10–18:13).
+Repeat the node --test command in step 4 and the isolated Host test with simulated responses.
+Passed all 19 tests. Ordinary whitespace changes passed, but joining "now here" into "nowhere" failed the body check.
+The Host returned WeChatError and API status 48001 without the underlying exception.
+Conflicts, backups, uncertain read-backs and duplicate protection passed again.
+The candidate from step 4 was never published. All remaining checks use the corrected package.
+
+5. Build the Apple Silicon disk image with Node.js 24.24.0 (18:12–18:15).
 node apps/desktop-yourbuddy/build.mjs --upstream <DSH> --version 0.5.6 --dmg --refresh-product
-Passed. Prepared the pinned upstream from source and assembled the product from ad4957578ed2e1be7ff2ffd5c36540829e7cbee3.
+Passed. Prepared the pinned upstream from source and assembled the product from 6fc85745dae70ef3c52713dcb640489d5cf8840a.
 codesign --verify --deep --strict <app>
 Passed. The Creator snapshot and the packaged workflow reference matched the reviewed input.
 DMG yourbuddy-desktop-0.5.6-mac-arm64.dmg
-Size 465216884 bytes
-SHA-256 387b7cb9d988ae0fa70a011a6ca99bfce1b5653323fb5617cb1ace0eccf8444c
+Size 465217124 bytes
+SHA-256 725506df8238d54cee0b8825f4e9bb04144001f9369f0bb13ae84aee4996445a
 
-6. Test the packaged CLI in a fresh profile (18:02).
+6. Test the packaged CLI in a fresh profile (18:15–18:16).
 node apps/desktop-yourbuddy/product/cli/smoke.mjs <app> <playwright> <screenshots>
 Passed. The packaged Skill includes the WeChat reference and problem reporting instructions.
 With no Host the CLI reported HOST_NOT_RUNNING. With access off it returned ACCESS_DENIED.
+Missing titles returned WECHAT_CONTENT. The packaged CLI rejected a saved body with two English words joined.
 Read-only access allowed local HTML verification and hid upload and draft writes. Restoring edit access restored those commands.
 A pending Library edit blocked a conflicting CLI write. The open editor refreshed after a successful replacement.
 The test used a synthetic story and an isolated home. The active session returned Creator readiness.
@@ -69,15 +77,21 @@ Passed. Verified 11 operations, media order, cover cache, pagination, backup, co
 Run y8 setup twice with an isolated PATH, then refresh Codex skills.
 Passed. The alias help matched y8 and Codex detected one enabled Skill with the correct path and zero load errors.
 
-7. Sign and verify the local update offer (18:03).
+7. Sign and verify the local update offer (18:16).
 node apps/desktop-yourbuddy/update/release.mjs 0.5.6 <dmg> <notes> --key <external key>
 Passed. The updater accepted the signed metadata and selected the measured DMG for 0.5.4 and 0.5.5.
 It offered no update to 0.5.6 or 0.5.7. This used a local release response.
 
-8. Install from the DMG in an isolated home (18:02–18:04).
+8. Install from the DMG in an isolated home (18:16–18:18).
 node apps/desktop-yourbuddy/smoke-install.mjs <dmg> <playwright> --media-desk --sign-in --after-update 0.5.5
 Passed all nine checks. A loopback account authorized the test installation.
 The simulated replacement acknowledged workspace boot. All six defaults and native Computer Use were active.
 Tested the workbench, file save, Git diff, terminal, settings, both presets and the Pomodoro timer.
 A scheduled Media Desk draft and its local image survived cold restart.
 Desktop and terminal shared the Tauri data directory. Packaged commands preserved the app signature.
+
+9. Verify the live bilingual website (18:13:58).
+GitHub Actions https://github.com/istarwyh/yourbuddy/actions/runs/53123607180
+Commit 72b96bd50915dbe26d30197735babc91f84b6c56
+Passed. Both download pages returned HTTP 200 with the 0.5.6 command and issue reporting guidance.
+Both Oil Creator pages returned HTTP 200 with the WeChat draft workflow, preview step and publication limits.

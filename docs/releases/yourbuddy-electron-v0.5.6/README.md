@@ -25,12 +25,12 @@ If an agent encounters a y8 problem, it should first collect a minimal reproduct
 
 ## Verification
 
-The `yourbuddy-electron-v0.5.6` [product source](https://github.com/istarwyh/yourbuddy/commit/ad4957578ed2e1be7ff2ffd5c36540829e7cbee3) was prepared on macOS 27.3 arm64, Node.js 26.1.0 and [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json). [Commands, inputs and results](checks.txt)
+The `yourbuddy-electron-v0.5.6` [product source](https://github.com/istarwyh/yourbuddy/commit/6fc85745dae70ef3c52713dcb640489d5cf8840a) was prepared on macOS 27.3 arm64, Node.js 26.1.0 and [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json). [Commands, inputs and results](checks.txt)
 
 | Scenario | Status | Evidence |
 |---|---|---|
 | DMG installation | Passed | All nine checks passed, including a simulated upgrade from 0.5.5, loopback sign-in, cold restart with a scheduled Media Desk draft and signature verification. |
-| WeChat drafts | Passed | [Source tests](../../../apps/desktop-yourbuddy/product/cli/wechat/drafts.test.mjs) and an isolated Host with simulated WeChat responses covered missing links, image order, duplicate prevention, backups and stale edits. A failed read after a successful save returned `saved: true` and `verified: false`. |
+| WeChat drafts | Passed | [Source tests](../../../apps/desktop-yourbuddy/product/cli/wechat/drafts.test.mjs) and an isolated Host with simulated WeChat responses covered missing links, image order, duplicate prevention, backups and stale edits. The regression for [issue #156](https://github.com/istarwyh/yourbuddy/issues/156) distinguished joined words from formatting whitespace. A failed read after a successful save returned `saved: true` and `verified: false`. |
 | Packaged CLI | Passed | The [CLI smoke test](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs) checked offline article preparation, read-only verification and [access changes](screenshots/cli-access.png). The [Library editor](screenshots/library.png) refreshed after a CLI write and retained conflicting edits. |
 | Browser source | Passed | All 272 checksums in the [Ego Browser source bundle](yourbuddy-0.5.6-ego-browser-0.18.0-source.tar.gz) passed. Offline packaging and a TypeScript rebuild produced identical plugin archives. [Third-party notices](../../../YOURBUDDY_NOTICES.md) |
 | Website | Passed | The local production build passed 73 tests and verified links and assets across 63 product pages, including both languages of the download and Oil Creator guides. |
@@ -41,6 +41,6 @@ The `yourbuddy-electron-v0.5.6` [product source](https://github.com/istarwyh/you
 
 **Archive.** The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.6.zip) includes this directory. The signed update offer selected the tested DMG for 0.5.4 and 0.5.5, and offered no update to 0.5.6 or 0.5.7.
 
-**Website.** The bilingual guides passed local checks. Live deployment remains unverified.
+**Website.** [Deployment 53123607180](https://github.com/istarwyh/yourbuddy/actions/runs/53123607180) published commit [72b96bd](https://github.com/istarwyh/yourbuddy/commit/72b96bd50915dbe26d30197735babc91f84b6c56). The live download guides in [Chinese](https://istarwyh.github.io/yourbuddy/download/) and [English](https://istarwyh.github.io/yourbuddy/en/download/) explain how to report issues. The [Chinese](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/) and [English](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/) Oil Creator guides cover draft checks and phone previews.
 
 **Scope.** The simulated service did not exercise live uploads, draft writes, phone previews, publication or mass messaging. [Issue #154](https://github.com/istarwyh/yourbuddy/issues/154) tracks the structured permission error. The isolated CLI returned the numeric code 48001 without exposing the simulated server message. Intel Macs, Windows and Linux are outside this desktop release.

@@ -11,6 +11,7 @@ const hooks = registerHooks({
 })
 
 export const { HarnessError } = await import('@deepseek-ai/dsh-error')
-export const { serveCli } = await import('./host.mjs')
+export const { WeChatError } = await import('./errors.mjs')
+export const { dispatch, serveCli } = await import('./host.mjs')
 export const { toolOperations } = await import('./tools.mjs')
 hooks.deregister()
