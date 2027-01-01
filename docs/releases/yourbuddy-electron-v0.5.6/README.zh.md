@@ -37,10 +37,18 @@
 
 ## 交付状态
 
-**产品。** [0.5.6 发布页](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.6)计划提供单个 Apple Silicon DMG。应用采用临时代码签名，未经 Apple 公证。公开下载尚未验证。
+**产品。** [0.5.6 发布页](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.6)已提供单个 Apple Silicon DMG。应用采用临时代码签名，未经 Apple 公证。公开下载已通过核验。
 
 **归档。** [Tag 源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.6.zip)包含本目录。签名更新清单为 0.5.4 和 0.5.5 选中实测 DMG，对 0.5.6 和 0.5.7 不提示更新。
 
 **网站。** [网站部署 53123607180](https://github.com/istarwyh/yourbuddy/actions/runs/53123607180) 已发布提交 [72b96bd](https://github.com/istarwyh/yourbuddy/commit/72b96bd50915dbe26d30197735babc91f84b6c56)。已在线核实[中文](https://istarwyh.github.io/yourbuddy/download/)和[英文](https://istarwyh.github.io/yourbuddy/en/download/)下载页的问题反馈说明，以及 Oil Creator [中文](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/)和[英文](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/)指南中的草稿核对与手机预览步骤。
 
 **范围。** 模拟服务未执行真实的素材上传、草稿写入、手机预览、发表或群发。[问题 #154](https://github.com/istarwyh/yourbuddy/issues/154) 记录了权限错误的处理。隔离环境中的 CLI 返回数字错误码 48001，未暴露模拟服务端消息。桌面版本不涵盖 Intel Mac、Windows 和 Linux。
+
+## 发布后验证
+
+GitHub 将 0.5.6 标为 Latest，标签指向 [PR #157 的合并提交](https://github.com/istarwyh/yourbuddy/commit/e724be8701987fdd06bbfaf411b3c6389e01eed7)。从公开地址下载的 DMG 与实测安装包逐字节一致。标签源码 ZIP 中的 7 个归档文件均与发布前一致。本机匿名请求 GitHub 更新接口时返回 HTTP 403，可用配额为 0。登录后读取的同一更新清单通过签名验证。
+
+在 Apple Silicon Mac 上退出 0.5.5，移除临时插件覆盖，手动替换应用并启动 0.5.6。签名有效，原有会话和微信文件保留。CLI 和 Skill 指向应用内置资源。运行中的 Host 提供 11 个微信命令，离线核对能识别缺失链接和英文单词合并。未实测自动下载和替换。
+
+[yourbuddy-desktop-0.5.6-mac-arm64.dmg](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.6/yourbuddy-desktop-0.5.6-mac-arm64.dmg) · 465,217,124 字节 · SHA-256 `725506df8238d54cee0b8825f4e9bb04144001f9369f0bb13ae84aee4996445a`
