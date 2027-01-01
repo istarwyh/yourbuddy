@@ -37,10 +37,18 @@ The `yourbuddy-electron-v0.5.6` [product source](https://github.com/istarwyh/you
 
 ## Delivery status
 
-**Product.** The [0.5.6 release](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.6) targets one Apple Silicon DMG. The app uses ad-hoc signing without Apple notarization. The public download remains unverified.
+**Product.** The [0.5.6 release](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.5.6) provides one Apple Silicon DMG. The app uses ad-hoc signing without Apple notarization. The public download passed verification.
 
 **Archive.** The [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.5.6.zip) includes this directory. The signed update offer selected the tested DMG for 0.5.4 and 0.5.5, and offered no update to 0.5.6 or 0.5.7.
 
 **Website.** [Deployment 53123607180](https://github.com/istarwyh/yourbuddy/actions/runs/53123607180) published commit [72b96bd](https://github.com/istarwyh/yourbuddy/commit/72b96bd50915dbe26d30197735babc91f84b6c56). The live download guides in [Chinese](https://istarwyh.github.io/yourbuddy/download/) and [English](https://istarwyh.github.io/yourbuddy/en/download/) explain how to report issues. The [Chinese](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/) and [English](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/) Oil Creator guides cover draft checks and phone previews.
 
 **Scope.** The simulated service did not exercise live uploads, draft writes, phone previews, publication or mass messaging. [Issue #154](https://github.com/istarwyh/yourbuddy/issues/154) tracks the structured permission error. The isolated CLI returned the numeric code 48001 without exposing the simulated server message. Intel Macs, Windows and Linux are outside this desktop release.
+
+## Post-publication verification
+
+GitHub marked 0.5.6 as Latest. The tag points to [the merge of PR #157](https://github.com/istarwyh/yourbuddy/commit/e724be8701987fdd06bbfaf411b3c6389e01eed7). The public DMG download matched the tested image byte for byte. All seven files in the verification folder of the tag ZIP matched the original archive. GitHub returned HTTP 403 to the anonymous request with zero requests remaining. The authenticated response from the same endpoint passed signature verification.
+
+On an Apple Silicon Mac, we quit 0.5.5, removed the temporary plugin override, replaced the app manually and launched 0.5.6. The signature verified and existing sessions and WeChat files remained in place. The CLI and Skill resolved to the installed application. The running Host offered 11 WeChat commands. Offline verification detected lost links and joined words. Automatic download and replacement on a real device remain unverified.
+
+[yourbuddy-desktop-0.5.6-mac-arm64.dmg](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.5.6/yourbuddy-desktop-0.5.6-mac-arm64.dmg) · 465,217,124 bytes · SHA-256 `725506df8238d54cee0b8825f4e9bb04144001f9369f0bb13ae84aee4996445a`
