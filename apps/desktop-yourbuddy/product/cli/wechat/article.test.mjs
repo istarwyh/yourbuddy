@@ -94,7 +94,7 @@ test('verified articles stay inline and repeated external sources share a copyab
   const annotated = formatArticle(prepareArticle({ url, html: '<sup>[1]</sup><a href=" ">空白</a><a href="/x">资料</a>' }))
   assert.ok(annotated.includes('<sup>[1]</sup>空白资料<sup>[2]</sup>'))
   assert.equal(articleStats(annotated).citations, 1)
-  const paths = prepareArticle({ url, html: '<p>1/2 <a href="/">首页</a>和<a href="/">主页</a></p>', links: { '/': related } })
+  const paths = prepareArticle({ url, html: '<p>1/2 <a href="https://blog.example/">首页</a>和<a href="./..">主页</a></p>', links: { '/': related } })
   assert.ok(formatArticle(paths).includes('1/2 <a href='))
   assert.equal(articleStats(formatArticle(paths)).wechatLinks, 2)
   const labels = prepareArticle({ url, html: '<p><a href="/a">前述</a><a href="/a">旧文</a></p>', links: { 旧文: related } })

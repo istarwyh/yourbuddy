@@ -261,6 +261,13 @@ export function articleStats(html) {
 function resolveLinks(root, url, links) {
   const resolved = new Map(Object.entries(links))
   if (!resolved.size) return links
+  for (const key of Object.keys(links)) {
+    const target = absolute(key) || (/^(?:\.{0,2}\/|\?)/.test(key) && absolute(key, url))
+    if (target && key !== target) {
+      resolved.delete(key)
+      if (!resolved.has(target)) resolved.set(target, links[key])
+    }
+  }
   const anchors = []
   for (const node of elements(root)) {
     if (node.tagName !== 'a') continue
