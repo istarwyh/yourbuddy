@@ -250,7 +250,8 @@ describe('flow motion', () => {
     subscriptions.add(motion.onFoldIdle(() => { order.push('idle') }))
     await Promise.resolve()
     vi.advanceTimersByTime(96)
-    expect(row.style.translate).toBe('0 -20px')
+    // CSSOM may serialize a zero length as 0px instead of 0.
+    expect(row.style.translate).toMatch(/^0(?:px)? -20px$/)
     expect(Number.parseFloat(row.style.height)).toBeLessThan(180)
     vi.advanceTimersByTime(400)
     expect(order).toEqual(['hidden', 'finish', 'idle'])
@@ -288,7 +289,7 @@ describe('flow motion', () => {
     motion.collapse(row, vi.fn())
     await Promise.resolve()
     vi.advanceTimersByTime(96)
-    expect(row.style.translate).toBe('0 -20px')
+    expect(row.style.translate).toMatch(/^0(?:px)? -20px$/)
     travelling.add(row)
     vi.advanceTimersByTime(16)
     expect(row.style.opacity).toBe('1')
