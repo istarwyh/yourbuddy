@@ -10,6 +10,7 @@
 
 | 发布版本 | 渠道 | 用户说明 | 验证资料 | 产品状态 |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.5.6](yourbuddy-electron-v0.5.6/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | y8 公众号草稿排版、备份与回读核对 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.5](yourbuddy-electron-v0.5.5/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | y8 命令和 Skill、片库双向编辑、安装与签名更新 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.4](yourbuddy-electron-v0.5.4/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | 复用 Ego Lite、安装、Chrome 回退、插件源码与更新签名 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.3](yourbuddy-electron-v0.5.3/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | Agent 浏览器设置、插件源码、安装及更新签名 | 单个 Apple Silicon DMG |

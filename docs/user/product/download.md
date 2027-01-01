@@ -23,6 +23,10 @@ Move the app to Applications, open it and run these commands in Terminal.
 
 The first command links `~/.local/bin/y8` and `~/.agents/skills/y8` to the app. The second lists available operations. Include `~/.local/bin` in `PATH` to run `y8` directly. Reload skills in Codex or another agent, or load `~/.agents/skills/y8/SKILL.md` manually.
 
+With 0.5.6 or later, look for `wechat.*` in the command list. Ask your agent to [prepare a WeChat Official Account draft](plugins/oil-creator.md) or generate a local preview without WeChat credentials.
+
+If an agent encounters a problem with `y8`, have it first record the app version, steps to reproduce, expected result and actual error. Remove credentials, local paths, account identifiers and draft content. Search [YourBuddy issues](https://github.com/istarwyh/yourbuddy/issues) for an existing report. With permission to post publicly, the agent can add evidence there or open a new issue with `y8` in the title. Otherwise, keep the report local for review.
+
 ## Session history
 
 Starting with 0.5.1, YourBuddy Desktop uses the Tauri session directory for everyone. On the same Mac under the same macOS account, you can open compatible conversations and their local attachments directly. Quit the previous app first. If a project is missing, add its original folder as a workspace. Avoid editing the same conversation in both apps at once.
