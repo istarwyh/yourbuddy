@@ -55,6 +55,8 @@ App 和 CLI 都是 [DSH 能力的消费者](https://github.com/deepseek-ai/deeps
 
 `wechat.article.prepare` 将正文和手机宽度的预览保存到 Host 的 `DSH_HOME/wechat` 目录，无需微信凭据。涉及公众号的操作复用 Host 的 `wechat-publisher` 配置和缓存。上传图片后请使用返回的版本 `id`。通过接口新建草稿前，Host 会按标题和原文地址查重。更新前先核对目标草稿的 `mediaId` 和 `revision`，备份原稿后再替换单篇图文。多图文和原生视频请在微信编辑器中处理。CLI 不支持发表或群发。
 
+先查发表记录，用 `--links` 将原网址或短语映射到核实过的微信文章。CLI 不会自动搜索或猜测对应文章。默认 `--externalLinks endnotes` 保留已有的微信文章链接，将其余 HTTP(S) 链接按首次出现顺序标号，重复地址共用文末的一条参考资料。「阅读原文」仍指向源页面。用 `--externalLinks inline` 可保留外部超链接。旧稿保留原排版。用 `stats.citations`、`stats.endnotes` 和回读的 `endnotesEqual` 核对引用次数、网址数和编号与出处是否一致。
+
 写入后，Host 会重新读取微信草稿。即使命令返回 `ok: true`，也要分别核对保存状态 `data.saved` 和回读结果 `data.verified`。回读失败时先执行 `wechat.draft.verify`，避免重复写入。若从编辑器导出 HTML，可用 `wechat.article.verify` 离线比对正文，查看 `data.ok`。两种比对都会报告缺失的链接、文字和结构变化，以及图片顺序和 CDN 地址的检查结果。手机预览仍需人工核实。
 
 Host 使用 `HarnessError` 表示正文错误、草稿冲突和公众号接口失败。CLI 返回稳定的错误码和可行的处理建议。微信接口返回错误时，`error.wechatCode` 提供数字错误码。遇到 48001 时到公众号后台查询发表记录。[Skill](../../../apps/desktop-yourbuddy/product/cli/SKILL.md) 要求智能体先收集脱敏复现信息，获授权后向 [YourBuddy 提交问题](https://github.com/istarwyh/yourbuddy/issues)。

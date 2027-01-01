@@ -31,7 +31,7 @@ y8 library get --id "$id" --json
 y8 library set-script --id "$id" --stdin --json < script.txt
 ```
 
-For WeChat Official Accounts, run `y8 describe wechat.article.prepare --json` to check that the running Host offers [the draft workflow](../../docs/tech/202612/cli-skill.md#wechat) with your current permissions. Edit access also lets local callers upload images and save drafts using the Host's configured WeChat account. The CLI cannot publish or send broadcasts.
+For WeChat Official Accounts, run `y8 describe wechat.article.prepare --json` to check that the running Host offers [the draft workflow](../../docs/tech/202612/cli-skill.md#wechat) with your current permissions. Edit access also lets local callers upload images and save drafts using the Host's configured WeChat account. The CLI cannot publish or send broadcasts. New editions keep WeChat article links inline and list other destinations in numbered endnotes. Use `--externalLinks inline` to keep external hyperlinks.
 
 Both draft checks preserve word breaks and code indentation. Repeated whitespace in prose counts as a single space. Character counts exclude whitespace, so equal counts alone cannot establish that the text matches.
 

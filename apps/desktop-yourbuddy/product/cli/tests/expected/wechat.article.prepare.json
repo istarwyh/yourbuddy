@@ -1,0 +1,61 @@
+{
+  "id": "wechat.article.prepare",
+  "effect": "write",
+  "description": "Save a local edition and mobile preview from stdin or a public URL. Map verified WeChat articles with links. Other links use numbered endnotes by default.",
+  "stdin": "html",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      },
+      "html": {
+        "type": "string",
+        "minLength": 1
+      },
+      "highlights": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "links": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1
+        },
+        "additionalProperties": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "externalLinks": {
+        "type": "string",
+        "enum": [
+          "endnotes",
+          "inline"
+        ]
+      },
+      "imageUrls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "required": [
+      "url"
+    ],
+    "additionalProperties": false
+  },
+  "usage": "y8 wechat article prepare --url <string> [--title <string>] [--stdin] [--highlights <array>] [--links <object>] [--externalLinks <string>] [--imageUrls <array>] --json"
+}

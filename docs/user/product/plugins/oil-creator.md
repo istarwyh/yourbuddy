@@ -16,7 +16,13 @@ Select the **Content creation** preset, open **Library** from the sidebar or its
 
 [Install the y8 command and Skill](../download.md) and keep YourBuddy Desktop open. Try asking your agent, “Format this blog post for a phone. Keep the full text and all images. Show me the local preview without uploading anything.” Review the headings, code blocks, tables and images in the preview.
 
-To save a draft, give the agent the article and ask it to stop after saving and checking the draft. The agent should look for an existing draft, back it up before editing and reopen the saved copy. Check for missing links, reordered images and changes to formulas. A draft can save successfully even when these checks fail. Preview it on a phone before publication.
+Starting with 0.5.7, `y8` keeps WeChat article links clickable. Verify each destination in the account’s publication history. If the linked blog post has a WeChat edition, pass a JSON object to `--links` that maps the original URL or phrase to the verified WeChat article URL.
+
+For other HTTP or HTTPS links, the default setting (`--externalLinks endnotes`) adds a number such as `[1]` after the link text. The **参考资料** (References) section lists the full URL as plain text for readers to copy. **阅读原文** (Read original) still points to the source article.
+
+If the article cites the same external URL twice and no others, both mentions use `[1]`. The preview has two citations (`stats.citations`) and one reference (`stats.endnotes`). To keep external links in the body, use `--externalLinks inline`. WeChat may remove those links when it saves the draft.
+
+To save a draft, give the agent the article and ask it to stop after saving and checking the draft. The agent should look for an existing draft, back it up before editing and reopen the saved copy. Check the links, reference numbers and URLs, image order and formulas. A draft can save successfully even when these checks fail. Preview it on a phone before publication.
 
 The `y8` commands use the local `wechat-publisher` configuration for API access. If WeChat denies access to published articles, check the publication history in the signed-in editor. Use the editor for native videos and multi-article drafts. The commands stop at the draft and cannot publish or send a mass message.
 

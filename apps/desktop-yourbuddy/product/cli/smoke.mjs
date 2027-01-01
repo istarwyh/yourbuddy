@@ -116,18 +116,23 @@ try {
   }
   assert.equal(await access.inputValue(), 'write')
   await capture(page.locator('.dpw-card').filter({ has: access }), 'cli-access.png')
-  for (const id of ['library.set-script', 'wechat.article.verify']) {
+  for (const id of ['library.set-script', 'wechat.article.prepare', 'wechat.article.verify']) {
     const expected = new URL('./tests/expected/' + id + '.json', import.meta.url)
     assert.deepEqual(command(['describe', id]), JSON.parse(await readFile(expected, 'utf8')))
   }
   // Only supply inline HTML. The original URL points at the local deny server.
   const prepare = ['wechat', 'article', 'prepare', '--url', proxy + '/article', '--stdin']
-  const html = '<article><h1>书店夜读</h1><p>门口亮着一盏灯。</p><p>It is now here.</p></article>'
+  const html = '<article><h1>书店夜读</h1><p>门口亮着一盏灯。</p><p>It is now here.</p>'
+    + '<p><a href="/map">位置</a>和<a href="/map">路线</a></p></article>'
   command(prepare, '<article><p>Missing title</p></article>', 'WECHAT_CONTENT')
   const edition = command(prepare, html)
   assert.equal(edition.title, '书店夜读')
   assert.equal(edition.phonePreview, 'unchecked')
+  assert.equal(edition.externalLinks, 'endnotes')
+  assert.equal(edition.stats.citations, 2)
+  assert.equal(edition.stats.endnotes, 1)
   const body = await readFile(edition.body, 'utf8')
+  assert.ok(body.includes('<br>' + proxy + '/map</p>'))
   assert.match(body, /门口亮着一盏灯。/)
   assert.match(await readFile(edition.preview, 'utf8'), /书店夜读/)
   await grant('off')
@@ -145,6 +150,7 @@ try {
   assert.deepEqual(command(['wechat', 'article', 'get', '--id', edition.id]), edition)
   const verify = ['wechat', 'article', 'verify', '--id', edition.id, '--stdin']
   assert.equal(command(verify, body).ok, true)
+  assert.equal(command(verify, body.replace('/map', '/lost')).endnotesEqual, false)
   assert.equal(command(verify, body.replace('now here', 'nowhere')).ok, false)
   assert.equal(command(verify, body.replace('一盏灯', '两盏灯')).ok, false)
   await grant('write')

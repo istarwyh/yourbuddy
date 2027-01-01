@@ -31,7 +31,7 @@ y8 library get --id "$id" --json
 y8 library set-script --id "$id" --stdin --json < script.txt
 ```
 
-使用微信公众号前，运行 `y8 describe wechat.article.prepare --json`，确认当前 Host 和访问权限支持[公众号草稿工作流](../../docs/tech/202612/cli-skill.zh.md#wechat)。有编辑权限的本地进程还可以使用 Host 已配置的公众号上传图片和保存草稿。CLI 止于草稿，不会发表或群发。
+使用微信公众号前，运行 `y8 describe wechat.article.prepare --json`，确认当前 Host 和访问权限支持[公众号草稿工作流](../../docs/tech/202612/cli-skill.zh.md#wechat)。有编辑权限的本地进程还可以使用 Host 已配置的公众号上传图片和保存草稿。CLI 止于草稿，不会发表或群发。 新排版默认保留微信文章链接，将其余外链列为编号脚注。用 `--externalLinks inline` 保留外部超链接。
 
 两种草稿核对方式都会保留单词之间的分隔和代码缩进，将普通正文中的连续空白视为一个空格。字数统计不计空白，即使字数相同也需要核对正文。
 

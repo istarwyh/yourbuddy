@@ -32,10 +32,10 @@ function endpoint(method, id, effect, description, fields, stdin) {
 
 // Each request codec is also the source of CLI flags and usage.
 const invocations = [
-  endpoint('prepare', 'wechat.article.prepare', 'write', 'Save a local edition and mobile preview. Supply HTML on stdin or fetch the public URL.', {
+  endpoint('prepare', 'wechat.article.prepare', 'write', 'Save a local edition and mobile preview from stdin or a public URL. Map verified WeChat articles with links. Other links use numbered endnotes by default.', {
     url, title: text.optional(), html: text.optional(), highlights: z.array(text).optional(),
     links: z.record(text, z.url({ protocol: /^https$/, hostname: /^mp\.weixin\.qq\.com$/ })).optional(),
-    imageUrls: z.array(url).optional(),
+    externalLinks: z.enum(['endnotes', 'inline']).optional(), imageUrls: z.array(url).optional(),
   }, 'html'),
   endpoint('edition', 'wechat.article.get', 'read', 'Locate the saved HTML and preview for an edition.', { id }),
   endpoint('compare', 'wechat.article.verify', 'read', 'Compare an edition with saved body HTML on stdin, entirely offline.', { id, html: text }, 'html'),
