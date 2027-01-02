@@ -80,3 +80,54 @@ test('a Desktop action or workflow cannot reference a missing operation', async 
   assert.throws(() => verifyReferences([], client, ids, tasks), /Desktop method/u)
   assert.throws(() => verifyReferences([{ method: 'resume' }], client, ids, tasks), /Desktop action/u)
 })
+
+test('overwriting a shared cover changes only the selected draft and survives a resume', async t => {
+  const { draftPackage } = await import('./creator-drafts.mjs')
+  const { buildIdentity } = await import('../../desktop-tauri/product/oil-creator/skills/video-publisher/scripts/v2/lib/identity.mjs')
+  const root = mkdtempSync(join(tmpdir(), 'yourbuddy-cover-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const videoPath = join(root, 'sample.mp4')
+  const horizontal4x3Path = join(root, 'cover.png')
+  writeFileSync(videoPath, 'sample')
+  const prepare = (inputKey, previous, target) => draftPackage({
+    root, itemKey: 'sample', inputKey, previous, target,
+    payload: { videoPath, cover: { uploadCustomCover: true, horizontal4x3Path } },
+  }, writeFileSync)
+  const identity = result => buildIdentity(JSON.parse(readFileSync(result.packagePath, 'utf8')))
+  writeFileSync(horizontal4x3Path, 'original')
+  const first = await prepare('a')
+  const before = await identity(first)
+  writeFileSync(horizontal4x3Path, 'replacement')
+  const next = await prepare('b', { ...first, inputFingerprint: 'a' }, 'bilibili')
+  const after = await identity(next)
+  assert.notEqual(after.coverFingerprints.bilibili, before.coverFingerprints.bilibili)
+  assert.equal(after.coverFingerprints.douyin, before.coverFingerprints.douyin)
+  assert.equal(after.coverFingerprints.wechat_channels, before.coverFingerprints.wechat_channels)
+  assert.equal(after.contentFingerprint, before.contentFingerprint)
+  assert.deepEqual(await prepare('b', { ...next, inputFingerprint: 'b' }), next)
+})
+
+test('a saved WeChat draft keeps both verification IDs in prepare and persisted inspection results', async t => {
+  const root = mkdtempSync(join(import.meta.dirname, '.creator-receipt-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  prepareCreator(root, resolve(import.meta.dirname, '../../..'))
+  const { TYPERT } = await import(pathToFileURL(join(root, 'lib/typert.host.js')).href)
+  const project = (id, result) => {
+    const method = TYPERT.invocations.find(item => item.product?.id === id)
+    return method.product.project(method.result.schema.parse(result))
+  }
+  const article = {
+    editionId: 'a'.repeat(64), mediaId: 'draft', detail: 'saved',
+    status: 'blocked', blocker: { code: 'WECHAT_VERIFY_REQUIRED' },
+  }
+  const receipt = {
+    id: 'book', selectedPlatforms: [], video: { status: 'skipped', detail: 'article only' },
+    wechatOfficialAccount: article,
+  }
+  const first = project('publish.prepare', receipt)
+  const saved = project('publish.inspect', { id: 'book', prepared: true, receipt }).receipt
+  assert.deepEqual(saved, first)
+  assert.equal(first.wechatOfficialAccount.editionId, article.editionId)
+  assert.equal(first.wechatOfficialAccount.mediaId, article.mediaId)
+  assert.equal(first.wechatOfficialAccount.blocker, article.blocker.code)
+})

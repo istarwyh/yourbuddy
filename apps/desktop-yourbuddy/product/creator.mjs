@@ -53,6 +53,7 @@ export function prepareCreator(directory, upstream) {
     ...Object.fromEntries(client.inject.map(name => [name, host])),
     react: dependency('packages/client/ui-renderer').devDependencies.react,
   }
-  manifest.files.push('YOURBUDDY_UPSTREAM.json')
+  cpSync(join(import.meta.dirname, 'creator-drafts.mjs'), join(directory, 'lib/creator-drafts.mjs'))
+  manifest.files.push('YOURBUDDY_UPSTREAM.json', 'lib/creator-drafts.mjs')
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 }

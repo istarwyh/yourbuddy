@@ -105,7 +105,7 @@ class WeChat {
     const assets = await upload({ article, assets: {} }, undefined, publisher, signal)
     assets.coverId = (await publisher.uploadCover(thumb)).media_id
     const { id } = await store(this.root, article, assets)
-    return this.create({ id, digest: summary }, signal)
+    return { ...await this.create({ id, digest: summary }, signal), editionId: id }
   }
 
   @Remote async edition({ id }) {

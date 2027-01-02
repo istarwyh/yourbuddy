@@ -1,6 +1,8 @@
 --- a/lib/index.js
 +++ b/lib/index.js
-@@ -14,3 +14,9 @@
+@@ -13,4 +13,11 @@
+ import { defineTool } from "@deepseek-ai/dsh-tools";
++import { draftPackage } from "./creator-drafts.mjs";
  import { HarnessError } from "@deepseek-ai/dsh-error";
 -class CreatorError extends HarnessError {}
 +class CreatorError extends HarnessError {
@@ -11,7 +13,7 @@
 +	}
 +}
  //#region src/config.ts
-@@ -72,81 +78,2 @@
+@@ -72,81 +79,2 @@
  	return join(bundledSkillsRoot, name);
 -}
 -//#endregion
@@ -93,7 +95,7 @@
 -		for (const dispose of disposers.reverse()) dispose();
 -	};
  }
-@@ -214,8 +141,8 @@
+@@ -214,8 +142,8 @@
  		"约定文件：topic.md 选题；script.md 口播脚本；公众号文章/<标题>.md 已转写文章，配图在 公众号文章/images/；publish-package.json 只放标题和 tags，不写平台长文案；*.mp4/*.mov 成片（_subtitled 为烧录版）；*.srt/*.ass 字幕；*_3x4.png *_4x3.png *_16x9.png 封面。",
 -		"读或改这些内容，用系统自带的列文件、读文件、写文件工具。不要为了看一集再调插件工具。",
 +		"先读 y8 工作流。用稿件 ID 读取和修改脚本，避免覆盖片库正在编辑的内容。",
@@ -105,7 +107,7 @@
 -	if (enabledPlatforms !== void 0) lines.push(enabledPlatforms.length === 0 ? "当前没有启用发布平台。不要调用 video-publisher 或 oil_sync_publish。" : `当前启用平台：${enabledPlatformNames(enabledPlatforms)}。video-publisher 和 oil_sync_publish 只处理这些平台。`);
 +	if (enabledPlatforms !== void 0) lines.push(enabledPlatforms.length === 0 ? "当前没有启用发布平台。不要准备视频草稿或同步发布数据。" : `当前启用平台：${enabledPlatformNames(enabledPlatforms)}。仅为这些平台准备视频草稿和同步发布数据。`);
  	if (scriptRules !== void 0 && scriptRules.trim() !== "") lines.push("", "当前脚本规则（人设）：", scriptRules.trim());
-@@ -1352,11 +1279,7 @@
+@@ -1352,11 +1280,7 @@
  	const installed = skillDirCandidates(skillName, home).find((candidate) => existsSync(join(candidate, "SKILL.md")));
 -	if (installed !== void 0) return installed;
 -	if ([
@@ -122,7 +124,7 @@
 +	const ready = existsSync(join(bundledSkillDir(name), entry));
 +	return capability(ready ? "ready" : "missing", false, name);
  }
-@@ -1472,5 +1395,5 @@
+@@ -1472,5 +1396,5 @@
  		editingSkill: skillCapability(findSkillDir, "screen-studio-editor"),
 -		publishSkill: skillCapability(findSkillDir, "video-publisher"),
 -		articleSkill: skillCapability(findSkillDir, "oil-video-article"),
@@ -131,7 +133,7 @@
 +		articleSkill: runtimeCapability("oil-video-article", "scripts/extract_frame.py"),
 +		wechatPublisherSkill: runtimeCapability("wechat-publisher", "wechat-publisher.mjs")
  	};
-@@ -1510,78 +1433,11 @@
+@@ -1510,78 +1434,11 @@
  }
 -function publishPlatformLine(enabledPlatforms) {
 -	if (enabledPlatforms.length === 0) return "- 当前 enabledPlatforms 为空（[]）：不要调用 video-publisher，也不要调用 oil_sync_publish；先用 oil_creator_setup 配置启用平台，用户确认后再继续。";
@@ -214,7 +216,13 @@
 -		]
 +		...status.recommendations
  	].join("\n");
-@@ -2694,8 +2550,2 @@
+@@ -2371,2 +2228,5 @@
+ 	inputFingerprint: z.string().optional(),
++	packageKey: z.string().optional(),
++	editionId: z.string().optional(),
++	mediaId: z.string().optional(),
+ 	platforms: z.record(z.string(), preparePublishPlatformResultSchema).optional()
+@@ -2694,8 +2554,2 @@
  ];
 -const WECHAT_ENV_KEYS = [
 -	"WECHAT_APP_ID",
@@ -223,7 +231,7 @@
 -	"WECHAT_PUBLISHER_DATA_DIR"
 -];
  function appendTail(current, chunk) {
-@@ -2811,8 +2661,2 @@
+@@ -2811,8 +2665,2 @@
  /** Returns the minimal environment documented by WeChat Publisher. */
 -function wechatPublisherEnvironment(source) {
 -	const env = {};
@@ -232,12 +240,32 @@
 -	return env;
 -}
  function managedVideoPublisherPaths(dataDir, configName = "managed.json") {
-@@ -3147,3 +2991,3 @@
+@@ -2931,3 +2779,3 @@
+ }
+-async function writeImmutablePrivateJson(path, value) {
++async function writeImmutablePrivateFile(path, value) {
+ 	const parent = dirname(path);
+@@ -2940,3 +2788,3 @@
+ 	try {
+-		await writeFile(temp, privateJson(value), {
++		await writeFile(temp, value, {
+ 			encoding: "utf8",
+@@ -3147,3 +2995,3 @@
  	const publisher = join(skillRoot, "scripts", "v2", "publisher.mjs");
 -	if (!await access(publisher, constants.R_OK).then(() => true, () => false)) return blockedStep("The bundled video-publisher skill is missing. Repair or update the Oil Creator installation.", "PUBLISHER_SKILL_MISSING");
 +	if (!await access(publisher, constants.R_OK).then(() => true, () => false)) return blockedStep("The bundled video publisher is missing. Repair or update the Oil Creator installation.", "PUBLISHER_SKILL_MISSING");
  	let managedConfigPath;
-@@ -3166,7 +3010,8 @@
+@@ -3155,4 +3003,7 @@
+ 		const payloadKey = await publisherInputFingerprint(payload);
+-		const packagePath = join(paths.packageRoot, `${itemKey}-${payloadKey}.json`);
+-		await writeImmutablePrivateJson(packagePath, payload);
++		const { packagePath, packageKey } = await draftPackage({
++			payload, root: paths.packageRoot, itemKey, inputKey: payloadKey,
++			previous: options.jobId ? options.item.publishPreparation.video : void 0,
++			target: options.replaceCoverFor && PUBLISHER_PLATFORM[options.replaceCoverFor]
++		}, writeImmutablePrivateFile);
+ 		const args = [
+@@ -3166,7 +3017,8 @@
  		];
 -		for (const platform of options.platforms) args.push("--platform", PUBLISHER_PLATFORM[platform]);
 +		for (const platform of options.replaceCoverFor ? [options.replaceCoverFor] : options.platforms) args.push("--platform", PUBLISHER_PLATFORM[platform]);
@@ -249,7 +277,7 @@
 -		if (options.inspectOnly || options.inspectReadyJob === true && reusableJob) args.push("--inspect-only");
 +		if (!options.replaceCoverFor && (options.inspectOnly || options.inspectReadyJob === true && reusableJob)) args.push("--inspect-only");
  		const result = await (dependencies.runCommand ?? runPublishingCommand)(process.execPath, args, options.signal, publisherEnvironment(envSource, ego, paths.configPath, paths.lockRoot));
-@@ -3175,2 +3020,8 @@
+@@ -3175,2 +3027,8 @@
  		const platforms = decodePublisherPlatforms(summary.platforms);
 +		if (options.replaceCoverFor) {
 +			const target = PUBLISHER_PLATFORM[options.replaceCoverFor];
@@ -258,12 +286,16 @@
 +			}
 +		}
  		const selectedPublisherPlatforms = mapPublisherPlatforms(options.platforms);
-@@ -3202,3 +3053,3 @@
+@@ -3181,2 +3039,3 @@
+ 			inputFingerprint: payloadKey,
++			packageKey,
+ 			platforms
+@@ -3202,3 +3061,3 @@
  }
 -async function prepareWechatArticleDraft(options, dependencies = {}) {
 +async function prepareWechatArticleDraft(options) {
  	if (options.item.articlePath === void 0) return {
-@@ -3207,24 +3058,10 @@
+@@ -3207,24 +3066,12 @@
  	};
 -	const skillRoot = dependencies.publisherSkillDir ?? bundledSkillDir("wechat-publisher");
 -	const cli = join(skillRoot, "wechat-publisher.mjs");
@@ -291,9 +323,11 @@
 +		return {
 +			status: result.verified ? "readyForReview" : "blocked",
 +			detail: result.mediaId,
++			editionId: result.editionId,
++			mediaId: result.mediaId,
 +			...result.verified ? {} : { blocker: { code: "WECHAT_VERIFY_REQUIRED" } },
  			inputFingerprint
-@@ -3763,2 +3600,54 @@
+@@ -3763,2 +3610,54 @@
  	}
 +	async openEdition(request, signal) {
 +		return this.ctx.get("yourbuddyWeChat").openEdition(request, signal);
@@ -348,11 +382,11 @@
 +		return { id: item.id, prepared: item.hasPublishPackage, receipt: item.publishPreparation };
 +	}
  	async getContent(request, signal) {
-@@ -3819,2 +3708,3 @@
+@@ -3819,2 +3718,3 @@
  		const requested = new Set(request.platforms ?? settings.profile.enabledPlatforms);
 +		if ([...requested].some(platform => !enabled.has(platform))) throw new CreatorError("Platform not enabled.", "PLATFORM_DISABLED");
  		const platforms = PUBLISH_PLATFORMS.filter((platform) => enabled.has(platform) && requested.has(platform));
-@@ -3825,3 +3715,8 @@
+@@ -3825,3 +3725,8 @@
  		const inspectReadyJob = samePlatforms && previous?.video.status === "readyForReview" && previousJobId !== void 0;
 +		if (request.replaceCoverFor && (!samePlatforms || !previousJobId || !platforms.includes(request.replaceCoverFor)
 +			|| request.inspectOnly || request.includeWechatArticle || !request.uploadCovers || item.publish[request.replaceCoverFor].status === "published")) {
@@ -361,25 +395,25 @@
  		const videoPromise = prepareVideoDrafts({
 +			replaceCoverFor: request.replaceCoverFor,
  			item,
-@@ -3849,4 +3744,5 @@
+@@ -3849,4 +3754,5 @@
  		});
 -		else if (exactPersistedArticle && previousArticle?.status === "readyForReview") articlePromise = Promise.resolve(previousArticle);
 +		else if (exactPersistedArticle && (previousArticle?.status === "readyForReview" || previousArticle?.blocker?.code === "WECHAT_VERIFY_REQUIRED")) articlePromise = Promise.resolve(previousArticle);
  		else articlePromise = prepareWechatArticleDraft({
 +			service: this.ctx.get("yourbuddyWeChat"),
  			item,
-@@ -3865,3 +3761,3 @@
+@@ -3865,3 +3771,3 @@
  		const persistedResult = mergePreparationHistory(result, previous, currentArticleFingerprint);
 -		if (request.inspectOnly !== true) await withOverlayLock(this.dataDir, async () => {
 +		if (request.inspectOnly !== true && (!request.replaceCoverFor || video.jobId)) await withOverlayLock(this.dataDir, async () => {
  			const overlay = await loadOverlay(this.dataDir);
-@@ -4067,3 +3963,4 @@
+@@ -4067,3 +3973,4 @@
  		lifetime.throwIfAborted();
 -		this.scriptEditors.set(lifetime, id);
 +		if (this.isScriptEditing(id)) throw new CreatorError("The script is already open.", "CONFLICT");
 +		this.scriptEditors.set(lifetime, { id, peer: this.ctx.invocation?.peer });
  		try {
-@@ -4080,4 +3977,5 @@
+@@ -4080,4 +3987,5 @@
  	}
 -	isScriptEditing(id) {
 -		return Array.from(this.scriptEditors.values()).includes(id);
@@ -387,12 +421,12 @@
 +		return Array.from(this.scriptEditors.values()).some(edit => edit.id === id && (!writer || writer !== edit.peer));
 +
  	}
-@@ -4094,3 +3992,3 @@
+@@ -4094,3 +4002,3 @@
  			}
 -			if (this.ctx.invocation?.peer.principal.kind === "yourbuddy-cli" && this.isScriptEditing(request.id)) {
 +			if (this.isScriptEditing(request.id, this.ctx.invocation?.peer)) {
  				throw new CreatorError("The Library editor has unsaved changes.", "CONFLICT");
-@@ -4124,4 +4022,8 @@
+@@ -4124,4 +4032,8 @@
  		signal.throwIfAborted();
 +		const { libraryRoot, items } = await this.scanned();
 +		if (!items.some(item => item.id === request.id)) throw new CreatorError("Unknown draft.", "NOT_FOUND");
@@ -401,12 +435,12 @@
  			const overlay = await loadOverlay(this.dataDir);
 +			if ((overlay.libraryRoot ?? this.libraryRoot) !== libraryRoot) throw new CreatorError("Library changed.", "CONFLICT");
  			const next = { ...overlay.items[request.id] ?? {} };
-@@ -4731,3 +4633,3 @@
+@@ -4731,3 +4643,3 @@
  function registerCreatorTools(ctx, service) {
 -	ctx.tools.register(defineTool({
 +	ctx.tools.register(Object.assign(defineTool({
  		name: "oil_creator_guide",
-@@ -4745,3 +4647,9 @@
+@@ -4745,3 +4657,9 @@
  		execute: (_args, exec) => service.getCreatorGuide(signalOf(exec)).then(asJson)
 -	}));
 +	}), { product: {
@@ -417,7 +451,7 @@
 +		}
 +	} }));
  	ctx.tools.register(defineTool({
-@@ -5216,7 +5124,5 @@
+@@ -5216,7 +5134,5 @@
  	});
 -	ctx.inject(["skills"], (skillsCtx) => {
 -		registerCreatorWorkbenchSkill(skillsCtx);
@@ -429,16 +463,22 @@
 +export { Config, apply, name, registerCreatorTools };
 --- a/lib/typert.host.js
 +++ b/lib/typert.host.js
-@@ -101,2 +101,3 @@
+@@ -98,2 +98,5 @@
+ 	inputFingerprint: z.string().optional(),
++	packageKey: z.string().optional(),
++	editionId: z.string().optional(),
++	mediaId: z.string().optional(),
+ 	platforms: z.record(z.string(), preparePublishPlatformResultSchema).optional()
+@@ -101,2 +104,3 @@
  const preparePublishRequestSchema = z.object({
 +	replaceCoverFor: publishPlatformSchema.optional(),
  	id: z.string().min(1),
-@@ -283,3 +284,3 @@
+@@ -283,3 +287,3 @@
  const setLibraryRootRequestSchema = z.object({ path: z.string().min(1) });
 -const createContentRequestSchema = z.object({ title: z.string().min(1) });
 +const createContentRequestSchema = z.object({ title: z.string().trim().min(1) });
  const createContentResultSchema = z.object({
-@@ -335,4 +336,14 @@
+@@ -335,4 +339,14 @@
  }
 -function invocation(method, request, result) {
 +function receipt({ id, selectedPlatforms, video, wechatOfficialAccount }) {
@@ -448,13 +488,13 @@
 +			status: item.status, ready: item.ready, missing: item.missing, blocker: item.blocker?.code, evidencePath: item.evidencePath
 +		}]))
 +	});
-+	return { id, selectedPlatforms, video: step(video), wechatOfficialAccount: wechatOfficialAccount && { ...step(wechatOfficialAccount), ...(wechatOfficialAccount.status === "readyForReview" || wechatOfficialAccount.blocker?.code === "WECHAT_VERIFY_REQUIRED") && { mediaId: wechatOfficialAccount.detail } } };
++	return { id, selectedPlatforms, video: step(video), wechatOfficialAccount: wechatOfficialAccount && { ...step(wechatOfficialAccount), ...(wechatOfficialAccount.status === "readyForReview" || wechatOfficialAccount.blocker?.code === "WECHAT_VERIFY_REQUIRED") && { mediaId: wechatOfficialAccount.mediaId ?? wechatOfficialAccount.detail, editionId: wechatOfficialAccount.editionId } } };
 +}
 +function invocation(method, request, result, product) {
  	return {
 +		...product && { product },
  		id: `${PACKAGE_NAME}#${REMOTE_NAMESPACE}/${method}`,
-@@ -364,28 +375,84 @@
+@@ -364,28 +378,84 @@
  	invocations: [
 -		invocation("listContents", listContentsRequestSchema, listContentsResultSchema),
 -		invocation("getContent", idRequestSchema, contentDetailSchema),
@@ -566,16 +606,22 @@
  	]
 --- a/lib/client.js
 +++ b/lib/client.js
-@@ -4338,2 +4338,3 @@
+@@ -4335,2 +4335,5 @@
+ 			inputFingerprint: string().optional(),
++			packageKey: string().optional(),
++			editionId: string().optional(),
++			mediaId: string().optional(),
+ 			platforms: record(string(), preparePublishPlatformResultSchema).optional()
+@@ -4338,2 +4341,3 @@
  		const preparePublishRequestSchema = object({
 +			replaceCoverFor: publishPlatformSchema.optional(),
  			id: string().min(1),
-@@ -4602,2 +4603,4 @@
+@@ -4602,2 +4606,4 @@
  				invocation("getCapabilities", emptyObjectSchema, capabilitiesResultSchema),
 +				invocation("openEdition", object({ id: string().regex(/^[a-f0-9]{64}$/) }), object({ id: string(), title: string(), html: string(), preview: string() })),
 +				invocation("reviseEdition", object({ id: string().regex(/^[a-f0-9]{64}$/), title: string().trim().min(1), html: string().trim().min(1) }), object({ id: string(), title: string(), html: string(), preview: string() })),
  				invocation("getRevision", emptyObjectSchema, revisionResultSchema),
-@@ -7249,2 +7252,11 @@
+@@ -7249,2 +7255,11 @@
  			tab: "片库",
 +			"edition.discard": "放弃修改",
 +			"edition.name": "公众号版本",
@@ -587,7 +633,7 @@
 +			"edition.preview": "预览",
 +			"edition.error": "请检查版本 ID 和正文。",
  			"tab.sessions": "会话",
-@@ -7439,2 +7451,11 @@
+@@ -7439,2 +7454,11 @@
  			tab: "Library",
 +			"edition.discard": "Discard edits",
 +			"edition.name": "WeChat edition",
@@ -599,7 +645,7 @@
 +			"edition.preview": "Preview",
 +			"edition.error": "Check the edition ID and content.",
  			"tab.sessions": "Chats",
-@@ -7945,2 +7966,49 @@
+@@ -7945,2 +7969,49 @@
  			}
 +			function EditionEditor({ t }) {
 +				const h = react.createElement;
@@ -649,7 +695,7 @@
 +								!dirty && h("iframe", { style: { ...full, height: 360, backgroundColor: "white" }, title: t("edition.preview"), sandbox: "", srcDoc: edition.preview })))));
 +			}
  			function Library({ t, useSessions }) {
-@@ -7958,3 +8026,3 @@
+@@ -7958,3 +8029,3 @@
  					h("div", { style: { display: "flex", minHeight: 0, flexDirection: "column" } },
 -						h("ul", { style: { margin: 0, listStyle: "none", overflow: "auto", padding: 16, maxHeight: selected === null ? "100%" : "48%" } }, settings),
 +						h("ul", { style: { margin: 0, listStyle: "none", overflow: "auto", padding: 16, maxHeight: selected === null ? "100%" : "48%" } }, settings, h(EditionEditor, { t })),
