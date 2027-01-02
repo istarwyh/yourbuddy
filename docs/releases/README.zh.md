@@ -10,6 +10,7 @@
 
 | 发布版本 | 渠道 | 用户说明 | 验证资料 | 产品状态 |
 |---|---|---|---|---|
+| [yourbuddy-electron-v0.6.0](yourbuddy-electron-v0.6.0/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | y8 统一创作入口、双向编辑和草稿恢复 | Apple Silicon DMG 已验收，待发布 |
 | [yourbuddy-electron-v0.5.7](yourbuddy-electron-v0.5.7/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | y8 公众号文章链接与编号尾注 | Apple Silicon DMG 已发布并验证 |
 | [yourbuddy-electron-v0.5.6](yourbuddy-electron-v0.5.6/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | y8 公众号草稿排版、备份与回读核对 | 单个 Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.5](yourbuddy-electron-v0.5.5/README.zh.md) | YourBuddy Electron 桌面端 | 已包含 | y8 命令和 Skill、片库双向编辑、安装与签名更新 | 单个 Apple Silicon DMG |

@@ -1,9 +1,11 @@
 /** Exercise the staged publishing skills without a browser or WeChat account. */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 import { prepareCreator, verifyCreatorSkills } from './creator.mjs'
 
 import { installSkill, skillFiles } from './skill.mjs'
@@ -25,6 +27,27 @@ test('a refreshed Creator package carries the reviewed instructions and a stale 
   rmSync(file)
   writeFileSync(join(resources, 'yourbuddy-cli/skills/y8/SKILL.md'), 'stale')
   assert.throws(() => verifyCreatorSkills(resources), /--refresh-product/u)
+})
+
+test('release checks recover nested domain pages from the selected Git tree', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'yourbuddy-release-skill-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const product = join(root, 'apps/desktop-yourbuddy/product')
+  const cli = join(product, 'cli')
+  mkdirSync(join(cli, 'references/sample'), { recursive: true })
+  cpSync(join(import.meta.dirname, 'skill.mjs'), join(product, 'skill.mjs'))
+  writeFileSync(join(cli, 'SKILL.md'), '<!-- domains -->')
+  const index = join(cli, 'references/sample/index.md')
+  writeFileSync(index, '# Sample\n\nInspect an episode.\n')
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+  git('init', '-q')
+  git('add', 'apps')
+  const tree = git('write-tree')
+  const { installSkill, verifySkill } = await import(pathToFileURL(join(product, 'skill.mjs')).href)
+  installSkill(root)
+  writeFileSync(index, '# Unreleased\n\nWork in progress.\n')
+  verifySkill(root, tree)
+  assert.throws(() => verifySkill(root), /--refresh-product/u)
 })
 
 test('a new domain needs only linked experience pages and no additional skill entry', t => {

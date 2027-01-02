@@ -14,7 +14,7 @@ export function skillFiles(root = source, commit) {
   const prefix = 'apps/desktop-yourbuddy/product/cli/'
   const git = (...args) => execFileSync('git', args, { cwd: source, encoding: 'utf8' })
   const paths = commit
-    ? git('ls-tree', '-r', '--name-only', '-z', commit + ':' + prefix + 'references').split('\0').filter(Boolean).map(p => 'references/' + p)
+    ? git('ls-tree', '-r', '--full-tree', '--name-only', '-z', commit + ':' + prefix + 'references').split('\0').filter(Boolean).map(p => 'references/' + p)
     : tree(join(root, 'references')).map(p => 'references/' + p)
   const files = new Map(['SKILL.md', ...paths.sort()].map(path => [path,
     commit ? git('show', commit + ':' + prefix + path) : readFileSync(join(root, path), 'utf8')]))
