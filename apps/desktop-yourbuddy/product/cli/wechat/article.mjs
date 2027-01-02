@@ -36,7 +36,7 @@ function escape(value) {
 }
 
 function absolute(value, base) {
-  const url = typeof value === 'string' && value.trim() && URL.parse(value, base)
+  const url = typeof value === 'string' && value.trim() && URL.parse(value, base || undefined)
   return url && ['http:', 'https:'].includes(url.protocol) ? url.href : ''
 }
 

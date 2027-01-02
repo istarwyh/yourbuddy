@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.5/y8-meta-skill/guide.md
+/:
+  en: 9d882e80e6e3a63c
+  zh: 533a04ec4553d2d5
+/use-y8-for-creation-workflows:
+  en: 845a47d5ee2b1a39
+  zh: a7ff53c613080329
+/use-y8-for-creation-workflows/change:
+  en: 4573a07bf396a914
+  zh: 6ce66cfd0d1fb86e
+/use-y8-for-creation-workflows/migration:
+  en: 388cf07299f137cd
+  zh: 73e4eb0e78ab0baa

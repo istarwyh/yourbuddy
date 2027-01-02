@@ -1,6 +1,6 @@
 /** Local CLI access to enabled Desktop capabilities under a separate DSH principal. */
-import { WeChatError } from './errors.mjs'
-import { desktopMethods, desktopOperation } from './library.mjs'
+import { YourBuddyCliError } from './errors.mjs'
+import { desktopMethods, desktopOperation, unique } from './operations.mjs'
 import { toolOperations } from './tools.mjs'
 import { listen } from './socket.mjs'
 
@@ -19,10 +19,16 @@ const denied = { ok: false, error: { code: 'ACCESS_DENIED', message: 'Check Your
  */
 export async function dispatch(ctx, peer, access, projectToolSchema, request, signal) {
   if (access === 'off') return denied
-  const operations = [
-    ...desktopMethods(ctx, access).map(endpoint => desktopOperation(ctx, peer, endpoint)),
-    ...toolOperations(ctx, projectToolSchema),
-  ]
+  let operations
+  try {
+    operations = unique([
+      ...desktopMethods(ctx, access).map(endpoint => desktopOperation(ctx, peer, endpoint)),
+      ...toolOperations(ctx, projectToolSchema, access),
+    ])
+  } catch (error) {
+    if (!(error instanceof YourBuddyCliError)) throw error
+    return { ok: false, error: { code: error.code, message: error.message } }
+  }
   if (request?.op === 'list') {
     return { ok: true, data: { commands: operations.map(({ id, description, effect }) => ({ id, description, effect })) } }
   }
@@ -38,19 +44,8 @@ export async function dispatch(ctx, peer, access, projectToolSchema, request, si
     return { ok: true, data: await invoke(request.args, signal) }
   } catch (error) {
     if (error.code === 'remote-access/denied') return denied
-    if (error.code === 'CONFLICT') return { ok: false, error: { code: 'CONFLICT', message: 'Finish editing in Desktop and re-read the draft.' } }
-    if (error instanceof WeChatError) {
-      const detail = { name: error.name, code: error.code, message: error.message }
-      if (error.wechatCode !== undefined) detail.wechatCode = error.wechatCode
-      return { ok: false, error: detail }
-    }
-    if ([
-      'USAGE', 'TOOL_UNAVAILABLE', 'SESSION_BUSY', 'TOOL_FAILED',
-      'APPROVAL_REJECTED', 'APPROVAL_CANCELLED', 'APPROVAL_UNAVAILABLE',
-    ].includes(error.code)) {
-      return { ok: false, error: { code: error.code, message: error.message } }
-    }
-    if (error.code === 'NOT_FOUND') return { ok: false, error: { code: 'NOT_FOUND', message: 'Unknown draft ID.' } }
+    if (error.publicFailure) return { ok: false, error: error.publicFailure() }
+    if (error instanceof YourBuddyCliError) return { ok: false, error: { code: error.code, message: error.message } }
     throw error
   }
 }
@@ -69,7 +64,10 @@ export async function serveCli(ctx, access, projectToolSchema) {
       role: { resource: 'global', name: 'yourbuddy-cli', actions: desktopMethods(ctx, access.get()).map(item => item.namespace + '/' + item.method) },
     }],
   })
-  ctx.on('loader/volatile-update', () => ctx.remoteAccess.invalidate(principal))
+  const invalidate = () => ctx.remoteAccess.invalidate(principal)
+  ctx.on('loader/volatile-update', invalidate)
+  ctx.on('tools/change', invalidate)
+  ctx.typert.local.subscribe(invalidate)
   await ctx.effect(async () => {
     const handle = (request, signal) => dispatch(ctx, peer, access.get(), projectToolSchema, request, signal)
     return listen(ctx, process.env.DSH_HOME, handle)

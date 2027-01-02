@@ -6,8 +6,10 @@ import { rejectContent } from '../errors.mjs'
 import { isWeChatImage, prepareArticle, verifyArticle } from './article.mjs'
 import { checkNew, page, review, submission, summary } from './drafts.mjs'
 import { backup, download, load, store, upload } from './files.mjs'
+import { parseMarkdownFile, markdownToWechatHtml } from '../../../../desktop-tauri/product/oil-creator/skills/wechat-publisher/wechat-publisher.mjs'
 import { createPublisher } from './publisher.mjs'
 
+export const name = 'yourbuddy-wechat'
 const namespace = 'yourbuddyWeChat'
 const pkg = 'dsh-yourbuddy-workbench-client/wechat'
 const text = z.string().trim().min(1)
@@ -26,7 +28,7 @@ function endpoint(method, id, effect, description, fields, stdin) {
     parameters: [{ name: 'request', wire: 'request', source: 'json', codec: codec('Request', z.strictObject(fields)) }],
     result: codec('Result', z.json()),
     sourceLocation: { file: 'cli/wechat/service.js', line: 1, column: 1 },
-    cli: { id, effect, description, ...(stdin && { stdin }) },
+    product: { id, effect, description, ...(stdin && { stdin }) },
   }
 }
 
@@ -37,6 +39,7 @@ const invocations = [
     links: z.record(text, z.url({ protocol: /^https$/, hostname: /^mp\.weixin\.qq\.com$/ })).optional(),
     externalLinks: z.enum(['endnotes', 'inline']).optional(), imageUrls: z.array(url).optional(),
   }, 'html'),
+  endpoint('reviseEdition', 'wechat.article.edit', 'write', 'Save edited HTML as a new local edition. Preserve unchanged assets.', { id, title: text, html: text }, 'html'),
   endpoint('edition', 'wechat.article.get', 'read', 'Locate the saved HTML and preview for an edition.', { id }),
   endpoint('compare', 'wechat.article.verify', 'read', 'Compare an edition with saved body HTML on stdin, entirely offline.', { id, html: text }, 'html'),
   endpoint('assets', 'wechat.assets.upload', 'write', 'Upload body images and optional cover, returning a new edition ID.', { id, coverUrl: url.optional() }),
@@ -68,6 +71,41 @@ class WeChat {
       rejectContent('请按原文顺序提供每一张图片的微信 CDN 地址。')
     }
     return store(this.root, article, imageUrls ? { imageUrls } : {})
+  }
+
+  async openEdition({ id }) {
+    const { article, html } = await load(this.root, id)
+    return { id, title: article.title, html: article.html, preview: html }
+  }
+
+  @Remote async reviseEdition({ id, title, html }, signal) {
+    const previous = await load(this.root, id)
+    const article = prepareArticle({ ...previous.article, title, html })
+    if (!article.stats.characters) rejectContent('请提供正文。')
+    const unchanged = JSON.stringify(previous.article.images) === JSON.stringify(article.images)
+    signal.throwIfAborted()
+    const info = await store(this.root, article, unchanged ? previous.assets : { coverId: previous.assets.coverId })
+    return this.openEdition(info)
+  }
+
+  async prepareLibraryDraft(file, thumb, signal) {
+    const { body, images, title, summary } = parseMarkdownFile(file)
+    if (!thumb) rejectContent('请先选择封面。')
+    const publisher = createPublisher({ signal })
+    const urls = []
+    for (const image of images) {
+      signal.throwIfAborted()
+      const src = image.isRemote ? image.path : await publisher.uploadImage(image.path)
+      if (!URL.parse(src)) rejectContent('请检查配图地址。')
+      urls.push(src.replaceAll('&', '&amp;').replaceAll('"', '&quot;'))
+    }
+    const html = markdownToWechatHtml(body).replace(/%%IMG_(\d+)%%/gu, (_, index) => '<img src="' + urls[index] + '">')
+    const article = prepareArticle({ html, title, url: '' })
+    if (!article.stats.characters || article.images.length !== images.length) rejectContent('请核对正文和图片数量。')
+    const assets = await upload({ article, assets: {} }, undefined, publisher, signal)
+    assets.coverId = (await publisher.uploadCover(thumb)).media_id
+    const { id } = await store(this.root, article, assets)
+    return this.create({ id, digest: summary }, signal)
   }
 
   @Remote async edition({ id }) {
@@ -156,7 +194,10 @@ async function readBack(publisher, mediaId, edition, article) {
  * Bind the Desktop account's draft service and its strict Typert methods to the workbench scope.
  * @param ctx Active Desktop Host.
  */
-export function registerWeChat(ctx) {
+export function apply(ctx) {
   ctx.provide(namespace, new WeChat(join(process.env.DSH_HOME, 'wechat')))
-  ctx.typert.register({ package: pkg, face: 'host', schemas: [], model: { services: [], events: [], objects: [] }, invocations })
+}
+
+export const TYPERT = {
+  package: pkg, face: 'host', schemas: [], model: { services: [], events: [], objects: [] }, invocations,
 }

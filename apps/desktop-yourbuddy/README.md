@@ -21,7 +21,7 @@ Run `setup` once from the app's permanent location. It links the `y8` command in
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
 ```
 
-Keep Desktop open. By default, every process under the same Mac account can read and edit drafts. To limit access, choose Read only or Off in Settings → General → YourBuddy CLI. Inspect [available operations](../../docs/tech/202612/cli-skill.md) and select a draft ID. The last command replaces the entire script with the file contents.
+Keep Desktop open. By default, every process under the same Mac account can read and edit drafts, run creation jobs and upload platform drafts. To limit access, choose Read only or Off in Settings → General → YourBuddy CLI. Inspect [available operations](../../docs/tech/202612/cli-skill.md) and select a draft ID. The last command replaces the entire script with the file contents.
 
 ```sh
 y8 capabilities --json
@@ -53,9 +53,9 @@ The build compiles [the swap helper](update/Swap.swift) into `Contents/Resources
 
 ## Default plugins
 
-Updates replace the whole application. Keep project preferences in the workspace’s `AGENTS.md`. For a project-specific publishing skill, put `SKILL.md` and its CLI in `.agents/skills/wechat-publisher/` under the project root. Coding and Content creation load that copy for the project. The Library’s draft button runs the bundled CLI directly.
+Desktop and external agents use the same [y8 entry](product/cli/SKILL.md). Add a domain with a title, a one-paragraph summary and links in `product/cli/references/<domain>/index.md`. The [builder](product/skill.mjs) generates discovery text and navigation, then checks that every page is reachable. User-installed skills remain independent.
 
-For a shared publishing skill change, update the [Oil Creator snapshot](../desktop-tauri/product/oil-creator/skills/), the [refresh patch](../desktop-tauri/product/patches/oil-creator-yourbuddy.patch) and the patch and tree hashes in [the source record](../desktop-tauri/product/oil-creator/YOURBUDDY_UPSTREAM.json). The build compares the packaged skill instructions with both the snapshot and the replayed patch, including when reusing prepared packages. Publication repeats the comparison on the mounted DMG using the selected commit.
+Define each public operation on its Typert descriptor or DSH tool. The [domain loader](product/domain.mjs) mounts each `product/cli/*/service.js` with its optional Host `TYPERT` contribution. For generated methods, export the generator's `packageModel` alongside it and use `@product <id> <effect>`. The [Creator adaptation](product/creator-product.patch) retains executable assets from the [snapshot](../desktop-tauri/product/oil-creator/skills/). Update its [refresh patch](../desktop-tauri/product/patches/oil-creator-yourbuddy.patch) and [source record](../desktop-tauri/product/oil-creator/YOURBUDDY_UPSTREAM.json) together when those assets change.
 
 [The official bundle list](product/official-bundles.mjs) supplies both the desktop profile defaults and the component diagnostics. The [Better Sidebar adapter](product/sidebar.mjs) queries the pinned plugin manager with the side conversation package name. The [plugin list patch](patches/99d-sidechat-plugin-list.patch) adds a switch for side conversations on the Plugins page. The adapter reuses the bundled copy when available and retains the install target for missing packages. Check [plugin prerequisites](../../docs/user/product/plugins/index.md) and [profile upgrade behavior](../../docs/tech/202612/local-validation.md) when changing this list or the DSH version.
 

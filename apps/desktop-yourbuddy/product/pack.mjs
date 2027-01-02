@@ -62,6 +62,11 @@ function prepareWorkbench(directory, pomodoroVersion, mediaDeskVersion) {
   const standardPatch = readFileSync(join(webApp, 'presets/standard.patch.yml'), 'utf8')
   const [{ insert: [standardRow] }] = load(standardPatch, { schema })
   const { plugins } = standardRow.config
+  // The bundle location follows the application, including a moved .app.
+  const filesystem = plugins.find(row => row.id === 'skill-filesystem')
+  filesystem.config.bundledSkillDir = new LoaderExpression(
+    "process.getBuiltinModule('node:path').resolve(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-yourbuddy-workbench-client/package.json'), '../../../../../yourbuddy-cli/skills')",
+  )
   const creatorPlugins = plugins.map(row => row.id === 'persona' ? {
     ...row,
     config: {

@@ -1,6 +1,7 @@
 /** Build the pinned YourBuddy Desktop application and distribution assets. */
 
 import { prepareHarborRuntime } from './product/extensions.mjs'
+import { verifyProduct } from './product/verify-product.mjs'
 import { verifyCreatorSkills } from './product/creator.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
@@ -167,7 +168,12 @@ if (!reuse && !refresh) {
   mkdirSync(paths.packedLandlock, { recursive: true })
   pnpm(upstream, '--dir', 'native/system', 'run', 'build:ts')
   pnpm(upstream, '--dir', 'native/system/packages/entry', 'pack', '--pack-destination', paths.packedLandlock)
+}
+// A separately prepared DSH runtime lacks the product's Host package manager launcher.
+const hostLauncher = join(paths.runtime, 'cli/host/pnpm')
+if ((!reuse && !refresh) || !existsSync(hostLauncher)) {
   pnpm(desktop, 'run', 'prepare:runtime')
+  if (!existsSync(hostLauncher)) throw new Error('The YourBuddy Host pnpm launcher is missing')
 }
 if (!reuse) {
   rmSync(packedProduct, { recursive: true, force: true })
@@ -190,11 +196,13 @@ if (dmg) {
     join(root, 'update/Swap.swift'), '-o', env.YOURBUDDY_SWAP], root)
 }
 
-function packageApp(buildEnv) {
+async function packageApp(buildEnv) {
   if (!reuse) run('pnpm', ['run', 'prepare:dsh'], desktop, buildEnv)
   if (!existsSync(join(paths.dsh, 'node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-arm64/current.json'))) {
     throw new Error('Computer Use helper missing from Desktop runtime. Rebuild with --refresh-product.')
   }
+  const ids = await verifyProduct(paths.dsh)
+  console.log('YourBuddy Desktop: checked ' + ids.length + ' public operation definitions')
   run('pnpm', ['exec', 'electron-builder', '--config', join(root, 'electron-builder.mjs'),
     '--mac', '--arm64', '--publish', 'never'], desktop, buildEnv)
 }

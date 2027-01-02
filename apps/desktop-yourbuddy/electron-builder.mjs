@@ -4,6 +4,7 @@ import { chmodSync, copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFil
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { installSkill } from './product/skill.mjs'
 const root = import.meta.dirname
 const assembly = JSON.parse(readFileSync(join(root, 'assembly.json'), 'utf8'))
 const env = process.env
@@ -91,15 +92,12 @@ export default {
     const bin = join(resources, 'runtime/cli/bin')
     const command = join(bin, 'y8')
     const profile = join(resources, 'yourbuddy-cli/profile')
-    const skill = join(resources, 'yourbuddy-cli/skills/y8')
     mkdirSync(profile, { recursive: true })
-    mkdirSync(join(skill, 'references'), { recursive: true })
     copyFileSync(join(cli, 'y8'), command)
     chmodSync(command, 0o755)
     // Existing user links point to the previous executable inside the app.
     symlinkSync('y8', join(bin, 'yourbuddy'))
-    copyFileSync(join(cli, 'SKILL.md'), join(skill, 'SKILL.md'))
-    copyFileSync(join(cli, 'references/wechat.md'), join(skill, 'references/wechat.md'))
+    installSkill(resources)
     copyFileSync(join(cli, 'profile.json'), join(profile, 'package.json'))
     for (const file of ['cordis.yml', 'cordis.patch.yml', 'client.mjs', 'protocol.mjs']) copyFileSync(join(cli, file), join(profile, file))
     // A Python bytecode cache inside the signed .app invalidates its resource seal.

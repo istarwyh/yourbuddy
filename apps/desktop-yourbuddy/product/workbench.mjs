@@ -1,5 +1,5 @@
 /** Build the shared YourBuddy settings and brand components for Electron. */
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
@@ -29,6 +29,20 @@ export async function buildWorkbench(directory, upstream) {
     tsconfigRaw: {},
     bundle: true,
     entryPoints: [join(import.meta.dirname, 'workbench.host.js')],
+    plugins: [{
+      name: 'product-domains',
+      setup(builder) {
+        builder.onResolve({ filter: /^yourbuddy:domains$/ }, () => ({ path: 'domains', namespace: 'product' }))
+        builder.onLoad({ filter: /.*/, namespace: 'product' }, () => {
+          const files = globSync('cli/*/service.js', { cwd: import.meta.dirname }).sort()
+          const imports = files.map((path, i) => 'import * as domain' + i + ' from ' + JSON.stringify('./' + path))
+          return {
+            resolveDir: import.meta.dirname,
+            contents: [...imports, 'export default [' + files.map((_, i) => 'domain' + i).join(',') + ']'].join('\n'),
+          }
+        })
+      },
+    }],
     outfile: join(directory, 'index.js'),
     platform: 'node',
     footer: { js: publisherLicenses() },

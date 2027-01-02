@@ -21,7 +21,7 @@ YourBuddy 用同一个 Apple Silicon DMG 完成首次安装和后台升级，内
 "/Applications/YourBuddy Desktop.app/Contents/Resources/runtime/cli/bin/y8" setup
 ```
 
-保持桌面应用运行。同一 Mac 账户下的所有本地进程默认可以读取和编辑稿件。如需限制访问，可在「设置 → 通用 → YourBuddy CLI」选择「只读」或「关闭」。先查看[当前可用操作](../../docs/tech/202612/cli-skill.zh.md)，再按稿件 ID 读写。最后一条命令会用文件内容替换整篇脚本。
+保持桌面应用运行。同一 Mac 账户下的所有本地进程默认可以读写稿件、运行创作任务和上传平台草稿。如需限制访问，可在「设置 → 通用 → YourBuddy CLI」选择「只读」或「关闭」。先查看[当前可用操作](../../docs/tech/202612/cli-skill.zh.md)，再按稿件 ID 读写。最后一条命令会用文件内容替换整篇脚本。
 
 ```sh
 y8 capabilities --json
@@ -53,9 +53,9 @@ node apps/desktop-yourbuddy/build.mjs --upstream /tmp/yourbuddy-dsh --version 0.
 
 ## 默认插件
 
-升级会替换整个应用。项目偏好写入工作区的 `AGENTS.md`。如需定制公众号发布技能，将 `SKILL.md` 及配套命令行脚本放在项目根目录的 `.agents/skills/wechat-publisher/`。编码和内容创作两种预设在该项目中都会加载这份技能。片库的草稿按钮直接调用内置脚本。
+桌面应用和外部智能体共用一个 [y8 入口](product/cli/SKILL.md)。新增领域时，在 `product/cli/references/<domain>/index.md` 中写入标题、一段摘要和任务链接。[构建脚本](product/skill.mjs)自动生成描述和导航，检查每页是否可达。用户自行安装的技能独立保留。
 
-修改通用发布技能时，同步更新 [Oil Creator 快照](../desktop-tauri/product/oil-creator/skills/)、[刷新补丁](../desktop-tauri/product/patches/oil-creator-yourbuddy.patch)和[来源记录](../desktop-tauri/product/oil-creator/YOURBUDDY_UPSTREAM.json)中的补丁与目录哈希。构建时会比对应用中的技能指令、快照和补丁重放结果，复用预构建包时也会检查。发布前再按指定提交核对挂载的 DMG。
+在 Typert 描述或 DSH 工具上声明公开操作。[领域加载器](product/domain.mjs)自动挂载 `product/cli/*/service.js` 及其可选的 Host `TYPERT` 定义。使用生成方法时一并导出生成器的 `packageModel`，并用 `@product <id> <effect>` 标注。[创作适配](product/creator-product.patch)保留[快照](../desktop-tauri/product/oil-creator/skills/)中的执行依赖。修改这些依赖时同步更新[刷新补丁](../desktop-tauri/product/patches/oil-creator-yourbuddy.patch)和[来源记录](../desktop-tauri/product/oil-creator/YOURBUDDY_UPSTREAM.json)。
 
 [官方插件清单](product/official-bundles.mjs)同时用于桌面配置档的默认启用项与组件诊断。[Better Sidebar 适配器](product/sidebar.mjs)按侧边对话包名查询当前固定版本的插件管理器。[插件清单补丁](patches/99d-sidechat-plugin-list.patch)让用户在插件页管理侧边对话。已有随包副本时直接复用，缺包时保留管理器返回的安装目标。修改清单或升级 DSH 时，请核对[插件前提](../../docs/user/product/plugins/index.zh.md)和[配置档升级行为](../../docs/tech/202612/local-validation.zh.md)。
 

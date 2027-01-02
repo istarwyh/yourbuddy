@@ -1,14 +1,16 @@
 /** Exercise the packaged CLI and Desktop under the same disposable Mac home. */
+import { verifyProduct } from '../verify-product.mjs'
+import { verifySkill } from '../skill.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { glob, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { cp, glob, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-const [, , bundle, playwright, evidence] = process.argv
-assert(bundle && playwright, 'node smoke.mjs <YourBuddy Desktop.app> <playwright> [evidence directory]')
+const [, , bundle, playwright, evidence, staged, media] = process.argv
+assert(bundle && playwright, 'node smoke.mjs <YourBuddy Desktop.app> <playwright> [evidence directory] [staged DSH] [sample media folder]')
 const { _electron } = createRequire(import.meta.url)(resolve(playwright))
 const root = await realpath(await mkdtemp('/tmp/yb-cli-'))
 const app = join(root, 'YourBuddy Desktop.app')
@@ -53,7 +55,7 @@ try {
   await new Promise((resolve, reject) => deny.once('error', reject).listen(0, '127.0.0.1', resolve))
   const proxy = 'http://127.0.0.1:' + deny.address().port
   const env = {
-    PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
+    PATH: '/usr/bin:/bin:/usr/sbin:/sbin' + (media ? ':/opt/homebrew/bin:/usr/local/bin' : ''),
     LANG: 'en_US.UTF-8',
     HOME: root,
     CFFIXED_USER_HOME: root,
@@ -73,7 +75,13 @@ try {
     return reply.data
   }
 
+  const personal = join(root, '.agents/skills/local-sample/SKILL.md')
+  const sample = '---\nname: local-sample\ndescription: An independent workflow.\n---\nSample\n'
+  await mkdir(join(personal, '..'), { recursive: true })
+  await writeFile(personal, sample)
   execFileSync(launcher, ['setup'], { cwd: root, env })
+  execFileSync(launcher, ['setup'], { cwd: root, env })
+  assert.equal(await readFile(personal, 'utf8'), sample)
   assert.equal(await realpath(cli), launcher)
   assert.equal(await realpath(join(root, '.local/bin/yourbuddy')), launcher)
   assert.equal(await realpath(skill), join(app, 'Contents/Resources/yourbuddy-cli/skills/y8/SKILL.md'))
@@ -81,7 +89,8 @@ try {
   assert.match(guide, /^---\nname: y8\n/)
   assert.match(guide, /y8 capabilities --json/)
   assert.match(guide, /istarwyh\/yourbuddy\/issues/)
-  assert.match(await readFile(join(skill, '../references/wechat.md'), 'utf8'), /error\.wechatCode/)
+  verifySkill(join(app, 'Contents/Resources'))
+  if (process.env.Y8_TEST_UNLINKED === '1') await rm(join(root, '.agents/skills/y8'))
   command(['capabilities'], '', 'HOST_NOT_RUNNING')
 
   electron = await _electron.launch({
@@ -125,7 +134,8 @@ try {
   const html = '<article><h1>书店夜读</h1><p>门口亮着一盏灯。</p><p>It is now here.</p>'
     + '<p><a href="/map">位置</a>和<a href="/map">路线</a></p></article>'
   command(prepare, '<article><p>Missing title</p></article>', 'WECHAT_CONTENT')
-  const edition = command(prepare, html)
+  const edition = command([...prepare, '--links', JSON.stringify({ [proxy + '/archive']: 'https://mp.weixin.qq.com/s/test' })],
+    html.replace('</article>', '<p><a href="/archive">旧文</a></p></article>'))
   assert.equal(edition.title, '书店夜读')
   assert.equal(edition.phonePreview, 'unchecked')
   assert.equal(edition.externalLinks, 'endnotes')
@@ -156,7 +166,7 @@ try {
   await grant('write')
   const restored = ids().filter(id => id.startsWith('wechat.') && !readable.includes(id))
   assert.deepEqual(restored.sort(), [
-    'wechat.article.prepare', 'wechat.assets.upload', 'wechat.draft.backup', 'wechat.draft.create', 'wechat.draft.update',
+    'wechat.article.edit', 'wechat.article.prepare', 'wechat.assets.upload', 'wechat.draft.backup', 'wechat.draft.create', 'wechat.draft.update',
   ])
   console.log('Verified offline WeChat preparation, read-only comparison and restored draft permissions.')
   await page.keyboard.press('Escape')
@@ -165,6 +175,17 @@ try {
 
   await button(/^(New session|新建会话)$/i).click()
   await page.locator('[data-composer-input][contenteditable="true"]:visible').first().waitFor()
+  const composer = page.locator('[data-composer-input][contenteditable="true"]:visible').first()
+  await composer.click()
+  await page.keyboard.type('/y8', { delay: 80 })
+  const entry = page.getByText(/使用 YourBuddy（y8）组合完成/)
+  await entry.first().waitFor()
+  assert.equal(await entry.count(), 1)
+  await capture(page.locator('body'), 'skill.png')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Meta+a')
+  await page.keyboard.press('Backspace')
+  console.log('Verified Desktop skill discovery.')
   const title = '深夜书店的三位读者'
   const text = '晚上十一点，谁还会走进一家书店？'
   const correction = '书店要打烊了。门口却来了三位读者。'
@@ -185,8 +206,34 @@ try {
   }
   await openPanel(/^(Library|片库)$/)
   const panel = page.locator('[data-plugin="dsh-oil-creator"][data-surface="library"]:visible')
+  const toggle = panel.getByText(/^(WeChat edition|公众号版本)$/)
+  await toggle.click()
+  const version = panel.getByLabel(/^(Edition ID|版本 ID)$/)
+  await version.fill(edition.id)
+  await button(/^(Open edition|打开版本)$/).click()
+  const source = panel.locator('details textarea')
+  const preview = panel.locator('iframe[sandbox]')
+  const formatted = await preview.getAttribute('srcdoc')
+  assert.equal(formatted, body)
+  assert.ok(formatted.includes('https://mp.weixin.qq.com/s/test'))
+  await source.fill((await source.inputValue()).replace('一盏灯', '两盏灯'))
+  await button(/^(Save new edition|保存新版本)$/).click()
+  await until(async () => await version.inputValue() !== edition.id, 'Desktop did not create a new edition')
+  const revised = command(['wechat', 'article', 'get', '--id', await version.inputValue()])
+  assert.equal(revised.stats.endnotes, 1)
+  assert.match(await readFile(revised.body, 'utf8'), /两盏灯/)
+  assert.equal(await readFile(edition.body, 'utf8'), body)
+  await capture(panel, 'wechat-edition.png')
+  await toggle.click()
   await panel.locator('.contentRow').filter({ hasText: title }).first().click()
   const inspector = panel.locator('[data-surface="inspector"]')
+  await inspector.getByRole('tab', { name: /^(Overview|概览)$/ }).click()
+  const ready = inspector.getByRole('button', { name: /^(Ready to record|准备好录制了)$/ })
+  await ready.click()
+  await until(() => command(['library', 'get', '--id', id]).workflow === 'record', 'Stage was not shared')
+  assert.equal(command(['library', 'set-stage', '--id', id, '--readyToRecord', 'false']).workflow, 'idle')
+  await ready.waitFor()
+  console.log('Verified shared edition revision, one endnote and record to idle round trip.')
   await inspector.getByRole('tab', { name: /^(Script|脚本)$/ }).click()
   const editor = inspector.locator('.scriptEditor')
   assert.equal((await editor.inputValue()).trim(), text)
@@ -260,7 +307,35 @@ try {
   const session = await until(async () => (await sessions()).find(path => !before.has(path)), 'No new session')
   const { capabilities } = command(['library', 'readiness', '--session', basename(session)])
   assert.equal(capabilities.library, 'ready')
-  console.log('Verified Creator readiness in the newly opened session.')
+  for (const key of ['publishSkill', 'articleSkill', 'wechatPublisherSkill']) assert.equal(capabilities[key], 'ready')
+  const actual = ids().sort()
+  if (staged) assert.deepEqual(actual, await verifyProduct(staged))
+  console.log('Verified Creator readiness and ' + actual.length + ' live actions.')
+  if (media) {
+    const { id } = command(['library', 'create', '--title', '影片校对'])
+    const directory = join(root, 'Movies/视频项目', id)
+    await cp(media, directory, { recursive: true })
+    command(['library', 'refresh'])
+    const inspect = command(['video', 'inspect', '--id', id])
+    assert.equal(inspect.raw.file, 'sample.mp4')
+    assert.equal(inspect.transcription, 'idle')
+    const subtitle = () => command(['subtitle', 'preview', '--id', id])
+    assert.match(subtitle().text, /书店校对稿/)
+    for (const ratio of ['4x3', '3x4']) {
+      const cover = command(['cover', 'preview', '--id', id + '::' + ratio])
+      assert.ok(cover.found && cover.base64)
+    }
+    const frame = command(['video', 'frame', '--id', id, '--time', '0.5', '--source', 'raw'])
+    assert.ok((await readFile(frame.output)).length)
+    const compose = ['article', 'compose', '--id', id, '--stdin']
+    const md = '# 书店\n\n' + subtitle().text + '\n\n![画面](images/' + basename(frame.output) + ')'
+    const article = command(compose, md)
+    command(compose, '# 已存在', 'CONFLICT')
+    assert.equal(await readFile(article.path, 'utf8'), md)
+    assert.match(subtitle().text, /书店校对稿/)
+    assert.equal(command(['publish', 'inspect', '--id', id]).prepared, false)
+    console.log('Verified corrected subtitles, both cover ratios, frame extraction, local Markdown and overwrite refusal.')
+  }
 } finally {
   try {
     await electron?.close()

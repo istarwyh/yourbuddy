@@ -1,40 +1,17 @@
-/** Stage the original Oil Creator tools, publishing skills and local Library for DSH Desktop. */
+/** Stage the Library and its runtime dependencies for DSH Desktop. */
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, globSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { verifySkill } from './skill.mjs'
 
 const product = resolve(import.meta.dirname, '../../desktop-tauri/product')
+const skillRoot = 'app.asar.unpacked/dsh/node_modules/dsh-oil-creator/skills'
 
-/**
- * Require the skill instructions in the app, product snapshot and plugin refresh patch to agree.
- * @param {string} resources - The built or mounted application's Contents/Resources directory.
- * @param {string} [commit] - Release commit. Local builds use the current working tree.
- */
+/** Verify the product entry and reject stale copies left by a cached Creator bundle. */
 export function verifyCreatorSkills(resources, commit) {
-  const read = path => commit === undefined
-    ? readFileSync(join(product, path))
-    : execFileSync('git', ['cat-file', 'blob', `${commit}:apps/desktop-tauri/product/${path}`], {
-      cwd: product, maxBuffer: 8 * 1024 * 1024,
-    })
-  const installed = join(resources, 'app.asar.unpacked/dsh/node_modules/dsh-oil-creator')
-  const replay = mkdtempSync(join(tmpdir(), 'yourbuddy-skills-'))
-  try {
-    execFileSync('git', ['apply', '--no-index', '--include=skills/*/SKILL.md', '--whitespace=error-all'], {
-      cwd: replay, input: read('patches/oil-creator-yourbuddy.patch'),
-    })
-    for (const name of ['oil-video-article', 'video-publisher', 'wechat-publisher']) {
-      const path = `skills/${name}/SKILL.md`
-      const expected = read(`oil-creator/${path}`)
-      if (!readFileSync(join(replay, path)).equals(expected)) {
-        throw new Error(`Update oil-creator-yourbuddy.patch to reproduce ${path} on plugin refresh`)
-      }
-      if (!readFileSync(join(installed, path)).equals(expected)) {
-        throw new Error(`Packaged ${path} differs from the product snapshot. Rebuild with --refresh-product.`)
-      }
-    }
-  } finally {
-    rmSync(replay, { recursive: true, force: true })
+  verifySkill(resources, commit)
+  if (globSync('**/SKILL.md', { cwd: join(resources, skillRoot) }).length) {
+    throw new Error('Old product skill entries in Creator. Run --refresh-product.')
   }
 }
 
@@ -46,6 +23,8 @@ export function verifyCreatorSkills(resources, commit) {
 export function prepareCreator(directory, upstream) {
   cpSync(join(product, 'oil-creator'), directory, { recursive: true })
   execFileSync('git', ['apply', '--no-index', join(import.meta.dirname, 'creator-dsh-0.3.patch')], { cwd: directory })
+  execFileSync('git', ['apply', '--no-index', join(import.meta.dirname, 'creator-product.patch')], { cwd: directory })
+  for (const path of globSync('skills/**/SKILL.md', { cwd: directory })) rmSync(join(directory, path))
   const file = join(directory, 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const dependency = path => JSON.parse(readFileSync(join(upstream, path, 'package.json'), 'utf8'))

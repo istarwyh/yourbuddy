@@ -21,7 +21,7 @@
     {
       "id": "yourbuddy-compatibility",
       "file": "patches/oil-creator-yourbuddy.patch",
-      "sha256": "c604eecc9483d61ec9d6321109338ebdce4d4b0ca1feb4d10c5116f002c81dda",
+      "sha256": "d647ada13da3fd05cdeee0e7fafe8cc5040be0d4255808d2782899d361b459f3",
       "purpose": "Preserve YourBuddy branding and desktop controls, bundle the video, article, and WeChat draft Skills with a unified draft-preparation tool, share the bundled Harness tool registry, and prevent the prebuilt snapshot from rebuilding during offline production installation."
     },
     "Set @deepseek-ai/dsh-api-remotes peer range from 0.1.0-rc.6 || 0.1.0-rc.7 to 0.1.7-rc.2.",
@@ -75,5 +75,5 @@
   ],
   "repository": "https://github.com/oil-oil/dsh-oil-creator",
   "license": "MIT",
-  "treeSha256": "f02d39506141c734b0188aa076a7b62913781af7e916aab78e9c268a4c97021b"
+  "treeSha256": "dff43ac85f039bec8bb5a9b4c9792b0b2d7f80f57a38f1a6cec2de9c83211596"
 }

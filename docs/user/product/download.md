@@ -12,7 +12,7 @@ Open the DMG and copy the app to Applications. Open `YourBuddy Desktop.app` from
 
 ## Install the y8 command and Skill
 
-Starting with 0.5.5, external agents can use `y8` to find and edit drafts in the desktop Library. **While Desktop is running, every process under the same Mac account has read and edit access by default.** To limit access, choose Read only or Off in Settings → General → YourBuddy CLI.
+Starting with 0.5.5, external agents can use `y8` to find and edit drafts in the desktop Library. In 0.6.0 the same command can also run creation jobs and upload platform drafts. **While Desktop is running, every process under the same Mac account has read and edit access by default.** To limit access, choose Read only or Off in Settings → General → YourBuddy CLI.
 
 Move the app to Applications, open it and run these commands in Terminal.
 

@@ -1,0 +1,656 @@
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -14,3 +14,9 @@
+ import { HarnessError } from "@deepseek-ai/dsh-error";
+-class CreatorError extends HarnessError {}
++class CreatorError extends HarnessError {
++	publicFailure() {
++		if (this.code === "CONFLICT") return { code: this.code, message: "Finish editing in Desktop and re-read the draft." };
++		if (this.code === "NOT_FOUND") return { code: this.code, message: "Unknown draft ID." };
++		return { code: this.code, message: "Check the episode and job status in Library." };
++	}
++}
+ //#region src/config.ts
+@@ -72,81 +78,2 @@
+ 	return join(bundledSkillsRoot, name);
+-}
+-//#endregion
+-//#region src/creatorSkill.ts
+-const CREATOR_WORKBENCH_SKILL = {
+-	name: "creator-workbench",
+-	description: "配置和使用内容工作台。首次使用、调整内容目录、整理目录、检查字幕/封面/发布能力，或推进一条内容时使用。",
+-	source: "runtime",
+-	invocation: {
+-		modelInvocable: true,
+-		userInvocable: true
+-	},
+-	content: `# 内容工作台
+-
+-## 开始前
+-
+-1. 用户不知道这个插件能做什么、怎么用，或你不确定下一步时，先调用 \`oil_creator_guide\`；它会返回带当前能力状态的完整指引。
+-2. 配置或诊断环境调用 \`oil_creator_setup\`，不要先向用户询问系统能够检查出来的信息。
+-3. 根据返回的 \`capabilities\` 区分核心能力和可选能力。内容目录是核心；Screen Studio、字幕、封面和发布同步缺失时只降级对应环节。
+-4. 如果需要寻找目录，先用系统文件工具只读查看候选目录。不要扫描整个磁盘，不要读取与内容工作无关的私人文件。
+-
+-## 配置
+-
+-- 内容目录和 \`enabledPlatforms\` 通过 \`oil_creator_setup\` 配置；这里不配置创作者名称或平台主页。
+-- 脚本规则（人设）通过 \`oil_script_rules\` 配置：写或改 script.md 前先读；用户第一次让你写脚本而没有规则时，主动问清语气、结构、禁忌和目标观众再存下；之后把新的长期偏好合并进现有规则，不要整体覆盖。
+-- 候选内容目录不存在时，先展示准备创建的完整路径；用户确认后用系统文件工具创建，再重新调用 \`oil_creator_setup\` 预览。不要把不存在的目录直接交给配置工具。
+-- 第一次带配置字段调用时保持 \`apply=false\`，把精确变更展示给用户。
+-- 只有用户确认后，才使用同一组字段和 \`apply=true\`。
+-- 不向用户索要 API Key 明文。字幕、封面和公众号凭据只能通过本机配置或 Harness Credentials 提供。
+-- 高级依赖路径由插件配置或环境自动发现；能自动发现时不要增加问题。
+-
+-## 内容目录
+-
+-- 磁盘文件是正文真源；工作台 overlay 只保存绑定、阶段和发布状态。
+-- 一集一个子目录，默认命名为 \`YYYY-MM-DD_可读标题\`。
+-- 先列目录，再读这一集需要的 \`topic.md\`、\`script.md\`、发布包、字幕或文章文件。
+-- 创建新内容使用 \`oil_create_content\`；修改普通 Markdown 和 JSON 正文使用系统文件工具。
+-
+-## 整理与发布
+-
+-- 调用 \`oil_organize_library\` 时先预览，向用户列出改名前后；确认后才传 \`apply=true\`。它不删除文件。
+-- 使用 \`oil_prepare_publish\` 可把启用的视频平台和已有公众号文章准备成草稿。它会保留平台页面供用户检查，不执行最终发表或群发。
+-- 视频草稿和已发布数据回收只处理 \`enabledPlatforms\` 中的平台，都依赖 Ego Browser 和已登录的创作者后台；\`enabledPlatforms\` 为空时不执行发布或同步，先配置并确认启用平台。公众号 API 草稿依赖本机配置的微信公众号 AppID、AppSecret 和 IP 白名单。
+-- 能力检查显示缺失时明确告诉用户对应能力不可用，其余功能照常。最终发表必须由用户明确确认。
+-
+-## 推进工作
+-
+-每次只推进当前缺失的下一步：选题与脚本 → 录制/工程 → 导出成片 → 字幕 → 封面 → 发布草稿 → 用户最终发表 → 同步数据。长任务启动后检查产物或工作台状态，不把“已经启动”说成“已经完成”。`
+-};
+-function externalSkill(name, description) {
+-	const root = bundledSkillDir(name);
+-	const path = join(root, "SKILL.md");
+-	if (!existsSync(path)) return void 0;
+-	const content = readFileSync(path, "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, "").trim();
+-	return {
+-		name,
+-		description,
+-		source: "npm:dsh-oil-creator",
+-		invocation: {
+-			modelInvocable: true,
+-			userInvocable: true
+-		},
+-		resourceBase: {
+-			kind: "directory",
+-			path: root
+-		},
+-		path,
+-		content
+-	};
+-}
+-function registerCreatorWorkbenchSkill(ctx) {
+-	const disposers = [
+-		CREATOR_WORKBENCH_SKILL,
+-		externalSkill("video-publisher", "把本地视频准备为小红书、抖音、B站和视频号草稿，保留页面供用户最终确认。"),
+-		externalSkill("oil-video-article", "将视频和字幕整理为带真实配图的本地微信公众号 Markdown 文章。"),
+-		externalSkill("wechat-publisher", "把 Markdown 或 HTML 上传到微信公众号草稿箱；只有用户明确确认后才允许最终发布。")
+-	].filter((skill) => skill !== void 0).map((skill) => ctx.skills.register(skill));
+-	return () => {
+-		for (const dispose of disposers.reverse()) dispose();
+-	};
+ }
+@@ -214,8 +141,8 @@
+ 		"约定文件：topic.md 选题；script.md 口播脚本；公众号文章/<标题>.md 已转写文章，配图在 公众号文章/images/；publish-package.json 只放标题和 tags，不写平台长文案；*.mp4/*.mov 成片（_subtitled 为烧录版）；*.srt/*.ass 字幕；*_3x4.png *_4x3.png *_16x9.png 封面。",
+-		"读或改这些内容，用系统自带的列文件、读文件、写文件工具。不要为了看一集再调插件工具。",
++		"先读 y8 工作流。用稿件 ID 读取和修改脚本，避免覆盖片库正在编辑的内容。",
+ 		"写或改 script.md 必须遵循用户的脚本规则（人设）：先用 oil_script_rules 读取；还没配置时主动问清语气、结构和禁忌，再用 oil_script_rules 存下来。",
+ 		`插件工具只做文件做不到的事：配置工作台、按约定建文件夹、绑/开 Screen Studio、等导出、生成或烧录字幕、生成封面、准备发布草稿、同步已发布数据、整理文件夹名。工作台状态在 ${dataDir}/overlay.json，不是正文。`,
+-		"视频草稿准备（video-publisher skill）和已发布数据回收（oil_sync_publish）都依赖 Ego Browser；能力检查显示缺失时明确告诉用户，不要假装能同步。"
++		"视频草稿准备（y8 publish prepare）和已发布数据回收（y8 publish sync）都依赖 Ego Browser；能力检查显示缺失时明确告诉用户，不要假装能同步。"
+ 	];
+-	if (enabledPlatforms !== void 0) lines.push(enabledPlatforms.length === 0 ? "当前没有启用发布平台。不要调用 video-publisher 或 oil_sync_publish。" : `当前启用平台：${enabledPlatformNames(enabledPlatforms)}。video-publisher 和 oil_sync_publish 只处理这些平台。`);
++	if (enabledPlatforms !== void 0) lines.push(enabledPlatforms.length === 0 ? "当前没有启用发布平台。不要准备视频草稿或同步发布数据。" : `当前启用平台：${enabledPlatformNames(enabledPlatforms)}。仅为这些平台准备视频草稿和同步发布数据。`);
+ 	if (scriptRules !== void 0 && scriptRules.trim() !== "") lines.push("", "当前脚本规则（人设）：", scriptRules.trim());
+@@ -1352,11 +1279,7 @@
+ 	const installed = skillDirCandidates(skillName, home).find((candidate) => existsSync(join(candidate, "SKILL.md")));
+-	if (installed !== void 0) return installed;
+-	if ([
+-		"video-publisher",
+-		"oil-video-article",
+-		"wechat-publisher"
+-	].includes(skillName)) {
+-		const bundled = bundledSkillDir(skillName);
+-		if (existsSync(join(bundled, "SKILL.md"))) return bundled;
+-	}
++	return installed;
++}
++function runtimeCapability(name, entry) {
++	const ready = existsSync(join(bundledSkillDir(name), entry));
++	return capability(ready ? "ready" : "missing", false, name);
+ }
+@@ -1472,5 +1395,5 @@
+ 		editingSkill: skillCapability(findSkillDir, "screen-studio-editor"),
+-		publishSkill: skillCapability(findSkillDir, "video-publisher"),
+-		articleSkill: skillCapability(findSkillDir, "oil-video-article"),
+-		wechatPublisherSkill: skillCapability(findSkillDir, "wechat-publisher")
++		publishSkill: runtimeCapability("video-publisher", "scripts/v2/publisher.mjs"),
++		articleSkill: runtimeCapability("oil-video-article", "scripts/extract_frame.py"),
++		wechatPublisherSkill: runtimeCapability("wechat-publisher", "wechat-publisher.mjs")
+ 	};
+@@ -1510,78 +1433,11 @@
+ }
+-function publishPlatformLine(enabledPlatforms) {
+-	if (enabledPlatforms.length === 0) return "- 当前 enabledPlatforms 为空（[]）：不要调用 video-publisher，也不要调用 oil_sync_publish；先用 oil_creator_setup 配置启用平台，用户确认后再继续。";
+-	return `- 当前 enabledPlatforms：${enabledPlatforms.map((platform) => `${PUBLISH_PLATFORM_DEFINITIONS[platform].name}（${platform}）`).join("、")}。video-publisher 与 oil_sync_publish 只处理这些平台，不得上传或同步其他平台。`;
+-}
+-/**
+-* Build the self-bootstrap guide for the model. The text reflects the live
+-* capability status so the model can tell the user exactly which parts of the
+-* workflow work on this machine and which need installation or credentials.
+-*/
+ function creatorGuideText(status) {
+ 	const { capabilities, settings } = status;
+-	const scriptRules = settings.scriptRules;
+-	const enabledPlatforms = settings.profile.enabledPlatforms;
+ 	return [
+-		"# 内容工作台自举指引",
+-		"",
+-		"用户在 DeepSeek Harness 里安装了内容工作台插件。你的任务是带用户把一条片子从选题推进到发布，并在能力缺失时明确告诉用户缺什么、怎么补。先把下面的现状转成用户听得懂的话，不要逐字复述。",
+-		"",
+-		"## 当前能力状态",
+-		capabilityLine("内容目录（核心）", capabilities.library),
+-		capabilityLine("Screen Studio 工程", capabilities.screenStudio),
+-		capabilityLine("字幕工作流 oil-subtitle", capabilities.subtitleSkill),
+-		capabilityLine("字幕凭据 DASHSCOPE_API_KEY", capabilities.subtitleCredential),
+-		capabilityLine("封面工作流 oil-cover", capabilities.coverSkill),
+-		capabilityLine("封面凭据 ZENMUX_API_KEY", capabilities.coverCredential),
+-		capabilityLine("Ego Browser（视频草稿准备与数据回收）", capabilities.publishSync),
+-		capabilityLine("剪辑 skill screen-studio-editor", capabilities.editingSkill),
+-		capabilityLine("发布 skill video-publisher", capabilities.publishSkill),
+-		capabilityLine("公众号成稿 skill oil-video-article", capabilities.articleSkill),
+-		capabilityLine("公众号草稿 skill wechat-publisher", capabilities.wechatPublisherSkill),
+-		"",
+-		"## 内容管理",
+-		`- 片库目录是 ${settings.libraryRoot}，一集一个子文件夹，命名为 YYYY-MM-DD_可读标题。`,
+-		"- 正文以磁盘文件为准：topic.md 选题、script.md 口播脚本、公众号文章/ 图文稿、*.mp4 成片、*.srt/*.ass 字幕、*_3x4.png 等封面。读和改这些文件用系统自带的文件工具。",
+-		"- 新建一集用 oil_create_content；文件夹名乱了用 oil_organize_library，先预览、用户确认后再 apply=true。它只改名，不删文件。",
+-		"- 工作台自己的状态（绑定、阶段、发布标记）在 overlay.json，不是正文，不要手改。",
+-		"",
+-		"## 脚本与人设",
+-		"- 每集的口播脚本在 script.md，直接用文件工具读写。",
+-		scriptRules === void 0 ? "- 当前没有配置脚本规则（人设）。用户第一次让你写或改脚本时，先主动问清语气、结构、禁忌和目标观众，再用 oil_script_rules 存下来，之后每次写脚本都遵循。" : "- 已配置脚本规则（人设），写或改 script.md 前先用 oil_script_rules 读取并严格遵循；用户提出新的长期偏好时，把它合并进规则再保存。",
+-		"",
+-		"## 字幕",
+-		"- 成片落盘后：oil_generate_subtitles 转录、自动校对、排版，完成后打开预览；用户在预览里确认专有名词后，再用 oil_burn_subtitles 烧录。预览前不要烧录。",
+-		"- oil_generate_subtitles 是长任务，调用后立即返回。完成看 subtitle-transcript.json / subtitle-manifest.json，不要等 *_subtitled.mp4，也不要把启动说成完成。",
++		"使用 y8 按交付物选择工作流。复用已确认的字幕、封面和草稿，提交前交由用户检查。",
++		"已启用平台 " + (settings.profile.enabledPlatforms.join(", ") || "无"),
++		...Object.entries(capabilities).map(([key, value]) => capabilityLine(key, value)),
+ 		...subtitleLines(capabilities),
+-		"",
+-		"## 封面",
+-		"- oil_generate_cover 前先按 oil-cover 从脚本或字幕提炼封面主标题，通过 title 传入；不要把文件夹名直接当封面结论。生成后请用户核对标题文字和错别字，不对就再生成。",
+ 		...coverLines(capabilities),
+-		"",
+-		"## 录制与剪辑",
+-		"- Screen Studio 是录制和自动剪辑的共同前提（仅 macOS）：录制和导出成片由用户在 Screen Studio 里亲手完成；剪辑走外部 skill screen-studio-editor，它操作的是 .screenstudio 工程。",
+-		capabilities.screenStudio.state === "ready" ? "- 当前已发现 Screen Studio。用 oil_update_content 把工程绑到对应一集，oil_open_studio 打开，oil_wait_export 等待成片落盘。" : "- 当前没有可用的 Screen Studio：绑定工程、自动剪辑（screen-studio-editor）和等待导出都不可用。告诉用户需要先装 Screen Studio 并用它录制；如果用户用其他工具剪片，把成片文件放进这一集的文件夹即可跳过这一环节。",
+-		capabilities.editingSkill.state === "ready" ? "- 已发现 screen-studio-editor，用户要求清理时间线时直接使用。" : "- 缺 screen-studio-editor：征得用户同意后执行 `git clone https://github.com/oil-oil/screen-studio-editor ~/.agents/skills/screen-studio-editor`；没有它时剪辑由用户自己完成。",
+-		"",
+-		"## 视频草稿准备与数据回收",
+-		"- 视频草稿和数据回收依赖 Ego Browser 与已登录的创作者后台；工作台会使用探测到的 ego-browser 绝对路径。",
+-		publishPlatformLine(enabledPlatforms),
+-		capabilities.publishSync.state === "ready" ? enabledPlatforms.length === 0 ? "- 已发现 Ego Browser，但当前没有启用平台，不执行视频草稿准备和数据回收。" : "- 当前已发现 Ego Browser。用 oil_prepare_publish 准备启用平台的草稿，页面停在最终发表按钮前；发布后或用户要求时用 oil_sync_publish 回收播放、赞、评论并写回工作台。" : "- 当前未发现 Ego Browser：视频草稿准备和 oil_sync_publish 数据回收都不可用。告诉用户到 https://lite.ego.app 下载 ego lite，完成首次引导后 ego-browser 命令可用，再登录各平台创作者后台；片库、脚本、字幕、封面不受影响，不要假装能同步。",
+-		capabilities.publishSkill.state === "ready" ? enabledPlatforms.length === 0 ? "- 已发现 video-publisher，但当前没有启用平台，不使用它。" : "- 已发现 video-publisher。" : "- 当前安装包缺少 video-publisher；请修复或更新 YourBuddy。",
+-		"",
+-		"## 公众号图文",
+-		"- 把一期视频转成公众号文章使用内置 oil-video-article，产物在这一集的 公众号文章/ 目录。已有文章可由 oil_prepare_publish 上传到公众号草稿箱。",
+-		"- 输入不绑死 Screen Studio：有 .screenstudio 工程时从无头像的屏幕轨道截帧，效果最好；只有普通成片视频时也能转写，配图直接从成片截取。",
+-		"- 文章语气遵循 oil-tone skill；公众号不是第五个视频平台，不参与发布状态标记。",
+-		capabilities.articleSkill.state === "ready" ? "- 已发现 oil-video-article，用户提到把视频整理成文章时直接使用。" : "- 当前安装包缺少 oil-video-article；请修复或更新 YourBuddy。",
+-		capabilities.wechatPublisherSkill.state === "ready" ? "- 已发现 wechat-publisher。配置微信公众号 AppID、AppSecret 和 IP 白名单后可创建草稿；最终群发仍由用户确认。" : "- 当前安装包缺少 wechat-publisher；请修复或更新 YourBuddy。",
+-		"",
+-		"## 推进原则",
+-		"- 每次只推进当前缺失的下一步：选题与脚本 → 录制 → 导出成片 → 字幕 → 封面 → 发布 → 数据回收。",
+-		"- 任何写入（配置、整理、发布标记）先预览或说明，用户确认后再执行。",
+-		...status.recommendations.length === 0 ? ["- 当前没有待办的环境建议。"] : [
+-			"",
+-			"## 环境建议",
+-			...status.recommendations.map((item) => `- ${item}`)
+-		]
++		...status.recommendations
+ 	].join("\n");
+@@ -2694,8 +2550,2 @@
+ ];
+-const WECHAT_ENV_KEYS = [
+-	"WECHAT_APP_ID",
+-	"WECHAT_APP_SECRET",
+-	"WECHAT_API_PROXY",
+-	"WECHAT_PUBLISHER_DATA_DIR"
+-];
+ function appendTail(current, chunk) {
+@@ -2811,8 +2661,2 @@
+ /** Returns the minimal environment documented by WeChat Publisher. */
+-function wechatPublisherEnvironment(source) {
+-	const env = {};
+-	copyEnvKeys(source, env, RUNTIME_ENV_KEYS);
+-	copyEnvKeys(source, env, WECHAT_ENV_KEYS);
+-	return env;
+-}
+ function managedVideoPublisherPaths(dataDir, configName = "managed.json") {
+@@ -3147,3 +2991,3 @@
+ 	const publisher = join(skillRoot, "scripts", "v2", "publisher.mjs");
+-	if (!await access(publisher, constants.R_OK).then(() => true, () => false)) return blockedStep("The bundled video-publisher skill is missing. Repair or update the Oil Creator installation.", "PUBLISHER_SKILL_MISSING");
++	if (!await access(publisher, constants.R_OK).then(() => true, () => false)) return blockedStep("The bundled video publisher is missing. Repair or update the Oil Creator installation.", "PUBLISHER_SKILL_MISSING");
+ 	let managedConfigPath;
+@@ -3166,7 +3010,8 @@
+ 		];
+-		for (const platform of options.platforms) args.push("--platform", PUBLISHER_PLATFORM[platform]);
++		for (const platform of options.replaceCoverFor ? [options.replaceCoverFor] : options.platforms) args.push("--platform", PUBLISHER_PLATFORM[platform]);
+ 		const reusableJob = options.jobId !== void 0 && options.jobInputFingerprint === payloadKey;
+-		if (reusableJob && options.jobId !== void 0) args.push("--job-id", options.jobId);
++		if (options.replaceCoverFor) args.push("--job-id", options.jobId, "--operation", "replace-cover");
++		else if (reusableJob) args.push("--job-id", options.jobId);
+ 		if (options.originalRightsConfirmed) args.push("--confirm-original-rights");
+-		if (options.inspectOnly || options.inspectReadyJob === true && reusableJob) args.push("--inspect-only");
++		if (!options.replaceCoverFor && (options.inspectOnly || options.inspectReadyJob === true && reusableJob)) args.push("--inspect-only");
+ 		const result = await (dependencies.runCommand ?? runPublishingCommand)(process.execPath, args, options.signal, publisherEnvironment(envSource, ego, paths.configPath, paths.lockRoot));
+@@ -3175,2 +3020,8 @@
+ 		const platforms = decodePublisherPlatforms(summary.platforms);
++		if (options.replaceCoverFor) {
++			const target = PUBLISHER_PLATFORM[options.replaceCoverFor];
++			for (const [key, receipt] of Object.entries(options.item.publishPreparation.video.platforms ?? {})) {
++				if (key !== target) platforms[key] = receipt;
++			}
++		}
+ 		const selectedPublisherPlatforms = mapPublisherPlatforms(options.platforms);
+@@ -3202,3 +3053,3 @@
+ }
+-async function prepareWechatArticleDraft(options, dependencies = {}) {
++async function prepareWechatArticleDraft(options) {
+ 	if (options.item.articlePath === void 0) return {
+@@ -3207,24 +3058,10 @@
+ 	};
+-	const skillRoot = dependencies.publisherSkillDir ?? bundledSkillDir("wechat-publisher");
+-	const cli = join(skillRoot, "wechat-publisher.mjs");
+-	if (!await access(cli, constants.R_OK).then(() => true, () => false)) return blockedStep("The bundled wechat-publisher skill is missing. Repair or update the Oil Creator installation.", "WECHAT_PUBLISHER_SKILL_MISSING");
+-	const args = [
+-		cli,
+-		"publish-file",
+-		options.item.articlePath
+-	];
+ 	const thumb = options.item.covers["16x9"] ?? options.item.covers["4x3"] ?? options.item.covers["3x4"];
+-	if (thumb !== void 0) args.push("--thumb", thumb);
+ 	try {
+ 		const inputFingerprint = await articleInputFingerprint(options.item.articlePath, thumb);
+-		const result = await (dependencies.runCommand ?? runPublishingCommand)(process.execPath, args, options.signal, wechatPublisherEnvironment(dependencies.env ?? process.env));
+-		const detail = (result.stdout.trim() || result.stderr.trim() || `wechat publisher exited ${result.code}`).slice(-1200);
+-		return result.code === 0 ? {
+-			status: "readyForReview",
+-			detail: `${detail}\nA WeChat Official Account draft was created. Group-send was not performed.`,
+-			inputFingerprint
+-		} : {
+-			status: "blocked",
+-			detail,
+-			blocker: { code: `WECHAT_PUBLISHER_EXIT_${result.code}` },
++		const result = await options.service.prepareLibraryDraft(options.item.articlePath, thumb, options.signal);
++		return {
++			status: result.verified ? "readyForReview" : "blocked",
++			detail: result.mediaId,
++			...result.verified ? {} : { blocker: { code: "WECHAT_VERIFY_REQUIRED" } },
+ 			inputFingerprint
+@@ -3763,2 +3600,54 @@
+ 	}
++	async openEdition(request, signal) {
++		return this.ctx.get("yourbuddyWeChat").openEdition(request, signal);
++	}
++	async reviseEdition(request, signal) {
++		return this.ctx.get("yourbuddyWeChat").reviseEdition(request, signal);
++	}
++	async composeArticle(request, signal) {
++		const item = await this.find(request.id);
++		if (!item) throw new CreatorError("Unknown draft.", "NOT_FOUND");
++		const directory = join(item.folderPath, ARTICLE_DIR);
++		await mkdir(directory, { recursive: true });
++		const path = join(directory, "article.md");
++		await withOverlayLock(this.dataDir, async () => {
++			signal.throwIfAborted();
++			if (pickArticleFile(await readdir(directory))) throw new CreatorError("Article already exists.", "CONFLICT");
++			await writeFile(path, request.markdown, { flag: "wx", mode: 384, signal });
++			this.invalidateCatalog();
++		});
++		return { id: item.id, path };
++	}
++	async inspectVideo(request, signal) {
++		const item = await this.getContent(request, signal);
++		const describe = async path => {
++			if (!path) return null;
++			const { size, mtimeMs } = await stat(path);
++			return { file: basename(path), size, modified: mtimeMs };
++		};
++		return {
++			id: item.id, raw: await describe(item.videoRaw), subtitled: await describe(item.videoSubtitled),
++			project: Boolean(item.studioPath), waitingForExport: item.waitingForExport,
++			covers: Object.keys(item.covers), subtitles: Object.keys(item.subtitles),
++			transcription: item.subtitleJob.status, burn: item.burn.status, cover: item.coverJob.status
++		};
++	}
++	async extractFrame(request, signal) {
++		const item = await this.getContent(request, signal);
++		const project = request.source === "project";
++		const source = project ? item.studioPath : request.source === "raw" ? item.videoRaw : item.videoSubtitled;
++		if (!source) throw new CreatorError("Missing video source.", "NOT_FOUND");
++		const directory = join(item.folderPath, "公众号文章", "images");
++		await mkdir(directory, { recursive: true });
++		const output = join(directory, "frame-" + request.time + "-" + randomUUID() + ".png");
++		const args = [join(bundledSkillDir("oil-video-article"), "scripts", "extract_frame.py"),
++			project ? "--project" : "--video", source, "--time", String(request.time), "--output", output];
++		const result = await runPublishingCommand("python3", args, signal, process.env);
++		if (result.code || !existsSync(output)) throw new CreatorError("Frame extraction failed.", "FRAME_FAILED");
++		return { id: request.id, output };
++	}
++	async inspectPublish(request, signal) {
++		const item = await this.getContent(request, signal);
++		return { id: item.id, prepared: item.hasPublishPackage, receipt: item.publishPreparation };
++	}
+ 	async getContent(request, signal) {
+@@ -3819,2 +3708,3 @@
+ 		const requested = new Set(request.platforms ?? settings.profile.enabledPlatforms);
++		if ([...requested].some(platform => !enabled.has(platform))) throw new CreatorError("Platform not enabled.", "PLATFORM_DISABLED");
+ 		const platforms = PUBLISH_PLATFORMS.filter((platform) => enabled.has(platform) && requested.has(platform));
+@@ -3825,3 +3715,8 @@
+ 		const inspectReadyJob = samePlatforms && previous?.video.status === "readyForReview" && previousJobId !== void 0;
++		if (request.replaceCoverFor && (!samePlatforms || !previousJobId || !platforms.includes(request.replaceCoverFor)
++			|| request.inspectOnly || request.includeWechatArticle || !request.uploadCovers || item.publish[request.replaceCoverFor].status === "published")) {
++			throw new CreatorError("Check the original draft and selected platforms.", "CONFLICT");
++		}
+ 		const videoPromise = prepareVideoDrafts({
++			replaceCoverFor: request.replaceCoverFor,
+ 			item,
+@@ -3849,4 +3744,5 @@
+ 		});
+-		else if (exactPersistedArticle && previousArticle?.status === "readyForReview") articlePromise = Promise.resolve(previousArticle);
++		else if (exactPersistedArticle && (previousArticle?.status === "readyForReview" || previousArticle?.blocker?.code === "WECHAT_VERIFY_REQUIRED")) articlePromise = Promise.resolve(previousArticle);
+ 		else articlePromise = prepareWechatArticleDraft({
++			service: this.ctx.get("yourbuddyWeChat"),
+ 			item,
+@@ -3865,3 +3761,3 @@
+ 		const persistedResult = mergePreparationHistory(result, previous, currentArticleFingerprint);
+-		if (request.inspectOnly !== true) await withOverlayLock(this.dataDir, async () => {
++		if (request.inspectOnly !== true && (!request.replaceCoverFor || video.jobId)) await withOverlayLock(this.dataDir, async () => {
+ 			const overlay = await loadOverlay(this.dataDir);
+@@ -4067,3 +3963,4 @@
+ 		lifetime.throwIfAborted();
+-		this.scriptEditors.set(lifetime, id);
++		if (this.isScriptEditing(id)) throw new CreatorError("The script is already open.", "CONFLICT");
++		this.scriptEditors.set(lifetime, { id, peer: this.ctx.invocation?.peer });
+ 		try {
+@@ -4080,4 +3977,5 @@
+ 	}
+-	isScriptEditing(id) {
+-		return Array.from(this.scriptEditors.values()).includes(id);
++	isScriptEditing(id, writer) {
++		return Array.from(this.scriptEditors.values()).some(edit => edit.id === id && (!writer || writer !== edit.peer));
++
+ 	}
+@@ -4094,3 +3992,3 @@
+ 			}
+-			if (this.ctx.invocation?.peer.principal.kind === "yourbuddy-cli" && this.isScriptEditing(request.id)) {
++			if (this.isScriptEditing(request.id, this.ctx.invocation?.peer)) {
+ 				throw new CreatorError("The Library editor has unsaved changes.", "CONFLICT");
+@@ -4124,4 +4022,8 @@
+ 		signal.throwIfAborted();
++		const { libraryRoot, items } = await this.scanned();
++		if (!items.some(item => item.id === request.id)) throw new CreatorError("Unknown draft.", "NOT_FOUND");
+ 		await withOverlayLock(this.dataDir, async () => {
++			signal.throwIfAborted();
+ 			const overlay = await loadOverlay(this.dataDir);
++			if ((overlay.libraryRoot ?? this.libraryRoot) !== libraryRoot) throw new CreatorError("Library changed.", "CONFLICT");
+ 			const next = { ...overlay.items[request.id] ?? {} };
+@@ -4731,3 +4633,3 @@
+ function registerCreatorTools(ctx, service) {
+-	ctx.tools.register(defineTool({
++	ctx.tools.register(Object.assign(defineTool({
+ 		name: "oil_creator_guide",
+@@ -4745,3 +4647,9 @@
+ 		execute: (_args, exec) => service.getCreatorGuide(signalOf(exec)).then(asJson)
+-	}));
++	}), { product: {
++		id: "library.readiness", effect: "read", description: "Check the live session's creation workflows.",
++		project({ status: { capabilities } }) {
++			const keys = ["library", "screenStudio", "subtitleSkill", "coverSkill", "publishSync", "editingSkill", "publishSkill", "articleSkill", "wechatPublisherSkill"];
++			return { capabilities: Object.fromEntries(keys.map(key => [key, capabilities[key].state])) };
++		}
++	} }));
+ 	ctx.tools.register(defineTool({
+@@ -5216,7 +5124,5 @@
+ 	});
+-	ctx.inject(["skills"], (skillsCtx) => {
+-		registerCreatorWorkbenchSkill(skillsCtx);
+-	});
++
+ }
+ //#endregion
+-export { Config, apply, name };
++export { Config, apply, name, registerCreatorTools };
+--- a/lib/typert.host.js
++++ b/lib/typert.host.js
+@@ -101,2 +101,3 @@
+ const preparePublishRequestSchema = z.object({
++	replaceCoverFor: publishPlatformSchema.optional(),
+ 	id: z.string().min(1),
+@@ -283,3 +284,3 @@
+ const setLibraryRootRequestSchema = z.object({ path: z.string().min(1) });
+-const createContentRequestSchema = z.object({ title: z.string().min(1) });
++const createContentRequestSchema = z.object({ title: z.string().trim().min(1) });
+ const createContentResultSchema = z.object({
+@@ -335,4 +336,14 @@
+ }
+-function invocation(method, request, result) {
++function receipt({ id, selectedPlatforms, video, wechatOfficialAccount }) {
++	const step = value => value && ({
++		status: value.status, jobId: value.jobId, blocker: value.blocker?.code,
++		platforms: Object.fromEntries(Object.entries(value.platforms ?? {}).map(([key, item]) => [key, {
++			status: item.status, ready: item.ready, missing: item.missing, blocker: item.blocker?.code, evidencePath: item.evidencePath
++		}]))
++	});
++	return { id, selectedPlatforms, video: step(video), wechatOfficialAccount: wechatOfficialAccount && { ...step(wechatOfficialAccount), ...(wechatOfficialAccount.status === "readyForReview" || wechatOfficialAccount.blocker?.code === "WECHAT_VERIFY_REQUIRED") && { mediaId: wechatOfficialAccount.detail } } };
++}
++function invocation(method, request, result, product) {
+ 	return {
++		...product && { product },
+ 		id: `${PACKAGE_NAME}#${REMOTE_NAMESPACE}/${method}`,
+@@ -364,28 +375,84 @@
+ 	invocations: [
+-		invocation("listContents", listContentsRequestSchema, listContentsResultSchema),
+-		invocation("getContent", idRequestSchema, contentDetailSchema),
+-		invocation("getCoverThumb", idRequestSchema, coverThumbResultSchema),
+-		invocation("getVideoPlayback", idRequestSchema, videoPlaybackResultSchema),
+-		invocation("getArticleMedia", idRequestSchema, articleMediaResultSchema),
+-		invocation("getSubtitleText", idRequestSchema, subtitleTextResultSchema),
+-		invocation("getSettings", emptyObjectSchema, librarySettingsSchema),
+-		invocation("getCapabilities", emptyObjectSchema, capabilitiesResultSchema),
+-		invocation("getRevision", emptyObjectSchema, revisionResultSchema),
+-		invocation("setLibraryRoot", setLibraryRootRequestSchema, librarySettingsSchema),
+-		invocation("refreshCatalog", emptyObjectSchema, listContentsResultSchema),
+-		invocation("createContent", createContentRequestSchema, createContentResultSchema),
+-		invocation("setContentStage", setContentStageRequestSchema, contentDetailSchema),
+-		invocation("setProfile", setProfileRequestSchema, librarySettingsSchema),
+-		invocation("setScriptRules", setScriptRulesRequestSchema, librarySettingsSchema),
+-		invocation("bindStudio", bindStudioRequestSchema, contentDetailSchema),
+-		invocation("openStudio", idRequestSchema, contentDetailSchema),
+-		invocation("setPublish", setPublishRequestSchema, contentDetailSchema),
+-		invocation("preparePublish", preparePublishRequestSchema, preparePublishResultSchema),
+-		invocation("syncPublish", syncPublishRequestSchema, syncPublishResultSchema),
++		invocation("listContents", listContentsRequestSchema, listContentsResultSchema, {
++			id: "library.list", effect: "read", description: "Find drafts by title and return IDs.", defaults: { query: "", filter: "all" }, project: ({ items }) => ({ items: items.map(({ id, title }) => ({ id, title })) })
++		}),
++		invocation("getContent", idRequestSchema, contentDetailSchema, {
++			id: "library.get", effect: "read", description: "Read the current title and script by draft ID.", project: ({ id, title, script, workflow }) => ({ id, title, script, workflow })
++		}),
++		invocation("getCoverThumb", idRequestSchema, coverThumbResultSchema, {
++			id: "cover.preview", effect: "read", description: "Read a thumbnail by episode ID with optional ::3x4, ::4x3 or ::16x9 suffix."
++		}),
++		{ ...invocation("getVideoPlayback", idRequestSchema, videoPlaybackResultSchema), internal: true },
++		{ ...invocation("getArticleMedia", idRequestSchema, articleMediaResultSchema), internal: true },
++		invocation("getSubtitleText", idRequestSchema, subtitleTextResultSchema, {
++			id: "subtitle.preview", effect: "read", description: "Read the existing subtitle text and cues."
++		}),
++		invocation("getSettings", emptyObjectSchema, librarySettingsSchema, {
++			id: "library.settings", effect: "read", description: "Preview configured platforms and script rules.", project: ({ profile, scriptRules }) => ({ profile, scriptRules })
++		}),
++		{ ...invocation("getCapabilities", emptyObjectSchema, capabilitiesResultSchema), internal: true },
++		{ ...invocation("openEdition", z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }), z.object({ id: z.string(), title: z.string(), html: z.string(), preview: z.string() })), internal: true },
++		{ ...invocation("reviseEdition", z.object({ id: z.string().regex(/^[a-f0-9]{64}$/), title: z.string().trim().min(1), html: z.string().trim().min(1) }), z.object({ id: z.string(), title: z.string(), html: z.string(), preview: z.string() })), internal: true },
++		invocation("composeArticle", z.object({ id: z.string().min(1), markdown: z.string().trim().min(1) }), z.object({ id: z.string(), path: z.string() }), {
++			id: "article.compose", effect: "write", description: "Create the episode Markdown article with relative image references. Never overwrite an existing article.", stdin: "markdown"
++		}),
++		invocation("inspectVideo", idRequestSchema, z.json(), {
++			id: "video.inspect", effect: "read", description: "Check video sources, subtitle and cover artifacts and job status."
++		}),
++		invocation("extractFrame", z.object({ id: z.string().min(1), time: z.number().nonnegative(), source: z.enum(["project", "raw", "subtitled"]) }), z.json(), {
++			id: "video.frame", effect: "write", description: "Save a frame at a time in seconds in the episode article folder."
++		}),
++		invocation("inspectPublish", idRequestSchema, z.object({ id: z.string(), prepared: z.boolean(), receipt: preparePublishResultSchema.optional() }), {
++			id: "publish.inspect", effect: "read", description: "Read saved platform receipts without contacting the publisher.", project: item => ({ id: item.id, prepared: item.prepared, receipt: item.receipt && receipt(item.receipt) })
++		}),
++		invocation("getRevision", emptyObjectSchema, revisionResultSchema, {
++			id: "library.revision", effect: "read", description: "Check the catalog refresh counter for the running Host.", project: ({ revision }) => ({ revision })
++		}),
++		invocation("setLibraryRoot", setLibraryRootRequestSchema, librarySettingsSchema, {
++			id: "library.set-folder", effect: "replace", description: "Switch to a confirmed Library folder. Existing files stay in place.", project: ({ profile }) => ({ profile })
++		}),
++		invocation("refreshCatalog", emptyObjectSchema, listContentsResultSchema, {
++			id: "library.refresh", effect: "write", description: "Rescan the current folder and return the number of episodes.", project: ({ items }) => ({ count: items.length })
++		}),
++		invocation("createContent", createContentRequestSchema, createContentResultSchema, {
++			id: "library.create", effect: "write", description: "Create a draft. Check by title before retrying.", project: ({ id }) => ({ id })
++		}),
++		invocation("setContentStage", setContentStageRequestSchema, contentDetailSchema, {
++			id: "library.set-stage", effect: "write", description: "Set or clear readiness to record.", project: ({ id, workflow }) => ({ id, workflow })
++		}),
++		invocation("setProfile", setProfileRequestSchema, librarySettingsSchema, {
++			id: "library.set-platforms", effect: "replace", description: "Replace the enabled platform selection.", project: ({ profile }) => ({ profile })
++		}),
++		invocation("setScriptRules", setScriptRulesRequestSchema, librarySettingsSchema, {
++			id: "library.set-rules", effect: "replace", description: "Replace script guidance from stdin.", stdin: "text", project: ({ scriptRules }) => ({ scriptRules })
++		}),
++		invocation("bindStudio", bindStudioRequestSchema, contentDetailSchema, {
++			id: "video.bind", effect: "write", description: "Associate a Screen Studio project with an episode.", project: ({ id, workflow }) => ({ id, workflow })
++		}),
++		invocation("openStudio", idRequestSchema, contentDetailSchema, {
++			id: "video.open", effect: "write", description: "Open the selected project in Screen Studio.", project: ({ id, workflow }) => ({ id, workflow })
++		}),
++		invocation("setPublish", setPublishRequestSchema, contentDetailSchema, {
++			id: "publish.mark", effect: "write", description: "Record a platform status without publishing.", project: ({ id, workflow }) => ({ id, workflow })
++		}),
++		invocation("preparePublish", preparePublishRequestSchema, preparePublishResultSchema, {
++			id: "publish.prepare", effect: "write", description: "Prepare selected review drafts. Confirm platforms and rights before uploading.", project: receipt
++		}),
++		invocation("syncPublish", syncPublishRequestSchema, syncPublishResultSchema, {
++			id: "publish.sync", effect: "write", description: "Refresh publication data for the chosen platform.", project: ({ matched, platforms }) => ({ matched, platforms: platforms.map(({ platform, count, loginRequired }) => ({ platform, count, loginRequired })) })
++		}),
+ 		{ ...invocation("holdScriptEdit", setScriptRequestSchema, emptyObjectSchema), mode: "stream" },
+-		invocation("setScript", setScriptRequestSchema, contentDetailSchema),
+-		invocation("openSubtitlePreview", idRequestSchema, subtitlePreviewResultSchema),
+-		invocation("startSubtitleBurn", idRequestSchema, contentDetailSchema),
+-		invocation("startSubtitleGenerate", idRequestSchema, contentDetailSchema),
+-		invocation("startCoverGenerate", idRequestSchema, contentDetailSchema)
++		invocation("setScript", setScriptRequestSchema, contentDetailSchema, {
++			id: "library.set-script", effect: "replace", description: "Replace the complete script from stdin.", stdin: "text", project: ({ id }) => ({ id })
++		}),
++		{ ...invocation("openSubtitlePreview", idRequestSchema, subtitlePreviewResultSchema), internal: true },
++		invocation("startSubtitleBurn", idRequestSchema, contentDetailSchema, {
++			id: "subtitle.burn", effect: "write", description: "Start subtitle.burn and check video.inspect for progress.", project: item => ({ id: item.id, status: item.burn.status })
++		}),
++		invocation("startSubtitleGenerate", idRequestSchema, contentDetailSchema, {
++			id: "subtitle.generate", effect: "write", description: "Start subtitle.generate and check video.inspect for progress.", project: item => ({ id: item.id, status: item.subtitleJob.status })
++		}),
++		invocation("startCoverGenerate", idRequestSchema, contentDetailSchema, {
++			id: "cover.generate", effect: "write", description: "Start cover.generate and check video.inspect for progress.", project: item => ({ id: item.id, status: item.coverJob.status })
++		})
+ 	]
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -4338,2 +4338,3 @@
+ 		const preparePublishRequestSchema = object({
++			replaceCoverFor: publishPlatformSchema.optional(),
+ 			id: string().min(1),
+@@ -4602,2 +4603,4 @@
+ 				invocation("getCapabilities", emptyObjectSchema, capabilitiesResultSchema),
++				invocation("openEdition", object({ id: string().regex(/^[a-f0-9]{64}$/) }), object({ id: string(), title: string(), html: string(), preview: string() })),
++				invocation("reviseEdition", object({ id: string().regex(/^[a-f0-9]{64}$/), title: string().trim().min(1), html: string().trim().min(1) }), object({ id: string(), title: string(), html: string(), preview: string() })),
+ 				invocation("getRevision", emptyObjectSchema, revisionResultSchema),
+@@ -7249,2 +7252,11 @@
+ 			tab: "片库",
++			"edition.discard": "放弃修改",
++			"edition.name": "公众号版本",
++			"edition.id": "版本 ID",
++			"edition.open": "打开版本",
++			"edition.title": "标题",
++			"edition.source": "正文 HTML",
++			"edition.save": "保存新版本",
++			"edition.preview": "预览",
++			"edition.error": "请检查版本 ID 和正文。",
+ 			"tab.sessions": "会话",
+@@ -7439,2 +7451,11 @@
+ 			tab: "Library",
++			"edition.discard": "Discard edits",
++			"edition.name": "WeChat edition",
++			"edition.id": "Edition ID",
++			"edition.open": "Open edition",
++			"edition.title": "Title",
++			"edition.source": "Source HTML",
++			"edition.save": "Save new edition",
++			"edition.preview": "Preview",
++			"edition.error": "Check the edition ID and content.",
+ 			"tab.sessions": "Chats",
+@@ -7945,2 +7966,49 @@
+ 			}
++			function EditionEditor({ t }) {
++				const h = react.createElement;
++				const [id, setId] = react.useState("");
++				const [edition, setEdition] = react.useState();
++				const original = react.useRef();
++				const [busy, setBusy] = react.useState(false);
++				const [error, setError] = react.useState(false);
++				const [dirty, setDirty] = react.useState(false);
++				async function submit(save) {
++					setBusy(true);
++					setError(false);
++					try {
++						const remote = remoteOf();
++						const result = save ? await remote.reviseEdition({ id, html: edition.html, title: edition.title }) : await remote.openEdition({ id });
++						const next = unwrap(result, "edition unavailable");
++						original.current = next;
++						setEdition(next);
++						setId(next.id);
++						setDirty(false);
++					} catch {
++						setError(true);
++					} finally {
++						setBusy(false);
++					}
++				}
++				function edit(key, value) {
++					setEdition({ ...edition, [key]: value });
++					setDirty(true);
++				}
++				const border = "1px solid var(--dsw-alias-border-l1)";
++				const full = { width: "100%", boxSizing: "border-box", border, borderRadius: 8 };
++				const field = { ...full, marginTop: 6, padding: "8px 10px", background: "transparent", color: "inherit", font: "inherit" };
++				const action = { border, borderRadius: 8, padding: "7px 14px", font: "inherit", cursor: "pointer", background: "transparent" };
++				return h("li", { style: { listStyle: "none", padding: 14, marginTop: 10, border, borderRadius: 12, fontSize: 13 } },
++					h("details", null, h("summary", { style: { cursor: "pointer", fontSize: 15, fontWeight: 600 } }, t("edition.name")),
++						h("fieldset", { disabled: busy, style: { display: "grid", gap: 14, padding: 0, margin: "16px 0 0", border: 0, minWidth: 0 } },
++							h("label", null, t("edition.id"), h("input", { style: { ...field, fontFamily: "monospace" }, value: id, readOnly: dirty, onChange: e => { setId(e.target.value.trim()); setEdition(); } })),
++							!dirty && h("button", { style: { ...action, justifySelf: "end" }, disabled: !id || id === edition?.id, onClick: () => submit(false) }, t("edition.open")),
++							error && h("span", { role: "alert" }, t("edition.error")),
++							edition && h(react.Fragment, null,
++								h("label", null, t("edition.title"), h("input", { style: field, value: edition.title, onChange: e => edit("title", e.target.value) })),
++								h("label", null, t("edition.source"), h("textarea", { style: { ...field, resize: "vertical", lineHeight: 1.55 }, rows: 5, value: edition.html, onChange: e => edit("html", e.target.value) })),
++								dirty && h("div", { style: { display: "flex", gap: 8, justifyContent: "end" } },
++									h("button", { style: action, onClick: () => { setEdition(original.current); setDirty(false); setError(false); } }, t("edition.discard")),
++									h("button", { style: action, disabled: !edition.title.trim() || !edition.html.trim(), onClick: () => submit(true) }, t("edition.save"))),
++								!dirty && h("iframe", { style: { ...full, height: 360, backgroundColor: "white" }, title: t("edition.preview"), sandbox: "", srcDoc: edition.preview })))));
++			}
+ 			function Library({ t, useSessions }) {
+@@ -7958,3 +8026,3 @@
+ 					h("div", { style: { display: "flex", minHeight: 0, flexDirection: "column" } },
+-						h("ul", { style: { margin: 0, listStyle: "none", overflow: "auto", padding: 16, maxHeight: selected === null ? "100%" : "48%" } }, settings),
++						h("ul", { style: { margin: 0, listStyle: "none", overflow: "auto", padding: 16, maxHeight: selected === null ? "100%" : "48%" } }, settings, h(EditionEditor, { t })),
+ 						selected !== null && h("div", { style: { flex: 1, minHeight: 0 } },
