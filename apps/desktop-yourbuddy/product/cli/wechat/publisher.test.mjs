@@ -9,9 +9,9 @@ import { dispatch, HarnessError, WeChatError } from '../source-fixture.mjs'
 
 test('the Host returns WeChat error identity and API status while keeping the cause private', async t => {
   const id = 'wechat.published.search'
-  const schema = { toJSONSchema: () => ({ properties: {} }), safeParse: data => ({ success: true, data }) }
+  const schema = { toJSONSchema: () => ({ type: 'object', properties: {} }), safeParse: data => ({ success: true, data }) }
   const endpoint = { service: 'yourbuddyWeChat', namespace: 'yourbuddyWeChat', method: 'published',
-    cli: { id, effect: 'read' }, parameters: [{ codec: { schema } }] }
+    invocation: { kind: 'direct' }, product: { id, description: 'Read titles.', effect: 'read' }, parameters: [{ wire: 'request', codec: { schema } }] }
   const failure = new WeChatError('请使用公众号后台。', 'WECHAT_ERROR', { cause: new Error('private'), wechatCode: 48001 })
   const ctx = {
     agents: { list: () => [] }, get: key => key === endpoint.service,

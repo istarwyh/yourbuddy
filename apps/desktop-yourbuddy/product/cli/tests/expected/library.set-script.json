@@ -18,7 +18,8 @@
     "required": [
       "id",
       "text"
-    ]
+    ],
+    "additionalProperties": false
   },
   "usage": "y8 library set-script --id <string> --stdin --json"
 }

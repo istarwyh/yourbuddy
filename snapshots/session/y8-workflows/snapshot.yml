@@ -1,0 +1,11 @@
+version: 1
+scenario: y8-workflows
+profile: headless
+composition: default
+recording: authored
+header:
+  class: skill
+environment:
+  DSH_BUNDLED_SKILL_DIR: yourbuddy-cli/skills
+workspace:
+  setup: y8-workflows

@@ -8,6 +8,12 @@ export class YourBuddyCliError extends HarnessError {
 
 /** Expected WeChat failures retain the underlying cause locally and expose a safe recovery message. */
 export class WeChatError extends HarnessError {
+  /** Public fields never include the provider request or its nested cause. */
+  publicFailure() {
+    const { name, code, message, wechatCode } = this
+    return { name, code, message, ...(wechatCode !== undefined && { wechatCode }) }
+  }
+
   /** @type {number | undefined} WeChat API code, when returned by the account service. */
   wechatCode
 

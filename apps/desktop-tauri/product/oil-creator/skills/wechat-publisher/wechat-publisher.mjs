@@ -1077,7 +1077,7 @@ function getArg(args, flag) {
   return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
 }
 
-export { apiPost, apiUpload, fileHash, getCachedUpload, setCachedUpload };
+export { apiPost, apiUpload, fileHash, getCachedUpload, setCachedUpload, parseMarkdownFile, markdownToWechatHtml };
 
 async function main() {
   const [,, cmd, sub, ...rest] = process.argv;

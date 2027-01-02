@@ -2,7 +2,9 @@
 import { createHostNetworkProxyRoute } from '../../desktop-tauri/product/personal-workbench/src/host-network-proxy.ts'
 import Schema from '@deepseek-ai/schemastery'
 import { projectToolSchema } from '@deepseek-ai/dsh-tools'
-import { registerWeChat } from './cli/wechat/service.js'
+import { allowed, desktopOperation, unique } from './cli/operations.mjs'
+import { productContribution, productPlugin } from './domain.mjs'
+import domains from 'yourbuddy:domains'
 import { serveCli } from './cli/host.mjs'
 import { defaultCliAccess } from './cli/protocol.mjs'
 import { WorkbenchSettingsSchema } from '../../desktop-tauri/product/personal-workbench/src/settings.ts'
@@ -22,8 +24,8 @@ export const inject = ['webServer']
  */
 export function apply(ctx, config) {
   if (process.env.YOURBUDDY_DESKTOP === '1') {
+    for (const domain of domains) ctx.plugin(productPlugin(domain))
     ctx.inject(['connection', 'remoteAccess', 'typert', 'typertGateway', 'agents', 'tools'], async host => {
-      registerWeChat(host)
       try {
         await serveCli(host, config.cliAccess, projectToolSchema)
       } catch (error) {
@@ -41,4 +43,16 @@ export function apply(ctx, config) {
       if (error && process.connected) ctx.logger.warn('Could not deliver task notification')
     })
   })
+}
+
+/** Exercise the installed codecs before signing. No endpoints or permissions are registered here. */
+export function verifyOperations(methods, tools) {
+  const local = domains.flatMap(domain => domain.TYPERT
+    ? productContribution(domain.TYPERT, domain.packageModel).invocations : [])
+  const direct = [...methods, ...local].filter(item => allowed(item.product, 'write'))
+  const scoped = tools.filter(item => allowed(item.product, 'write'))
+  return unique([
+    ...direct.map(endpoint => desktopOperation(undefined, undefined, endpoint)),
+    ...scoped.map(tool => tool.product),
+  ]).map(item => item.id).sort()
 }

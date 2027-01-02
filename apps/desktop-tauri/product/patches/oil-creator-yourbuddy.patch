@@ -14343,7 +14343,7 @@ index 0000000..7846975
 +  return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
 +}
 +
-+export { apiPost, apiUpload, fileHash, getCachedUpload, setCachedUpload };
++export { apiPost, apiUpload, fileHash, getCachedUpload, setCachedUpload, parseMarkdownFile, markdownToWechatHtml };
 +
 +async function main() {
 +  const [,, cmd, sub, ...rest] = process.argv;

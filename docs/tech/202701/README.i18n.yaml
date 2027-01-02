@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/tech/202701/README.md
+/:
+  en: f8a4b2015627b733
+  zh: f38b417c2baa5147
+/yourbuddy-super-harness-design-for-people-and-agents:
+  en: 212db62dd9459aa7
+  zh: b5ffb5180a1a6626
+/yourbuddy-super-harness-design-for-people-and-agents/summary:
+  en: ce6423bccc684c9b
+  zh: 41d590dcd8ee74e9
+/yourbuddy-super-harness-design-for-people-and-agents/table-of-contents:
+  en: 3a557be66b74dabf
+  zh: ac6fc2f0ae469f7a
+/yourbuddy-super-harness-design-for-people-and-agents/how-people-and-bots-share-work:
+  en: 8ae91423b879a1ae
+  zh: 12445e5cfb32e9b7
+/yourbuddy-super-harness-design-for-people-and-agents/define-a-product-operation-once:
+  en: 7653fa3f298c120a
+  zh: f8f3941d8d1619eb
+/yourbuddy-super-harness-design-for-people-and-agents/resolve-and-execute-operations-in-the-host:
+  en: 70f90148ad3c5b0e
+  zh: 986c4aea03d11821
+/yourbuddy-super-harness-design-for-people-and-agents/resolve-and-execute-operations-in-the-host/retire-the-special-cases-together:
+  en: 24e9bcd55041e2f2
+  zh: 831a34b975b03d67
+/yourbuddy-super-harness-design-for-people-and-agents/consolidate-creator-skills-into-one-y8-meta-skill:
+  en: 50a836c4105c688a
+  zh: 2a8a84a00926a901
+/yourbuddy-super-harness-design-for-people-and-agents/consolidate-creator-skills-into-one-y8-meta-skill/where-the-existing-skills-go:
+  en: ebbd5c85478a21e1
+  zh: 4fbe7db749dfc514
+/yourbuddy-super-harness-design-for-people-and-agents/consolidate-creator-skills-into-one-y8-meta-skill/add-a-domain-without-special-registration:
+  en: d5ea6d73d74a0529
+  zh: 413263b85760e3b1
+/yourbuddy-super-harness-design-for-people-and-agents/combine-y8-cli-operations-into-creative-workflows:
+  en: 32e89e1a231a2e2b
+  zh: 287161a707101466
+/yourbuddy-super-harness-design-for-people-and-agents/combine-y8-cli-operations-into-creative-workflows/from-a-recording-to-two-reviewable-drafts:
+  en: ba7c307758d380df
+  zh: 218b63a6bcb64fb0
+/yourbuddy-super-harness-design-for-people-and-agents/combine-y8-cli-operations-into-creative-workflows/reuse-the-same-work-in-another-deliverable:
+  en: 95ea2b63a277bc82
+  zh: 53a2f44cb4064444
+/yourbuddy-super-harness-design-for-people-and-agents/combine-y8-cli-operations-into-creative-workflows/route-references-by-outcome-and-current-progress:
+  en: 753c5ba8c0af4bc5
+  zh: 90e833b13dd6e78d
+/yourbuddy-super-harness-design-for-people-and-agents/turn-feedback-into-shared-improvements:
+  en: 97b7622c7979bc56
+  zh: 67bf96c4f61b193b
+/yourbuddy-super-harness-design-for-people-and-agents/acceptance-criteria:
+  en: 37b1baac4d4dbe72
+  zh: 223504f254b45482
+/yourbuddy-super-harness-design-for-people-and-agents/dev-note:
+  en: 500daf360b8a2af6
+  zh: 1d162fb834233bd9

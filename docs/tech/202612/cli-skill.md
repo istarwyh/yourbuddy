@@ -10,7 +10,7 @@ English | [中文](cli-skill.zh.md)
 
 **Design each product capability for people and external agents from the outset.** A user can ask Codex to draft a script, edit it in YourBuddy and let another agent continue from the same draft ID. Both entry points use the same DeepSeek Harness (DSH) implementation, workspace and saved state. Each caller keeps its own permissions.
 
-The bundled [`y8` command and shared Skill](../../../apps/desktop-yourbuddy/README.md#cli) expose Library drafts, Creator workflow readiness and WeChat Official Account drafts. Keep Desktop open. All processes under the same Mac account can read and edit drafts by default. An explicit Read only or Off setting takes precedence.
+The bundled [y8 command and Skill](../../../apps/desktop-yourbuddy/README.md#cli) share [creation workflows](../202701/README.md) across the Library, video, subtitles, covers, publishing and WeChat. Keep Desktop open. By default, all local processes under the same Mac account can edit drafts, run jobs and upload drafts. Read only or Off takes precedence.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ The plugin identifies public operations and supplies only missing presentation d
 
 The [launcher](../../../apps/desktop-yourbuddy/product/cli/y8) runs a one-shot client through the bundled `dsh --profile yourbuddy`. The client loads its profile under a temporary `DSH_HOME` and connects to `cli/host.sock` in the Desktop data directory. The Host applies its update restrictions to these requests. The CLI reports `HOST_NOT_RUNNING` when Desktop is closed. Only the Desktop Host opens the Library data.
 
-The [Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) creates a separate `yourbuddy-cli` principal. Discovery, help and execution each check current access and active plugin registrations. Disabled access returns `ACCESS_DENIED`. For the Library, read access allows `library.list`, `library.get` and `library.revision`. Edit access adds `library.create` and `library.set-script`. Knowing an unavailable operation's name gives no access to it.
+The [Host](../../../apps/desktop-yourbuddy/product/cli/host.mjs) uses a separate `yourbuddy-cli` principal. Discovery, help and execution check live registrations and permissions. Off returns `ACCESS_DENIED`. Read only permits queries such as `library.settings` and `video.inspect`. Edit adds writes such as `library.set-stage` and `publish.prepare`. An earlier description grants no access.
 
 Both modes offer [`library.readiness`](../../../apps/desktop-yourbuddy/product/cli/tools.mjs) when a live top-level session can access `oil_creator_guide`. The caller supplies the session ID with `--session`. The Host executes the tool as a maintenance task on that session and returns only workflow states. A busy session returns `SESSION_BUSY`.
 
@@ -51,7 +51,7 @@ The [Library editor](../../../apps/desktop-yourbuddy/product/creator-dsh-0.3.pat
 <a id="wechat"></a>
 ## Prepare and verify a WeChat draft
 
-The [WeChat service](../../../apps/desktop-yourbuddy/product/cli/wechat/service.js) registers its request schemas and CLI effects with Typert on the Desktop Host. Any agent with CLI access can follow the [shared workflow](../../../apps/desktop-yourbuddy/product/cli/references/wechat.md) without a session ID. Read only access permits inspecting local editions, searching published articles, reading drafts and comparing content. Preparing an edition, saving a backup, uploading assets and writing drafts require Edit access.
+The [WeChat service](../../../apps/desktop-yourbuddy/product/cli/wechat/service.js) registers its request schemas and CLI effects with Typert on the Desktop Host. Any agent with CLI access can follow the [shared workflow](../../../apps/desktop-yourbuddy/product/cli/references/wechat/index.md) without a session ID. Read only access permits inspecting local editions, searching published articles, reading drafts and comparing content. Preparing an edition, saving a backup, uploading assets and writing drafts require Edit access.
 
 `wechat.article.prepare` saves the body and a phone-width preview under the Host's `DSH_HOME/wechat` without WeChat credentials. Account operations reuse the Host's `wechat-publisher` configuration and cache. After uploading images, use the returned edition `id`. The Host checks for drafts with the same title or source URL before creation. An update checks the target `mediaId` and `revision` and backs up the single article before replacement. Handle multi-article drafts and native video in the WeChat editor. The CLI cannot publish or send broadcasts.
 

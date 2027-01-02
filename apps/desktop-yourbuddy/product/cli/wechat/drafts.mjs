@@ -42,7 +42,7 @@ export async function checkNew(publisher, info) {
   let offset = 0
   while (offset !== null) {
     const result = await page(publisher.list, { offset })
-    const match = result.items.find(item => item.title.trim() === info.title.trim() || canonical(item.source) === canonical(info.url))
+    const match = result.items.find(item => item.title.trim() === info.title.trim() || (info.url && canonical(item.source) === canonical(info.url)))
     if (match) conflict('已找到相同标题或原文的草稿，请先核对并复用 ' + match.mediaId)
     offset = result.nextOffset
   }
@@ -85,7 +85,7 @@ export function submission(edition, request, previous) {
   const { info, html } = edition
   const existing = previous && single(previous)
   if (previous && revision(previous) !== request.revision) conflict('微信草稿已变更，请重新读取并核对。')
-  if (existing && existing.title !== info.title && canonical(existing.content_source_url) !== canonical(info.url)) {
+  if (existing && existing.title !== info.title && (!info.url || canonical(existing.content_source_url) !== canonical(info.url))) {
     conflict('草稿标题和原文地址均不匹配，请在后台确认目标。')
   }
   if (!info.imagesReady) rejectContent('图片未全部转存，请先执行 wechat assets upload。')

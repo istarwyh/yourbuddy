@@ -16,6 +16,12 @@ function fixture() {
     ['limited', { session: { header: {} } }],
     ['main', main],
   ])
+  const definition = {
+    name: 'fiction_report', parameters: { type: 'object', properties: {} },
+    product: { id: 'fiction.report', effect: 'read', description: 'Public status.',
+      project: ({ status: { capabilities } }) => ({ capabilities: Object.fromEntries(Object.entries(capabilities)
+        .filter(([key]) => key !== 'coverCredential').map(([key, value]) => [key, value.state])) }) },
+  }
   const ctx = {
     agents: {
       list: () => [...sessions.values()],
@@ -26,20 +32,19 @@ function fixture() {
       },
     },
     tools: {
-      get(name, agent) {
-        assert.equal(name, 'oil_creator_guide')
-        if (agent !== sessions.get('limited')) return { name, parameters: { type: 'object', properties: {} } }
+      getAll(agent) {
+        return agent === sessions.get('limited') ? [] : [definition]
       },
       execute: () => assert.fail('Unexpected tool execution'),
     },
   }
-  return { ctx, main, controller, list: () => toolOperations(ctx, definition => definition) }
+  return { ctx, main, controller, list: () => toolOperations(ctx, definition => definition, 'read') }
 }
 
 test('the selected session runs the guide through DSH and returns only workflow readiness', async () => {
   const { ctx, main, list } = fixture()
   const [operation] = list()
-  assert.equal(operation.id, 'library.readiness')
+  assert.equal(operation.id, 'fiction.report')
   assert.deepEqual(operation.input.required, ['session'])
   const states = {
     library: 'ready', screenStudio: 'unsupported', subtitleSkill: 'missing', coverSkill: 'missing',
@@ -50,7 +55,7 @@ test('the selected session runs the guide through DSH and returns only workflow 
   ctx.tools.execute = ({ agent, calls }) => {
     assert.equal(agent, main)
     assert.equal(calls.length, 1)
-    assert.equal(calls[0].name, 'oil_creator_guide')
+    assert.equal(calls[0].name, 'fiction_report')
     assert.equal(calls[0].arguments, '{}')
     const value = { guide: 'private', status: { settings: {}, capabilities } }
     return { results: [{ result: { isError: false, value } }] }
@@ -66,7 +71,7 @@ test('session selection cannot reach a hidden, revoked, child or side-session to
     await assert.rejects(operation.invoke({ session }, signal), cliFailure('TOOL_UNAVAILABLE'))
   }
   await assert.rejects(operation.invoke({ session: 'main', name: 'run_code' }, signal), cliFailure('USAGE'))
-  ctx.tools.get = () => undefined
+  ctx.tools.getAll = () => []
   assert.deepEqual(list(), [])
   await assert.rejects(operation.invoke({ session: 'main' }, signal), cliFailure('TOOL_UNAVAILABLE'))
 })
@@ -89,6 +94,6 @@ test('a busy session refuses maintenance and an unavailable root removes the ope
   const [operation] = list()
   main.runMaintenance = () => { throw new Error('already active') }
   await assert.rejects(operation.invoke({ session: 'main' }, new AbortController().signal), cliFailure('SESSION_BUSY'))
-  ctx.tools.get = () => { throw new HarnessError('missing root', 'TOOL_REGISTRY_UNAVAILABLE') }
+  ctx.tools.getAll = () => { throw new HarnessError('missing root', 'TOOL_REGISTRY_UNAVAILABLE') }
   assert.deepEqual(list(), [])
 })

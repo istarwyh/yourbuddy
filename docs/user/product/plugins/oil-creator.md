@@ -12,6 +12,12 @@ Video and article production creates related scripts, recordings, subtitles, cov
 
 Select the **Content creation** preset, open **Library** from the sidebar or its **More** menu, and ask the Agent to inspect and configure the content workbench. Confirm the proposed library folder before saving it. Create a topic and script first, then bind recording, subtitle, cover, or article workflows as needed. When the video, publish package, and selected covers are ready, open the episode and choose **Prepare drafts**. Oil Creator validates the local inputs before opening any creator page, prepares the enabled video-platform drafts, and reports each platform separately. The optional WeChat Official Account draft remains a separate checkbox.
 
+## Continue a task in Desktop or y8
+
+In 0.6.0, select the `y8` skill and tell your agent which result you want. For example, ask it to check subtitle timing on an exported video without transcribing it again. An agent preparing platform drafts can use the same checked subtitles. Confirm the target platforms and inspect each cover before uploading.
+
+To review a local WeChat edition, open **Library → WeChat edition**, paste the edition ID and choose **Open edition**. Edit the title or source HTML and select **Save new edition**. Give the new ID to your agent. The original remains available and saving locally uploads nothing.
+
 ## Prepare a WeChat Official Account draft with y8
 
 [Install the y8 command and Skill](../download.md) and keep YourBuddy Desktop open. Try asking your agent, “Format this blog post for a phone. Keep the full text and all images. Show me the local preview without uploading anything.” Review the headings, code blocks, tables and images in the preview.

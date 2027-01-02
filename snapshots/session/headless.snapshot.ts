@@ -1,5 +1,6 @@
 /** Recorded-session replay through the shipped headless `dsh` profile. */
 
+import { installSkill } from '../../apps/desktop-yourbuddy/product/skill.mjs'
 import { startHttpMcpFixture } from '../../packages/mcp/mcp-client/tests/http-fixture.ts'
 import { chmod, cp, copyFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -520,6 +521,9 @@ const workspaceSetups: Record<string, (cwd: string) => Promise<void>> = {
   },
   async 'dsh-doc-resources'(cwd) {
     await cp(join(repoRoot, 'packages/preset/agent-preset/skills/dsh-doc'), join(cwd, '.dsh/skills/dsh-doc'), { recursive: true })
+  },
+  async 'y8-workflows'(cwd) {
+    installSkill(cwd)
   },
   async 'wechat-publisher'(cwd) {
     const source = join(repoRoot, 'apps/desktop-tauri/product/oil-creator/skills/wechat-publisher')
