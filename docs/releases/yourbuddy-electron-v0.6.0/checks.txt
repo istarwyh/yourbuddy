@@ -1,12 +1,12 @@
 YourBuddy Desktop 0.6.0   macOS 27.3 arm64   2027-01-02 Asia/Shanghai
 Tag yourbuddy-electron-v0.6.0
-Product build source 842af24ae003fb232732ca080bf4135d739601ed
+Product build source cfa52b42cd168b31338740f48b6853033158bf7a
 Pinned DSH 42235f1263a2e7bd2e07617d27f498dcbb77a261 (0.3.0-rc.5)
 Paths in angle brackets refer to temporary test directories. No personal content is included.
 
 1. Source checks
 node --test apps/desktop-yourbuddy/product/*.test.mjs apps/desktop-yourbuddy/product/cli/*.test.mjs apps/desktop-yourbuddy/product/cli/wechat/*.test.mjs apps/desktop-yourbuddy/update/*.test.mjs
-37 passed. Cases include generated Typert contributions, session tools, permission changes, draft recovery and the updater.
+40 passed. Cases include generated Typert contributions, session tools, permission changes, draft recovery and the updater.
 pnpm run test:snapshot snapshots/session/headless.snapshot.ts -t 'y8-workflows|wechat-publisher'
 Two keyless replays passed. The filter skipped 203 other cases.
 pnpm run lint
@@ -53,13 +53,21 @@ Loopback sign-in, six official defaults, native Computer Use, workbench layout, 
 Settings, plugins and a scheduled Media Desk draft survived the relevant checks including a cold restart.
 The terminal and Desktop shared data. The bundled dsh, pnpm and Harbor commands left the app signature intact.
 The Ed25519-signed local offer returned 0.6.0 for 0.5.6 and 0.5.7 and no update for 0.6.0 and 0.6.1.
-yourbuddy-desktop-0.6.0-mac-arm64.dmg   465231165 bytes
-SHA-256 281d8fdb922f57d65918d74570ecb990299a0d06f1fc9563ebd30a1c9712ba11
+yourbuddy-desktop-0.6.0-mac-arm64.dmg   465366028 bytes
+SHA-256 75a771fdb26ddf2c07ca0eecca7679cf43f882819c8037aa9b55cfb83533fa55
 
 7. Mounted image inspection
 The original release check listed no reference pages when calling Git from the CLI directory.
 Use --full-tree to resolve the selected Git tree. This change affects release verification only.
 node --test apps/desktop-yourbuddy/product/creator.test.mjs
-All four cases passed, including a nested reference from a Git tree that differs from the current files.
+The focused run passed all four cases at that point, including a nested reference from a Git tree that differs from the current files.
 inspectImage passed against the build source. Verified the deep strict signature, identifier, version,
 the swap executable, the generated Skill and references, absence of old entries and production update settings.
+
+8. Staged publisher integration after review
+Call the staged Creator draft functions in an isolated directory with the bundled publisher and its mock runner.
+Use the same local 4:3 cover for Bilibili and Douyin, plus a 3:4 cover. Overwrite the shared Library file.
+The first pass logged two video uploads. Replacing only the Bilibili cover ran only Bilibili phases.
+Replacement and inspection reused the same job, reported both platforms ready and logged no video uploads.
+Simulate a saved article with failed read-back. Pass the result through the staged Typert codecs and projections.
+Both publish.prepare and publish.inspect returned editionId, mediaId and WECHAT_VERIFY_REQUIRED.

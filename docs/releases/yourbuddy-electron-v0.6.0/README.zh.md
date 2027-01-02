@@ -18,13 +18,13 @@
 
 ## 验证
 
-[产品源码](https://github.com/istarwyh/yourbuddy/commit/842af24ae003fb232732ca080bf4135d739601ed)在 macOS 27.3 arm64 上配合 [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json) 通过验证。详见[命令、输入与结果](checks.txt)。
+[产品源码](https://github.com/istarwyh/yourbuddy/commit/cfa52b42cd168b31338740f48b6853033158bf7a)在 macOS 27.3 arm64 上配合 [DSH 0.3.0-rc.5](../../../apps/desktop-yourbuddy/assembly.json) 通过验证。详见[命令、输入与结果](checks.txt)。
 
 | 场景 | 状态 | 证据 |
 |---|---|---|
-| 操作与技能 | 通过 | 37 项产品及更新测试、两条无密钥会话回放通过。安装用户链接前后均可发现技能。[随包测试](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs)将运行中的 38 项操作与产品定义逐一比对。 |
-| 双向编辑 | 通过 | [片库](screenshots/library.png)和 CLI 共享录制状态与稿件版本。发生冲突时保留未保存的编辑。同一个网址引用两次只生成一条参考资料。 |
-| 视频草稿 | 通过 | 打包应用使用校对字幕、两种比例的封面和本地取帧。7 项发布器测试和额外的模拟登录失效测试核对了恢复过程，已成功的平台没有重复上传。 |
+| 操作与技能 | 通过 | 40 项产品及更新测试、两条无密钥会话回放通过。安装用户链接前后均可发现技能。[随包测试](../../../apps/desktop-yourbuddy/product/cli/smoke.mjs)将运行中的 38 项操作与产品定义逐一比对。 |
+| 双向编辑 | 通过 | [片库](screenshots/library.png)和 CLI 共享录制状态与稿件版本。发生冲突时保留未保存的编辑。同一个网址引用两次只生成一条参考资料。公众号回读失败后保留本地版本和远端草稿的两个 ID。 |
+| 视频草稿 | 通过 | 打包应用使用校对字幕、两种比例的封面和本地取帧。7 项发布器测试和额外的模拟登录失效测试核对了恢复过程，已成功的平台没有重复上传。单独换 B 站封面时保留了抖音草稿。 |
 | 安装包 | 通过 | 9 项 DMG 检查涵盖从 0.5.7 模拟升级、冷启动、随包命令和应用签名。 |
 | 浏览器源码 | 通过 | [Ego Browser 对应源码](yourbuddy-0.6.0-ego-browser-0.18.0-source.tar.gz)的 272 项校验均通过。离线重建结果与随包插件一致。见[第三方声明](../../../YOURBUDDY_NOTICES.md)。 |
 | 本地网站 | 通过 | 73 项测试和 63 个本地产品页面检查通过。 |
@@ -39,4 +39,4 @@
 
 **范围。** 使用合成稿件和模拟平台回执。未向真实账号上传、发表或群发，未在用户设备上验证自动替换。本版桌面应用不覆盖 Intel Mac、Windows 和 Linux。
 
-yourbuddy-desktop-0.6.0-mac-arm64.dmg · 465,231,165 字节 · SHA-256 `281d8fdb922f57d65918d74570ecb990299a0d06f1fc9563ebd30a1c9712ba11`
+yourbuddy-desktop-0.6.0-mac-arm64.dmg · 465,366,028 字节 · SHA-256 `75a771fdb26ddf2c07ca0eecca7679cf43f882819c8037aa9b55cfb83533fa55`
