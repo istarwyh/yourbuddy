@@ -31,12 +31,14 @@ The [product source](https://github.com/istarwyh/yourbuddy/commit/cfa52b42cd168b
 
 ## Delivery status
 
-**Product.** The [0.6.0 release](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.6.0) is pending publication. The Apple Silicon app uses ad-hoc signing without Apple notarization.
+**Product.** GitHub marked [0.6.0](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.6.0) as Latest with one Apple Silicon DMG. The app uses ad-hoc signing without Apple notarization. The public download matched the tested image byte for byte.
 
-**Archive.** Local checks passed. The signed update offer selected the DMG for 0.5.6 and 0.5.7 and returned no update for 0.6.0 or 0.6.1. Public verification of the [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.6.0.zip) is pending.
+**Archive.** The tag points to [the merge of PR #164](https://github.com/istarwyh/yourbuddy/commit/ffae0cacd49fe5caef36f6e662ddd9bec46bcaaf). All nine release files in the [tag source ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.6.0.zip) matched the tagged commit. Using GitHub’s authenticated response, the updater offered the signed DMG to 0.5.6 and 0.5.7 and returned no update for 0.6.0 or 0.6.1. GitHub rate-limited the anonymous API check. The public Latest page opened the expected release.
 
-**Website.** The bilingual guides passed local checks. Public deployment is pending.
+**Website.** [Deployment](https://github.com/istarwyh/yourbuddy/actions/runs/53298252930) succeeded. The live [Chinese](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/) and [English](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/) guides describe editing a WeChat edition. Both download pages explain the new CLI permissions and link to Latest.
+
+**Local upgrade.** After quitting 0.5.7, the tester kept the old application and installed the verified DMG manually. With a top-level session loaded, the running 0.6.0 app offered 38 commands, including the 17 earlier IDs. The installed y8 Skill had one entry point and seven domain indexes. Existing session and WeChat files remained in place. A separately installed creator Skill was unchanged.
 
 **Scope.** Tests used synthetic drafts and simulated platform responses. They did not upload to live accounts, publish, send mass messages or test automatic replacement on a user device. Intel Macs, Windows and Linux are outside this desktop release.
 
-yourbuddy-desktop-0.6.0-mac-arm64.dmg · 465,366,028 bytes · SHA-256 `75a771fdb26ddf2c07ca0eecca7679cf43f882819c8037aa9b55cfb83533fa55`
+[yourbuddy-desktop-0.6.0-mac-arm64.dmg](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.6.0/yourbuddy-desktop-0.6.0-mac-arm64.dmg) · 465,366,028 bytes · SHA-256 `75a771fdb26ddf2c07ca0eecca7679cf43f882819c8037aa9b55cfb83533fa55`
