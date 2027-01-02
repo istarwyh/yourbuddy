@@ -10,7 +10,7 @@ Add the newest release first after its archive exists in the tagged commit. Link
 
 | Release | Channel | User notes | Verification archive | Product status |
 |---|---|---|---|---|
-| [yourbuddy-electron-v0.6.0](yourbuddy-electron-v0.6.0/README.md) | YourBuddy Electron Desktop | Included | y8 creator workflows, shared edits and draft recovery | Apple Silicon DMG tested, publication pending |
+| [yourbuddy-electron-v0.6.0](yourbuddy-electron-v0.6.0/README.md) | YourBuddy Electron Desktop | Included | y8 creator workflows, shared edits and draft recovery | Apple Silicon DMG published and verified |
 | [yourbuddy-electron-v0.5.7](yourbuddy-electron-v0.5.7/README.md) | YourBuddy Electron Desktop | Included | WeChat article links and numbered references with y8 | Apple Silicon DMG published and verified |
 | [yourbuddy-electron-v0.5.6](yourbuddy-electron-v0.5.6/README.md) | YourBuddy Electron Desktop | Included | WeChat draft preparation, backups and verification with y8 | Single Apple Silicon DMG |
 | [yourbuddy-electron-v0.5.5](yourbuddy-electron-v0.5.5/README.md) | YourBuddy Electron Desktop | Included | y8 command and Skill, two-way editing, installation and signed offer | Single Apple Silicon DMG |

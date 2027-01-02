@@ -31,12 +31,14 @@
 
 ## 交付状态
 
-**产品。** [0.6.0](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.6.0) 待发布。Apple Silicon 应用采用临时签名，未经 Apple 公证。
+**产品。** GitHub 已将 [0.6.0](https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.6.0) 标为 Latest，提供一个 Apple Silicon DMG。应用采用临时签名，未经 Apple 公证。公开下载与验收文件逐字节一致。
 
-**归档。** 本地检查通过。签名更新清单向 0.5.6 和 0.5.7 提供该 DMG，对 0.6.0 和 0.6.1 不提示更新。[标签源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.6.0.zip) 待公开验证。
+**归档。** 标签指向 [PR #164 的合并提交](https://github.com/istarwyh/yourbuddy/commit/ffae0cacd49fe5caef36f6e662ddd9bec46bcaaf)。[标签源码 ZIP](https://github.com/istarwyh/yourbuddy/archive/refs/tags/yourbuddy-electron-v0.6.0.zip) 中的 9 份发布资料均与标签提交一致。用已登录的 GitHub 响应核对更新清单，0.5.6 和 0.5.7 收到该签名更新，0.6.0 和 0.6.1 不提示更新。匿名 API 检查遇到 GitHub 限流，公开 Latest 页面可正常打开该版本。
 
-**网站。** 中英文指南已通过本地检查，待公开部署。
+**网站。** [部署](https://github.com/istarwyh/yourbuddy/actions/runs/53298252930)成功。线上[中文](https://istarwyh.github.io/yourbuddy/plugins/oil-creator/)和[英文](https://istarwyh.github.io/yourbuddy/en/plugins/oil-creator/)指南均说明了如何修改公众号版本。两个下载页都说明了 CLI 的新增权限并指向 Latest。
+
+**本机升级。** 退出 0.5.7 后保留旧应用，手动安装已核对的 DMG。顶层会话加载后，运行中的 0.6.0 提供 38 个操作，包含全部 17 个旧 ID。已安装的 y8 技能只有一个入口，包含 7 个领域索引。原有会话和微信文件保留在原处，自行安装的创作技能保持原样。
 
 **范围。** 使用合成稿件和模拟平台回执。未向真实账号上传、发表或群发，未在用户设备上验证自动替换。本版桌面应用不覆盖 Intel Mac、Windows 和 Linux。
 
-yourbuddy-desktop-0.6.0-mac-arm64.dmg · 465,366,028 字节 · SHA-256 `75a771fdb26ddf2c07ca0eecca7679cf43f882819c8037aa9b55cfb83533fa55`
+[yourbuddy-desktop-0.6.0-mac-arm64.dmg](https://github.com/istarwyh/yourbuddy/releases/download/yourbuddy-electron-v0.6.0/yourbuddy-desktop-0.6.0-mac-arm64.dmg) · 465,366,028 字节 · SHA-256 `75a771fdb26ddf2c07ca0eecca7679cf43f882819c8037aa9b55cfb83533fa55`

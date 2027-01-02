@@ -71,3 +71,23 @@ The first pass logged two video uploads. Replacing only the Bilibili cover ran o
 Replacement and inspection reused the same job, reported both platforms ready and logged no video uploads.
 Simulate a saved article with failed read-back. Pass the result through the staged Typert codecs and projections.
 Both publish.prepare and publish.inspect returned editionId, mediaId and WECHAT_VERIFY_REQUIRED.
+
+9. Publication and installation on 2027-01-02
+https://github.com/istarwyh/yourbuddy/releases/tag/yourbuddy-electron-v0.6.0
+Published at 12:39:09 UTC. GitHub Latest, one uploaded DMG, no prerelease flag.
+Tag and merged master commit ffae0cacd49fe5caef36f6e662ddd9bec46bcaaf. The application tree matches the tested source.
+Compared the public download with the local DMG by cmp and SHA-256. The size and digest match section 6.
+Verified the ZIP commit and all nine tagged archive files against Git. The separate source link matched the browser archive.
+Verified readDmgOffer with the authenticated Latest API response and production public key for the four versions in section 6.
+The anonymous API returned HTTP 403 with zero remaining requests. Anonymous releases/latest redirected to 0.6.0 and displayed its digest.
+https://github.com/istarwyh/yourbuddy/actions/runs/53298252930
+The website deployed successfully. Checked /download/, /en/download/, /plugins/oil-creator/ and /en/plugins/oil-creator/ on the live site.
+
+Quit 0.5.7 normally. Preserved the old app and installed the mounted 0.6.0 app manually using an atomic swap.
+Verified the installed version, signature, y8 links, generated Skill and all 14 reference pages against the tag.
+Two setup calls had identical output. The first capability query returned 37 actions before session discovery.
+With a live top-level session, all 38 were present, including library.readiness. The Library revision query succeeded.
+Compared all 17 older help results. Five Library input schemas now declare additionalProperties false.
+The readiness help text changed. All previous command IDs, declared inputs, effects, defaults and stdin bindings remained available.
+All previously inventoried session and WeChat files remained present. A separate user-installed creator skill kept its original digest.
+Automatic replacement on a real device and live platform uploads were not tested.
